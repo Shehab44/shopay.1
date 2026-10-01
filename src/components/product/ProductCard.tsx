@@ -33,7 +33,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <Link href={`/product/${product.id}`} className="group block bg-white rounded-2xl p-4 transition-all duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-transparent hover:border-shopay-gray-light relative h-full flex flex-col">
+    <Link href={`/product/${product.matCode}`} className="group block bg-white rounded-2xl p-4 transition-all duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-transparent hover:border-shopay-gray-light relative h-full flex flex-col">
       
       {/* Wishlist Button */}
       <button 
