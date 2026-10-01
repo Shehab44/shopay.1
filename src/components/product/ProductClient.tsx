@@ -40,7 +40,7 @@ export default function ProductClient({ product }: { product: ProductWithCategor
         <div className="text-sm text-shopay-black/50 mb-6 flex items-center gap-2">
           <Link href="/" className="hover:text-shopay-purple transition-colors">الصفحة الرئيسية</Link>
           <span>/</span>
-          <Link href={`/category/${product.categoryId}`} className="hover:text-shopay-purple transition-colors">{product.category?.nameAr || "قسم عام"}</Link>
+          <Link href={`/category/${product.category?.codePrefix || 'all'}`} className="hover:text-shopay-purple transition-colors">{product.category?.nameAr || "قسم عام"}</Link>
           <span>/</span>
           <span className="text-shopay-black">{product.nameAr}</span>
         </div>
@@ -61,7 +61,7 @@ export default function ProductClient({ product }: { product: ProductWithCategor
           {/* Product Details (Middle) */}
           <div className="lg:col-span-4 flex flex-col gap-6">
             <div className="bg-white p-6 rounded-3xl border border-shopay-gray-light shadow-sm">
-              <Link href={`/category/${product.categoryId}`} className="text-shopay-purple font-bold text-sm mb-2 block hover:underline">
+              <Link href={`/category/${product.category?.codePrefix || 'all'}`} className="text-shopay-purple font-bold text-sm mb-2 block hover:underline">
                 {product.category?.nameAr || "قسم عام"}
               </Link>
               
