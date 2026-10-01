@@ -1,10 +1,12 @@
-
-const { PrismaClient } = require("@prisma/client");
+const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
-
 async function main() {
-  const products = await prisma.product.findMany({ take: 5 });
-  console.log("Sample products:", products.map(p => ({ id: p.id, matCode: p.matCode, stock: p.stockQuantity })));
+  const categories = await prisma.category.findMany();
+  console.log('--- DATABASE HEALTH CHECK ---');
+  console.log(`Total Categories: ${categories.length}`);
+  console.log(`First Category Schema Check:`, Object.keys(categories[0]));
+  
+  const banners = await prisma.banner.findMany();
+  console.log(`Total Banners: ${banners.length}`);
 }
-main().catch(console.error).finally(() => prisma.$disconnect());
-
+main();
