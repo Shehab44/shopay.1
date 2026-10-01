@@ -45,7 +45,7 @@ export default function OrderStatusSelect({
     if (s === 'pending') return 'bg-orange-100 text-orange-700 border-orange-200';
     if (s === 'completed') return 'bg-green-100 text-green-700 border-green-200';
     if (s === 'cancelled') return 'bg-red-100 text-red-700 border-red-200';
-    return 'bg-gray-100 text-gray-700 border-gray-200';
+    return 'bg-gray-100 text-shopay-black/80 border-shopay-gray-light';
   };
 
   return (

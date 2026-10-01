@@ -12,7 +12,7 @@ export default async function Header() {
   });
   
   return (
-    <header className="sticky top-0 z-40 w-full bg-white border-b border-gray-200 shadow-sm relative">
+    <header className="sticky top-0 z-40 w-full bg-white border-b border-shopay-gray-light shadow-sm relative">
       <div className="container mx-auto px-4 py-4 flex flex-col gap-4">
         {/* Top Row: Logo, Search, Actions */}
         <div className="flex items-center justify-between gap-4 lg:gap-8">
@@ -22,7 +22,7 @@ export default async function Header() {
             <MobileMenu categories={categories} />
             <Link href="/" className="flex flex-col items-center justify-center">
               <span className="text-3xl font-black text-shopay-purple tracking-wide font-sans leading-none" dir="ltr">SHOPAY</span>
-              <span className="text-xs font-bold text-gray-500 tracking-widest mt-1">STORE</span>
+              <span className="text-xs font-bold text-shopay-black/50 tracking-widest mt-1">STORE</span>
             </Link>
           </div>
 

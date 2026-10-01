@@ -25,7 +25,7 @@ export default function HomeClient({
   ];
 
   return (
-    <div className="flex flex-col gap-10 md:gap-16 pb-16 pt-4 bg-gray-50/50 min-h-screen">
+    <div className="flex flex-col gap-10 md:gap-16 pb-16 pt-4 bg-shopay-gray-light/50 min-h-screen">
       
       {/* 1. Main Banners Section */}
       {banners && banners.length > 0 && (
@@ -68,7 +68,7 @@ export default function HomeClient({
       <section className="container mx-auto px-4">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl md:text-3xl font-black text-shopay-black">الأكثر مبيعاً</h2>
-          <Link href="/category/all" className="text-sm font-bold text-gray-500 hover:text-shopay-purple flex items-center">
+          <Link href="/category/all" className="text-sm font-bold text-shopay-black/50 hover:text-shopay-purple flex items-center">
             إظهار الكل <ChevronLeft className="w-4 h-4" />
           </Link>
         </div>
@@ -88,7 +88,7 @@ export default function HomeClient({
           <h2 className="text-2xl md:text-3xl font-black text-shopay-black flex items-center gap-2">
             <span className="text-amber-500 text-3xl mb-1">🎁</span> وصل حديثاً
           </h2>
-          <Link href="/category/all" className="text-sm font-bold text-gray-500 hover:text-shopay-purple flex items-center">
+          <Link href="/category/all" className="text-sm font-bold text-shopay-black/50 hover:text-shopay-purple flex items-center">
             إظهار الكل <ChevronLeft className="w-4 h-4" />
           </Link>
         </div>

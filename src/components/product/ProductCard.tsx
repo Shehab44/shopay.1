@@ -33,18 +33,18 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <Link href={`/product/${product.id}`} className="group block bg-white rounded-2xl p-4 transition-all duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-transparent hover:border-gray-100 relative h-full flex flex-col">
+    <Link href={`/product/${product.id}`} className="group block bg-white rounded-2xl p-4 transition-all duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-transparent hover:border-shopay-gray-light relative h-full flex flex-col">
       
       {/* Wishlist Button */}
       <button 
         onClick={handleWishlist}
-        className="absolute top-4 left-4 z-10 w-8 h-8 bg-white/80 backdrop-blur border border-gray-100 text-shopay-purple rounded-full flex items-center justify-center shadow-sm hover:bg-shopay-purple hover:text-white transition-colors"
+        className="absolute top-4 left-4 z-10 w-8 h-8 bg-white/80 backdrop-blur border border-shopay-gray-light text-shopay-purple rounded-full flex items-center justify-center shadow-sm hover:bg-shopay-purple hover:text-white transition-colors"
       >
         <Heart className="w-4 h-4" />
       </button>
 
       {/* Image */}
-      <div className="relative w-full aspect-square mb-4 overflow-hidden rounded-xl bg-gray-50 flex items-center justify-center">
+      <div className="relative w-full aspect-square mb-4 overflow-hidden rounded-xl bg-shopay-gray-light flex items-center justify-center">
         <div className="w-full h-full transition-transform duration-500 group-hover:scale-110">
           <ProductImage
             matCode={product.matCode}
@@ -65,7 +65,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <span className="font-black text-shopay-black text-lg">
             {product.price.toFixed(2)}
           </span>
-          <span className="font-bold text-gray-500 text-sm">{CURRENCY_SYMBOL}</span>
+          <span className="font-bold text-shopay-black/50 text-sm">{CURRENCY_SYMBOL}</span>
         </div>
       </div>
 
