@@ -15,14 +15,13 @@ export default function HomeClient({
   categories: any[]
 }) {
   
-  // Custom color palette for categories to match Dabdoob style
+  // Custom color palette for categories adhering to Shopay identity
   const gradients = [
-    "from-teal-400 to-emerald-500",
-    "from-pink-400 to-rose-500",
-    "from-amber-400 to-orange-500",
-    "from-blue-400 to-indigo-500",
-    "from-purple-400 to-fuchsia-500",
-    "from-cyan-400 to-blue-500",
+    "from-shopay-purple to-purple-900",
+    "from-amber-400 to-amber-600",
+    "from-shopay-black to-gray-800",
+    "from-purple-600 to-shopay-purple",
+    "from-amber-500 to-amber-700",
   ];
 
   return (
@@ -50,13 +49,13 @@ export default function HomeClient({
         </section>
       )}
 
-      {/* 2. Top Categories Quick Links (Similar to Dabdoob's 3 colorful buttons) */}
+      {/* 2. Top Categories Quick Links (Using Shopay Colors) */}
       <section className="container mx-auto px-4">
         <div className="grid grid-cols-3 gap-3 md:gap-6">
-          <Link href="/category/all" className="bg-pink-500 rounded-xl md:rounded-2xl p-4 md:p-8 flex items-center justify-center text-white font-black text-xl md:text-4xl shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
+          <Link href="/category/all" className="bg-shopay-black rounded-xl md:rounded-2xl p-4 md:p-8 flex items-center justify-center text-white font-black text-xl md:text-4xl shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
             للبنات
           </Link>
-          <Link href="/category/all" className="bg-amber-400 rounded-xl md:rounded-2xl p-4 md:p-8 flex items-center justify-center text-white font-black text-xl md:text-4xl shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
+          <Link href="/category/all" className="bg-amber-400 rounded-xl md:rounded-2xl p-4 md:p-8 flex items-center justify-center text-shopay-black font-black text-xl md:text-4xl shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
             للبيبي
           </Link>
           <Link href="/category/all" className="bg-shopay-purple rounded-xl md:rounded-2xl p-4 md:p-8 flex items-center justify-center text-white font-black text-xl md:text-4xl shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
