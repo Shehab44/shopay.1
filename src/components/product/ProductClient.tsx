@@ -1,11 +1,12 @@
 "use client";
-import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { useState } from "react";
-import { toast } from "sonner";
-import ProductImage from "../ui/ProductImage";
-import { Prisma } from "@prisma/client";
+import Image from "next/image";
+import { Minus, Plus, Share2 } from "lucide-react";
 import { useCartStore } from "@/lib/store/cartStore";
-import { Heart, Share2, Plus, Minus, Gift } from "lucide-react";
+import { toast } from "sonner";
+import { Prisma } from "@prisma/client";
+import ProductImage from "@/components/ui/ProductImage";
+import { CURRENCY_SYMBOL } from "@/lib/constants";
 import Link from "next/link";
 
 type ProductWithCategory = Prisma.ProductGetPayload<{
@@ -27,10 +28,6 @@ export default function ProductClient({ product }: { product: ProductWithCategor
     });
     toast.success("تم إضافة المنتج إلى السلة بنجاح!");
   };
-
-  const deliveryDate = new Date();
-  deliveryDate.setDate(deliveryDate.getDate() + 3);
-  const formattedDate = deliveryDate.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <div className="bg-shopay-gray-light min-h-screen py-8">
@@ -77,16 +74,6 @@ export default function ProductClient({ product }: { product: ProductWithCategor
                 <span className="text-sm text-shopay-black/40 mr-2">شامل ضريبة القيمة المضافة</span>
               </div>
 
-              {/* Fake Tabby Widget */}
-              <div className="bg-shopay-gray-light rounded-xl p-4 flex items-center justify-between border border-shopay-gray-light mb-8">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-shopay-black/80">ادفع 4 أقساط شهرية بقيمة {(product.price / 4).toFixed(2)} {CURRENCY_SYMBOL}</span>
-                </div>
-                <div className="flex items-center gap-1 font-black text-xs px-2 py-1 bg-[#3EFFB0] rounded">
-                  tabby
-                </div>
-              </div>
-
               {/* Description */}
               <div>
                 <h3 className="font-bold text-lg mb-4 text-shopay-black border-b border-shopay-gray-light pb-2">الوصف</h3>
@@ -101,13 +88,8 @@ export default function ProductClient({ product }: { product: ProductWithCategor
           <div className="lg:col-span-3">
             <div className="bg-white rounded-3xl border border-shopay-gray-light shadow-sm p-6 sticky top-24">
               
-              <div className="text-center mb-6">
-                <div className="text-shopay-black/50 text-sm mb-1">يصل خلال</div>
-                <div className="font-bold text-shopay-black">{formattedDate}</div>
-              </div>
-
               {/* Quantity Selector */}
-              <div className="flex items-center justify-center bg-shopay-gray-light rounded-full h-12 mb-4 border border-shopay-gray-light">
+              <div className="flex items-center justify-center bg-shopay-gray-light rounded-full h-12 mb-4 border border-shopay-gray-light mt-4">
                 <button 
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
                   className="w-12 h-full flex items-center justify-center text-shopay-black/50 hover:text-shopay-purple"
@@ -143,27 +125,13 @@ export default function ProductClient({ product }: { product: ProductWithCategor
 
               <div className="space-y-4 border-t border-shopay-gray-light pt-6">
                 <button 
-                  onClick={() => toast.success("تمت الإضافة لقائمة الرغبات")}
-                  className="flex items-center justify-between w-full text-sm text-shopay-black/70 hover:text-shopay-purple font-medium"
-                >
-                  <span>أضف إلى قائمة الرغبات</span>
-                  <Heart className="w-4 h-4" />
-                </button>
-                <button 
-                  onClick={() => toast.success("ميزة السجل ستتوفر قريباً")}
-                  className="flex items-center justify-between w-full text-sm text-shopay-black/70 hover:text-shopay-purple font-medium"
-                >
-                  <span>أضف إلى السجل</span>
-                  <Gift className="w-4 h-4" />
-                </button>
-                <button 
                   onClick={() => {
                     navigator.clipboard.writeText(window.location.href);
                     toast.success("تم نسخ رابط المنتج");
                   }}
                   className="flex items-center justify-between w-full text-sm text-shopay-black/70 hover:text-shopay-purple font-medium"
                 >
-                  <span>مشاركة</span>
+                  <span>نسخ رابط المنتج للمشاركة</span>
                   <Share2 className="w-4 h-4" />
                 </button>
               </div>

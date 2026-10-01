@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Plus, Heart } from "lucide-react";
+import { Plus } from "lucide-react";
 import ProductImage from "../ui/ProductImage";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { useCartStore } from "@/lib/store/cartStore";
@@ -27,21 +27,8 @@ export default function ProductCard({ product }: ProductCardProps) {
     toast.success("تم إضافة المنتج للسلة");
   };
 
-  const handleWishlist = (e: React.MouseEvent) => {
-    e.preventDefault();
-    toast.success("تمت الإضافة للمفضلة (قريباً)");
-  };
-
   return (
     <Link href={`/product/${product.matCode}`} className="group block bg-white rounded-2xl p-4 transition-all duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-transparent hover:border-shopay-gray-light relative h-full flex flex-col">
-      
-      {/* Wishlist Button */}
-      <button 
-        onClick={handleWishlist}
-        className="absolute top-4 left-4 z-10 w-8 h-8 bg-white/80 backdrop-blur border border-shopay-gray-light text-shopay-purple rounded-full flex items-center justify-center shadow-sm hover:bg-shopay-purple hover:text-white transition-colors"
-      >
-        <Heart className="w-4 h-4" />
-      </button>
 
       {/* Image */}
       <div className="relative w-full aspect-square mb-4 overflow-hidden rounded-xl bg-shopay-gray-light flex items-center justify-center">
