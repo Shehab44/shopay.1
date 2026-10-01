@@ -1,10 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound } from "next/navigation";
 import prisma from "@/lib/db";
-import ProductCard from "@/components/product/ProductCard";
+import InfiniteProductGrid from "@/components/product/InfiniteProductGrid";
 import CategoryFilters from "@/components/category/CategoryFilters";
 import SubCategoryChips from "@/components/category/SubCategoryChips";
-import Pagination from "@/components/ui/Pagination";
 
 export default async function CategoryPage({ 
   params,
@@ -144,24 +143,25 @@ export default async function CategoryPage({
             </div>
           )}
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
-            {products.map(product => (
-              <ProductCard key={product.id} product={product as any} />
-            ))}
-          </div>
-          
-          {products.length === 0 && (
+          {products.length > 0 ? (
+            <InfiniteProductGrid
+              initialProducts={products}
+              totalCount={totalProducts}
+              limit={ITEMS_PER_PAGE}
+              searchParams={{
+                q: "",
+                categoryFilter: category?.id,
+                subCategoryLabel: subCategory === 'all' ? undefined : subCategory,
+                minPrice,
+                maxPrice,
+                sort
+              }}
+            />
+          ) : (
             <div className="text-center py-20 text-shopay-black/50">
               لا توجد منتجات في هذا القسم حالياً.
             </div>
           )}
-
-          {/* Pagination Controls */}
-          <Pagination
-            totalPages={totalPages}
-            currentPage={currentPage}
-            createPageURL={(pageNumber) => `/category/${slug}?page=${pageNumber}${minPrice ? `&min=${minPrice}` : ''}${maxPrice ? `&max=${maxPrice}` : ''}${sort !== 'newest' ? `&sort=${sort}` : ''}${subCategoryParam}`}
-          />
 
         </div>
       </div>

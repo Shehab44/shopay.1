@@ -10,8 +10,9 @@ interface InfiniteProductGridProps {
   totalCount: number;
   limit: number;
   searchParams: {
-    q: string;
+    q?: string;
     categoryFilter?: number;
+    subCategoryLabel?: string;
     minPrice?: number;
     maxPrice?: number;
     sort: string;

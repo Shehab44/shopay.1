@@ -3,16 +3,18 @@
 import prisma from "@/lib/db";
 
 export async function getMoreSearchResults({
-  q,
+  q = "",
   categoryFilter,
+  subCategoryLabel,
   minPrice,
   maxPrice,
   sort,
   page,
   limit = 24
 }: {
-  q: string;
+  q?: string;
   categoryFilter?: number;
+  subCategoryLabel?: string;
   minPrice?: number;
   maxPrice?: number;
   sort: string;
@@ -21,26 +23,31 @@ export async function getMoreSearchResults({
 }) {
   const skip = (page - 1) * limit;
 
-  const words = q.split(/\s+/).filter(word => word.length > 0);
-  const searchConditions = words.map(word => ({
-    OR: [
-      { nameAr: { contains: word } },
-      { matCode: { contains: word } },
-      { description: { contains: word } }
-    ]
-  }));
-
   const where: any = {
     isActive: true,
     stockQuantity: { gt: 0 },
   };
 
-  if (searchConditions.length > 0) {
-    where.AND = searchConditions;
+  if (q.trim()) {
+    const words = q.split(/\s+/).filter(word => word.length > 0);
+    const searchConditions = words.map(word => ({
+      OR: [
+        { nameAr: { contains: word } },
+        { matCode: { contains: word } },
+        { description: { contains: word } }
+      ]
+    }));
+    if (searchConditions.length > 0) {
+      where.AND = searchConditions;
+    }
   }
 
   if (categoryFilter) {
     where.categoryId = categoryFilter;
+  }
+
+  if (subCategoryLabel && subCategoryLabel !== 'all') {
+    where.subCategoryLabel = subCategoryLabel;
   }
 
   if (minPrice !== undefined || maxPrice !== undefined) {
