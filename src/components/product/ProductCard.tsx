@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Plus, Heart } from "lucide-react";
-import ProductImage from "./ProductImage";
+import ProductImage from "../ui/ProductImage";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { useCartStore } from "@/lib/store/cartStore";
 import { toast } from "sonner";
