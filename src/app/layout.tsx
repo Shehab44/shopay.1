@@ -21,8 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${cairo.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans text-shopay-black bg-shopay-white flex flex-col">
+    <html lang="ar" dir="rtl" className={`${cairo.variable} h-full antialiased`} suppressHydrationWarning>
+      <body className="min-h-full font-sans text-shopay-black bg-shopay-white flex flex-col" suppressHydrationWarning>
         <AuthProvider>
           {children}
           <Toaster dir="rtl" position="bottom-left" richColors />
