@@ -104,7 +104,7 @@ export default function SearchBar({ className = "" }: { className?: string }) {
               {suggestions.map((product) => (
                 <li key={product.id}>
                   <Link 
-                    href={`/product/${product.id}`}
+                    href={`/product/${product.matCode}`}
                     onClick={handleSuggestionClick}
                     className="flex items-center gap-3 px-4 py-2 hover:bg-shopay-gray-light transition-colors"
                   >
