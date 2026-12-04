@@ -1,6 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
+node_modules/
 /node_modules
 /.pnp
 .pnp.*
@@ -14,6 +15,7 @@
 /coverage
 
 # next.js
+.next/
 /.next/
 /out/
 
@@ -31,7 +33,9 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
+.env
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -42,14 +46,15 @@ next-env.d.ts
 
 /src/generated/prisma
 
-.vercel
-
-# Database
+# Database & Backups
 *.db
 *.db-journal
+backups/
 
 # Dev tools
 /scripts/dev-tools/
 
+# Generated / temp outputs
+repomix-output.xml
 shopay-source.txt
 audit_result.json

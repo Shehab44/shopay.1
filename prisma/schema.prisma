@@ -39,6 +39,7 @@ model Product {
   description    String?
   mainImageUrl   String?     @map("main_image_url")
   price          Float       @default(0)
+  costPrice      Float       @default(0) @map("cost_price")
   stockQuantity  Int         @default(0) @map("stock_quantity")
   isActive       Boolean     @default(true) @map("is_active")
   isFeatured     Boolean     @default(false) @map("is_featured")
