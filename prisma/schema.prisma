@@ -39,7 +39,13 @@ model Product {
   description    String?
   mainImageUrl   String?     @map("main_image_url")
   price          Float       @default(0)
-  costPrice      Float       @default(0) @map("cost_price")
+  costPrice        Float       @default(0) @map("cost_price")
+  barcode          String?
+  unit             String?
+  manaraBasePrice  Float       @default(0) @map("manara_base_price")
+  isPriceLocked    Boolean     @default(false) @map("is_price_locked")
+  publishedAt      DateTime?   @map("published_at")
+  lastSyncedAt     DateTime?   @map("last_synced_at")
   stockQuantity  Int         @default(0) @map("stock_quantity")
   isActive       Boolean     @default(true) @map("is_active")
   isFeatured     Boolean     @default(false) @map("is_featured")

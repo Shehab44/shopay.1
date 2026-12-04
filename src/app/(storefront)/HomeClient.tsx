@@ -4,11 +4,13 @@ import ProductCard from "@/components/product/ProductCard";
 
 export default function HomeClient({ 
   banners,
+  recentNewArrivals = [],
   featuredProducts, 
   newProducts,
   categories
 }: { 
   banners: any[],
+  recentNewArrivals?: any[],
   featuredProducts: any[], 
   newProducts: any[],
   categories: any[]
@@ -58,7 +60,26 @@ export default function HomeClient({
         </section>
       )}
 
-      {/* 2. Categories Grid (Dynamic from DB) */}
+      {/* 2. New Arrivals Section (Published in last 7 days only - auto-hides when empty) */}
+      {recentNewArrivals && recentNewArrivals.length > 0 && (
+        <section className="container mx-auto px-4">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-black text-shopay-black border-b-4 border-shopay-purple inline-block pb-2">
+              أصناف جديدة
+            </h2>
+            <span className="text-xs font-bold bg-shopay-purple/10 text-shopay-purple px-3 py-1 rounded-full">
+              وصلت خلال آخر 7 أيام
+            </span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            {recentNewArrivals.map((product: any) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 3. Categories Grid (Dynamic from DB) */}
       <section className="container mx-auto px-4">
         <h2 className="text-2xl font-black text-shopay-black mb-6 border-b-4 border-shopay-purple inline-block pb-2">
           تسوق حسب القسم

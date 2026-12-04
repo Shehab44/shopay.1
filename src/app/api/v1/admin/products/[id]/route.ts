@@ -55,7 +55,18 @@ export async function PUT(
 
     if (body.nameAr !== undefined) updateData.nameAr = body.nameAr;
     if (body.description !== undefined) updateData.description = body.description;
-    if (body.price !== undefined) updateData.price = parseFloat(body.price);
+    if (body.price !== undefined) {
+      const parsedPrice = parseFloat(body.price);
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        return NextResponse.json({ error: 'السعر غير صالح' }, { status: 400 });
+      }
+      updateData.price = parsedPrice;
+      // Automatically lock price when manually edited by admin
+      updateData.isPriceLocked = true;
+    }
+    if (body.isPriceLocked !== undefined) {
+      updateData.isPriceLocked = Boolean(body.isPriceLocked);
+    }
     if (body.isActive !== undefined) updateData.isActive = Boolean(body.isActive);
     if (body.stockQuantity !== undefined) updateData.stockQuantity = parseInt(body.stockQuantity);
 

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { v2 as cloudinary } from 'cloudinary';
 import { requireAdmin } from '@/lib/auth-guard';
@@ -82,17 +83,35 @@ export async function POST(
       }
     });
 
-    // 6. Backward Compatibility: Set mainImageUrl only if it's currently null
+    // 6. Set mainImageUrl if currently empty, and auto-publish draft products (isActive === false && publishedAt === null)
+    const productUpdateData: {
+      mainImageUrl?: string;
+      isActive?: boolean;
+      publishedAt?: Date;
+    } = {};
+
     if (!product.mainImageUrl) {
+      productUpdateData.mainImageUrl = uploadResult.secure_url;
+    }
+
+    if (product.isActive === false && product.publishedAt === null) {
+      productUpdateData.isActive = true;
+      productUpdateData.publishedAt = new Date();
+    }
+
+    if (Object.keys(productUpdateData).length > 0) {
       await prisma.product.update({
         where: { id },
-        data: { mainImageUrl: uploadResult.secure_url },
+        data: productUpdateData,
       });
+      revalidatePath('/');
+      revalidatePath(`/product/${product.matCode}`);
     }
 
     return NextResponse.json({ 
       success: true, 
-      imageUrl: uploadResult.secure_url 
+      imageUrl: uploadResult.secure_url,
+      autoPublished: product.isActive === false && product.publishedAt === null,
     });
     
   } catch (error: any) {
