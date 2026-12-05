@@ -1,12 +1,11 @@
 "use client";
 import { useState } from "react";
-import Image from "next/image";
-import { Minus, Plus, Share2 } from "lucide-react";
+import { Minus, Plus, Share2, MessageCircle } from "lucide-react";
 import { useCartStore } from "@/lib/store/cartStore";
 import { toast } from "sonner";
 import { Prisma } from "@prisma/client";
 import ProductImage from "@/components/ui/ProductImage";
-import { CURRENCY_SYMBOL } from "@/lib/constants";
+import { CURRENCY_SYMBOL, buildWhatsAppInquiryUrl } from "@/lib/constants";
 import Link from "next/link";
 
 type ProductWithCategory = Prisma.ProductGetPayload<{
@@ -17,16 +16,35 @@ export default function ProductClient({ product }: { product: ProductWithCategor
   const addItem = useCartStore((state) => state.addItem);
   const [quantity, setQuantity] = useState(1);
 
-  const handleAddToCart = () => {
-    addItem({
+  const isOutOfStock = product.stockQuantity <= 0 && !product.allowOutOfStockOrder;
+  const maxOrderable = product.allowOutOfStockOrder ? undefined : product.stockQuantity;
+  const whatsappUrl = buildWhatsAppInquiryUrl(product.nameAr, product.matCode);
+
+  const handleAddToCart = (): boolean => {
+    const res = addItem({
       productId: product.id,
       nameAr: product.nameAr,
       matCode: product.matCode,
       price: product.price,
-      mainImageUrl: product.mainImageUrl || `/images/products/${product.matCode}.jpg`,
+      mainImageUrl: product.mainImageUrl || "",
       quantity,
+      stockQuantity: product.stockQuantity,
+      allowOutOfStockOrder: Boolean(product.allowOutOfStockOrder),
     });
+    if (!res.ok) {
+      toast.error(res.error || "تعذر إضافة المنتج إلى السلة");
+      return false;
+    }
     toast.success("تم إضافة المنتج إلى السلة بنجاح!");
+    return true;
+  };
+
+  const handleIncreaseQty = () => {
+    if (maxOrderable !== undefined && quantity >= maxOrderable) {
+      toast.error(`الحد الأقصى المتاح في المخزون هو ${maxOrderable} قطعة`);
+      return;
+    }
+    setQuantity(quantity + 1);
   };
 
   return (
@@ -45,26 +63,42 @@ export default function ProductClient({ product }: { product: ProductWithCategor
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* Main Image (Right Side in RTL) */}
-          <div className="lg:col-span-5 bg-white rounded-3xl p-8 flex items-center justify-center border border-shopay-gray-light shadow-sm aspect-square relative">
+          <div className="lg:col-span-5 bg-white rounded-3xl p-8 flex items-center justify-center border border-shopay-gray-light shadow-sm aspect-square relative overflow-hidden">
+            {isOutOfStock && (
+              <span className="absolute top-4 right-4 z-20 bg-shopay-black text-amber-400 text-sm font-extrabold px-4 py-1.5 rounded-full shadow-md">
+                نفد من المخزون
+              </span>
+            )}
             <ProductImage
               matCode={product.matCode}
               databaseImageUrl={product.mainImageUrl}
               alt={product.nameAr}
               fill
-              className="object-contain hover:scale-105 transition-transform duration-500"
+              className={`object-contain hover:scale-105 transition-transform duration-500 ${isOutOfStock ? "opacity-75" : ""}`}
             />
           </div>
 
           {/* Product Details (Middle) */}
           <div className="lg:col-span-4 flex flex-col gap-6">
             <div className="bg-white p-6 rounded-3xl border border-shopay-gray-light shadow-sm">
-              <Link href={`/category/${product.category?.codePrefix || 'all'}`} className="text-shopay-purple font-bold text-sm mb-2 block hover:underline">
-                {product.category?.nameAr || "قسم عام"}
-              </Link>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <Link href={`/category/${product.category?.codePrefix || 'all'}`} className="text-shopay-purple font-bold text-sm hover:underline">
+                  {product.category?.nameAr || "قسم عام"}
+                </Link>
+                {isOutOfStock && (
+                  <span className="bg-shopay-black text-amber-400 text-xs font-extrabold px-3 py-1 rounded-full">
+                    نفد من المخزون
+                  </span>
+                )}
+              </div>
               
-              <h1 className="text-2xl md:text-3xl font-black text-shopay-black mb-4 leading-snug">
+              <h1 className="text-2xl md:text-3xl font-black text-shopay-black mb-2 leading-snug">
                 {product.nameAr}
               </h1>
+
+              <div className="text-xs text-shopay-black/50 font-mono mb-4">
+                رمز المادة: {product.matCode}
+              </div>
 
               <div className="flex items-baseline gap-2 mb-6">
                 <span className="text-3xl font-black text-shopay-black">
@@ -88,48 +122,85 @@ export default function ProductClient({ product }: { product: ProductWithCategor
           <div className="lg:col-span-3">
             <div className="bg-white rounded-3xl border border-shopay-gray-light shadow-sm p-6 sticky top-24">
               
-              {/* Quantity Selector */}
-              <div className="flex items-center justify-center bg-shopay-gray-light rounded-full h-12 mb-4 border border-shopay-gray-light mt-4">
-                <button 
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="w-12 h-full flex items-center justify-center text-shopay-black/50 hover:text-shopay-purple"
-                >
-                  <Minus className="w-4 h-4" />
-                </button>
-                <div className="flex-1 text-center font-bold">{quantity}</div>
-                <button 
-                  onClick={() => setQuantity(quantity + 1)}
-                  className="w-12 h-full flex items-center justify-center text-shopay-black/50 hover:text-shopay-purple"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
+              {isOutOfStock ? (
+                <div className="flex flex-col gap-4 mb-6">
+                  <div className="bg-amber-400/15 border border-amber-400/50 text-shopay-black rounded-2xl p-4 text-center">
+                    <div className="font-black text-base mb-1">نفد من المخزون</div>
+                    <p className="text-xs text-shopay-black/70">
+                      هذا المنتج غير متوفر للطلب المباشر حالياً. يمكنك التواصل معنا للاستفسار عن توفره.
+                    </p>
+                  </div>
 
-              <div className="flex flex-col gap-3 mb-6">
-                <button 
-                  onClick={handleAddToCart}
-                  className="w-full bg-shopay-purple text-white h-12 rounded-full font-bold shadow-sm hover:bg-shopay-purple/90 transition-colors"
-                >
-                  أضف إلى السلة
-                </button>
-                <button 
-                  onClick={() => {
-                    handleAddToCart();
-                    window.location.href = '/checkout';
-                  }}
-                  className="w-full bg-white text-shopay-purple border-2 border-shopay-purple h-12 rounded-full font-bold shadow-sm hover:bg-shopay-gray-light transition-colors"
-                >
-                  اشتر الآن
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full bg-shopay-gray-light text-shopay-black/40 h-12 rounded-full font-bold cursor-not-allowed"
+                  >
+                    أضف إلى السلة (غير متوفر)
+                  </button>
+
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-shopay-black hover:bg-shopay-purple text-amber-400 hover:text-white h-12 px-4 rounded-full font-bold shadow-sm transition-colors flex items-center justify-center gap-2 text-sm text-center"
+                  >
+                    <MessageCircle className="w-5 h-5 shrink-0" />
+                    <span>استفسر عن التوفر عبر واتساب</span>
+                  </a>
+                </div>
+              ) : (
+                <>
+                  {/* Quantity Selector */}
+                  <div className="flex items-center justify-center bg-shopay-gray-light rounded-full h-12 mb-4 border border-shopay-gray-light mt-4">
+                    <button 
+                      type="button"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="w-12 h-full flex items-center justify-center text-shopay-black/50 hover:text-shopay-purple cursor-pointer"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <div className="flex-1 text-center font-bold">{quantity}</div>
+                    <button 
+                      type="button"
+                      onClick={handleIncreaseQty}
+                      className="w-12 h-full flex items-center justify-center text-shopay-black/50 hover:text-shopay-purple cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-3 mb-6">
+                    <button 
+                      type="button"
+                      onClick={handleAddToCart}
+                      className="w-full bg-shopay-purple text-white h-12 rounded-full font-bold shadow-sm hover:bg-shopay-purple/90 transition-colors cursor-pointer"
+                    >
+                      أضف إلى السلة
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={() => {
+                        if (handleAddToCart()) {
+                          window.location.href = '/checkout';
+                        }
+                      }}
+                      className="w-full bg-white text-shopay-purple border-2 border-shopay-purple h-12 rounded-full font-bold shadow-sm hover:bg-shopay-gray-light transition-colors cursor-pointer"
+                    >
+                      اشتر الآن
+                    </button>
+                  </div>
+                </>
+              )}
 
               <div className="space-y-4 border-t border-shopay-gray-light pt-6">
                 <button 
+                  type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(window.location.href);
                     toast.success("تم نسخ رابط المنتج");
                   }}
-                  className="flex items-center justify-between w-full text-sm text-shopay-black/70 hover:text-shopay-purple font-medium"
+                  className="flex items-center justify-between w-full text-sm text-shopay-black/70 hover:text-shopay-purple font-medium cursor-pointer"
                 >
                   <span>نسخ رابط المنتج للمشاركة</span>
                   <Share2 className="w-4 h-4" />

@@ -16,10 +16,20 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     },
     include: {
       category: true,
+      _count: { select: { images: true } },
     }
   });
 
-  if (!product || !product.isActive || product.stockQuantity <= 0 || product.price <= 0) {
+  if (!product || !product.isActive || product.price <= 0) {
+    notFound();
+  }
+
+  const hasImage =
+    Boolean(product.mainImageUrl && product.mainImageUrl.trim() !== "") ||
+    product._count.images > 0;
+
+  // Keep pictured + priced out-of-stock items visible with "نفد من المخزون" and WhatsApp CTA
+  if (product.stockQuantity <= 0 && !product.allowOutOfStockOrder && !hasImage) {
     notFound();
   }
 

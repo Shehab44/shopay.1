@@ -1,9 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
+import {
+  countStorefrontProducts,
+  findStorefrontProductsStockFirst,
+} from "@/lib/storefront-stock";
 import InfiniteProductGrid from "@/components/product/InfiniteProductGrid";
 import { Search as SearchIcon, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
 export default async function SearchPage({
   searchParams,
@@ -33,7 +37,7 @@ export default async function SearchPage({
   const skip = (page - 1) * limit;
 
   const words = q.split(/\s+/).filter(word => word.length > 0);
-  const searchConditions = words.map(word => ({
+  const extraAnd: Prisma.ProductWhereInput[] = words.map(word => ({
     OR: [
       { nameAr: { contains: word } },
       { matCode: { contains: word } },
@@ -41,29 +45,24 @@ export default async function SearchPage({
     ]
   }));
 
-  const where: any = {
-    isActive: true,
-    stockQuantity: { gt: 0 },
-    price: { gt: 0 },
-    AND: searchConditions
-  };
-
   if (categoryFilter) {
-    where.categoryId = categoryFilter;
+    extraAnd.push({ categoryId: categoryFilter });
   }
 
   if (minPrice !== undefined || maxPrice !== undefined) {
-    const priceFilter: Record<string, number> = { gt: 0 };
+    const priceFilter: Prisma.FloatFilter = { gt: 0 };
     if (minPrice !== undefined && !isNaN(minPrice) && minPrice > 0) {
       priceFilter.gte = minPrice;
     }
     if (maxPrice !== undefined && !isNaN(maxPrice)) {
       priceFilter.lte = maxPrice;
     }
-    where.price = priceFilter;
+    extraAnd.push({ price: priceFilter });
   }
 
-  let orderBy: any = { id: 'desc' };
+  const extraWhere: Prisma.ProductWhereInput = { AND: extraAnd };
+
+  let orderBy: Prisma.ProductOrderByWithRelationInput = { id: 'desc' };
   if (sort === 'price_asc') {
     orderBy = { price: 'asc' };
   } else if (sort === 'price_desc') {
@@ -71,20 +70,16 @@ export default async function SearchPage({
   }
 
   const [products, totalCount, categories] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      include: { category: true },
-      take: limit,
+    findStorefrontProductsStockFirst({
+      extraWhere,
+      orderBy,
       skip,
-      orderBy
+      take: limit,
     }),
-    prisma.product.count({ where }),
+    countStorefrontProducts(extraWhere),
     prisma.category.findMany({ orderBy: { displayOrder: 'asc' } })
   ]);
 
-  const totalPages = Math.ceil(totalCount / limit);
-
-  // Helper to construct URLs for filters/pagination
   const buildUrl = (paramsToUpdate: Record<string, string | number | undefined>) => {
     const params = new URLSearchParams();
     if (q) params.set('q', q);

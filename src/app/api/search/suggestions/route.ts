@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
+import {
+  PRODUCT_IN_STOCK_WHERE,
+  PRODUCT_OUT_OF_STOCK_VISIBLE_WHERE,
+} from '@/lib/storefront-stock';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -13,7 +18,7 @@ export async function GET(request: Request) {
   const words = q.split(/\s+/).filter(word => word.length > 0);
 
   try {
-    const searchConditions = words.map(word => ({
+    const searchConditions: Prisma.ProductWhereInput[] = words.map(word => ({
       OR: [
         { nameAr: { contains: word } },
         { matCode: { contains: word } },
@@ -21,25 +26,42 @@ export async function GET(request: Request) {
       ]
     }));
 
-    const products = await prisma.product.findMany({
-      where: {
-        isActive: true,
-        stockQuantity: { gt: 0 },
-        price: { gt: 0 },
-        AND: searchConditions
-      },
-      select: {
-        id: true,
-        nameAr: true,
-        matCode: true,
-        price: true,
-        mainImageUrl: true,
-      },
+    const baseAnd: Prisma.ProductWhereInput[] = [
+      { isActive: true },
+      { price: { gt: 0 } },
+      ...searchConditions,
+    ];
+
+    const selectFields = {
+      id: true,
+      nameAr: true,
+      matCode: true,
+      price: true,
+      mainImageUrl: true,
+      stockQuantity: true,
+      allowOutOfStockOrder: true,
+    };
+
+    // Prioritize in-stock items first, then fill up to 5 with pictured out-of-stock items
+    const inStock = await prisma.product.findMany({
+      where: { AND: [...baseAnd, PRODUCT_IN_STOCK_WHERE] },
+      select: selectFields,
       take: 5,
-      orderBy: { id: 'desc' }
+      orderBy: { id: 'desc' },
     });
 
-    return NextResponse.json({ products });
+    if (inStock.length >= 5) {
+      return NextResponse.json({ products: inStock });
+    }
+
+    const oos = await prisma.product.findMany({
+      where: { AND: [...baseAnd, PRODUCT_OUT_OF_STOCK_VISIBLE_WHERE] },
+      select: selectFields,
+      take: 5 - inStock.length,
+      orderBy: { id: 'desc' },
+    });
+
+    return NextResponse.json({ products: [...inStock, ...oos] });
   } catch (error) {
     console.error('Search suggestions error:', error);
     return NextResponse.json({ products: [] }, { status: 500 });

@@ -12,6 +12,27 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 
 const BATCH_SIZE = 500;
 const IS_DRY_RUN = process.argv.includes('--dry-run');
+const LOG_FILE_PATH = path.join(__dirname, 'sync.log');
+const MAX_LOG_LINES = 500;
+
+function writeLog(level, message) {
+  const ts = new Date().toISOString();
+  const entry = `[${ts}] [${level}] ${message}`;
+  try {
+    let lines = [];
+    if (fs.existsSync(LOG_FILE_PATH)) {
+      const existing = fs.readFileSync(LOG_FILE_PATH, 'utf8');
+      lines = existing.split(/\r?\n/).filter((l) => l.length > 0);
+    }
+    lines.push(entry);
+    if (lines.length > MAX_LOG_LINES) {
+      lines = lines.slice(lines.length - MAX_LOG_LINES);
+    }
+    fs.writeFileSync(LOG_FILE_PATH, lines.join('\n') + '\n', 'utf8');
+  } catch {
+    // Do not fail sync if log file is momentarily locked
+  }
+}
 
 const READ_ONLY_QUERY = `
   SELECT 
@@ -179,9 +200,11 @@ async function sendBatch(syncUrl, apiKey, items, batchIndex, totalBatches) {
 
 async function main() {
   const startedAt = Date.now();
+  const modeLabel = IS_DRY_RUN ? 'DRY-RUN MODE' : 'LIVE SYNC MODE';
   console.log('======================================================');
-  console.log(`SHOPAY <-> Al-Manara Sync Bridge (${IS_DRY_RUN ? 'DRY-RUN MODE' : 'LIVE SYNC MODE'})`);
+  console.log(`SHOPAY <-> Al-Manara Sync Bridge (${modeLabel})`);
   console.log('======================================================');
+  writeLog('INFO', `Starting sync (${modeLabel})`);
 
   const sqlConfig = buildSqlConfig();
   let syncUrl = null;
@@ -235,6 +258,7 @@ async function main() {
 
     if (IS_DRY_RUN) {
       await compareWithLocalStoreDb(validEntries);
+      writeLog('INFO', `Dry-run completed: fetched=${validEntries.length}, zeroPriceInSource=${zeroPriceInSource}`);
       console.log('\n✅ Dry-run completed safely without sending any data to SHOPAY.');
       return;
     }
@@ -272,11 +296,17 @@ async function main() {
         );
       } catch (err) {
         totals.failedBatches++;
-        console.error(`  [Batch ${batchNum}/${totalBatches}] ❌ ${err instanceof Error ? err.message : String(err)}`);
+        const errMsg = err instanceof Error ? err.message : String(err);
+        writeLog('ERROR', `Batch ${batchNum}/${totalBatches} failed: ${errMsg}`);
+        console.error(`  [Batch ${batchNum}/${totalBatches}] ❌ ${errMsg}`);
       }
     }
 
     const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(2);
+    writeLog(
+      totals.failedBatches > 0 ? 'ERROR' : 'INFO',
+      `Sync finished in ${elapsedSec}s | sent=${totals.totalSent} | created=${totals.created} | updated=${totals.updated} | locked=${totals.priceLockedSkipped} | zeroPrice=${totals.zeroPriceSkipped} | failedBatches=${totals.failedBatches}/${totalBatches}`
+    );
     console.log('\n================ FINAL SYNC REPORT ================');
     console.log(`Duration:            ${elapsedSec}s`);
     console.log(`Total Sent:          ${totals.totalSent}`);
@@ -299,6 +329,8 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('❌ Fatal sync error:', err instanceof Error ? err.message : String(err));
+  const errMsg = err instanceof Error ? err.message : String(err);
+  writeLog('ERROR', `Fatal sync error: ${errMsg}`);
+  console.error('❌ Fatal sync error:', errMsg);
   process.exit(1);
 });

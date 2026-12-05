@@ -14,7 +14,8 @@ export default function EditProductClient({ product }: { product: any }) {
     nameAr: product.nameAr,
     description: product.description || '',
     price: product.price,
-    isActive: product.isActive
+    isActive: product.isActive,
+    allowOutOfStockOrder: Boolean(product.allowOutOfStockOrder),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -74,6 +75,19 @@ export default function EditProductClient({ product }: { product: any }) {
           className="rounded text-shopay-purple focus:ring-shopay-purple w-5 h-5"
         />
         <label className="text-sm font-semibold text-shopay-black">منتج نشط (يظهر في المتجر)</label>
+      </div>
+
+      <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-400/10 border border-amber-400/40">
+        <input 
+          id="allowOutOfStockOrder"
+          type="checkbox" 
+          checked={formData.allowOutOfStockOrder}
+          onChange={(e) => setFormData({...formData, allowOutOfStockOrder: e.target.checked})}
+          className="rounded text-shopay-purple focus:ring-shopay-purple w-5 h-5 mt-0.5"
+        />
+        <label htmlFor="allowOutOfStockOrder" className="text-sm font-semibold text-shopay-black cursor-pointer">
+          السماح بالطلب عند نفاد الكمية (متوفر في مستودع خارجي رغم أن الكمية بالمنارة 0)
+        </label>
       </div>
 
       <div className="flex gap-4 pt-4 border-t border-shopay-gray-light">

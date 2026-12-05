@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { findStorefrontProductsStockFirst } from "@/lib/storefront-stock";
 import HomeClient from "./HomeClient";
 
 export const dynamic = "force-dynamic";
@@ -11,27 +12,18 @@ export default async function Home() {
       where: { isActive: true },
       orderBy: { id: 'desc' }
     }),
-    prisma.product.findMany({
-      take: 12,
-      include: { category: true },
+    findStorefrontProductsStockFirst({
+      extraWhere: { publishedAt: { gte: sevenDaysAgo } },
       orderBy: { publishedAt: 'desc' },
-      where: {
-        isActive: true,
-        price: { gt: 0 },
-        publishedAt: { gte: sevenDaysAgo },
-      }
-    }),
-    prisma.product.findMany({
       take: 12,
-      include: { category: true },
-      orderBy: { id: 'asc' }, 
-      where: { isActive: true, stockQuantity: { gt: 0 }, price: { gt: 0 } }
     }),
-    prisma.product.findMany({
+    findStorefrontProductsStockFirst({
+      orderBy: { id: 'asc' },
       take: 12,
-      include: { category: true },
-      orderBy: { id: 'desc' }, 
-      where: { isActive: true, stockQuantity: { gt: 0 }, price: { gt: 0 } }
+    }),
+    findStorefrontProductsStockFirst({
+      orderBy: { id: 'desc' },
+      take: 12,
     }),
     prisma.category.findMany({
       orderBy: { displayOrder: 'asc' },

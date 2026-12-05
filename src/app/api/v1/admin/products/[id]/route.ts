@@ -60,6 +60,9 @@ export async function PUT(
     if (body.nameAr !== undefined) updateData.nameAr = body.nameAr;
     if (body.description !== undefined) updateData.description = body.description;
     if (body.isActive !== undefined) updateData.isActive = Boolean(body.isActive);
+    if (body.allowOutOfStockOrder !== undefined) {
+      updateData.allowOutOfStockOrder = Boolean(body.allowOutOfStockOrder);
+    }
     if (body.stockQuantity !== undefined) updateData.stockQuantity = parseInt(body.stockQuantity);
 
     let autoPublished = false;

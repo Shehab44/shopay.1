@@ -60,3 +60,4 @@ backups/
 repomix-output.xml
 shopay-source.txt
 audit_result.json
+scripts/manara-bridge/sync.log

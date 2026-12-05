@@ -101,13 +101,24 @@ export async function POST(request: Request) {
         );
       }
 
-      if (reqQty > dbProduct.stockQuantity) {
-        return NextResponse.json(
-          { 
-            error: `الكمية المطلوبة (${reqQty}) غير متوفرة في المخزون للمنتج: "${dbProduct.nameAr}". المتوفر حالياً: ${dbProduct.stockQuantity}` 
-          },
-          { status: 400 }
-        );
+      if (!dbProduct.allowOutOfStockOrder) {
+        if (dbProduct.stockQuantity <= 0) {
+          return NextResponse.json(
+            {
+              error: `عذراً، المنتج "${dbProduct.nameAr}" نفد من المخزون حالياً ولا يمكن إتمام طلبه`,
+            },
+            { status: 400 }
+          );
+        }
+
+        if (reqQty > dbProduct.stockQuantity) {
+          return NextResponse.json(
+            {
+              error: `الكمية المطلوبة (${reqQty}) غير متوفرة في المخزون للمنتج: "${dbProduct.nameAr}". المتوفر حالياً: ${dbProduct.stockQuantity}`,
+            },
+            { status: 400 }
+          );
+        }
       }
     }
 
@@ -172,26 +183,48 @@ export async function POST(request: Request) {
         },
       });
 
-      // Atomically decrement inventory with condition
+      // Atomically decrement inventory (respecting allowOutOfStockOrder override)
       for (const [productId, qtyToDecrement] of productQuantityMap.entries()) {
-        const updateResult = await tx.product.updateMany({
-          where: {
-            id: productId,
-            isActive: true,
-            price: { gt: 0 },
-            stockQuantity: { gte: qtyToDecrement },
-          },
-          data: {
-            stockQuantity: {
-              decrement: qtyToDecrement,
-            },
-          },
-        });
+        const dbProduct = dbProductMap.get(productId)!;
 
-        if (updateResult.count === 0) {
-          const outOfStockErr: any = new Error('الكمية المطلوبة لم تعد متوفرة في المخزون أثناء معالجة الطلب');
-          outOfStockErr.status = 400;
-          throw outOfStockErr;
+        if (dbProduct.allowOutOfStockOrder) {
+          // For externally available items, decrement only up to available stock (never go below 0)
+          const decrementAmount = Math.min(Math.max(0, dbProduct.stockQuantity), qtyToDecrement);
+          const updateResult = await tx.product.updateMany({
+            where: {
+              id: productId,
+              isActive: true,
+              price: { gt: 0 },
+              allowOutOfStockOrder: true,
+            },
+            data: decrementAmount > 0 ? { stockQuantity: { decrement: decrementAmount } } : {},
+          });
+
+          if (updateResult.count === 0) {
+            const unavailableErr: any = new Error(`عذراً، المنتج "${dbProduct.nameAr}" لم يعد متاحاً للطلب`);
+            unavailableErr.status = 400;
+            throw unavailableErr;
+          }
+        } else {
+          const updateResult = await tx.product.updateMany({
+            where: {
+              id: productId,
+              isActive: true,
+              price: { gt: 0 },
+              stockQuantity: { gte: qtyToDecrement },
+            },
+            data: {
+              stockQuantity: {
+                decrement: qtyToDecrement,
+              },
+            },
+          });
+
+          if (updateResult.count === 0) {
+            const outOfStockErr: any = new Error('الكمية المطلوبة لم تعد متوفرة في المخزون أثناء معالجة الطلب');
+            outOfStockErr.status = 400;
+            throw outOfStockErr;
+          }
         }
       }
 

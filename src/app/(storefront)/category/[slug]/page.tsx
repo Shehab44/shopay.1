@@ -1,6 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound } from "next/navigation";
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
+import {
+  STOREFRONT_VISIBLE_WHERE,
+  countStorefrontProducts,
+  findStorefrontProductsStockFirst,
+} from "@/lib/storefront-stock";
 import InfiniteProductGrid from "@/components/product/InfiniteProductGrid";
 import CategoryFilters from "@/components/category/CategoryFilters";
 import SubCategoryChips from "@/components/category/SubCategoryChips";
@@ -29,21 +35,21 @@ export default async function CategoryPage({
 
   const categoryName = isAll ? 'الكل' : category?.nameAr;
 
-  // استخراج معامل التفرع (subCategory)
   const subCategory = typeof resolvedSearchParams.subCategory === 'string' && resolvedSearchParams.subCategory.trim() !== ''
     ? resolvedSearchParams.subCategory.trim()
     : undefined;
 
-  // جلب التفرعات المتاحة فعلياً داخل هذا القسم فقط (التي تمتلك منتجات نشطة)
   let subCategories: string[] = [];
   if (!isAll && category) {
     const distinctSubCategories = await prisma.product.findMany({
       where: {
-        categoryId: category.id,
-        subCategoryLabel: { not: null },
-        isActive: true,
-        stockQuantity: { gt: 0 },
-        price: { gt: 0 },
+        AND: [
+          STOREFRONT_VISIBLE_WHERE,
+          {
+            categoryId: category.id,
+            subCategoryLabel: { not: null },
+          },
+        ],
       },
       select: {
         subCategoryLabel: true,
@@ -57,64 +63,51 @@ export default async function CategoryPage({
       .sort((a, b) => a.localeCompare(b, 'ar'));
   }
 
-  // Filters logic: بناء شروط الاستعلام (whereClause) شاملاً القسم والتفرع والسعر والحالة النشطة
   const minPrice = resolvedSearchParams.min ? parseFloat(resolvedSearchParams.min as string) : undefined;
   const maxPrice = resolvedSearchParams.max ? parseFloat(resolvedSearchParams.max as string) : undefined;
   const sort = resolvedSearchParams.sort as string || "newest";
 
-  const whereClause: any = { 
-    isActive: true,
-    stockQuantity: { gt: 0 },
-    price: { gt: 0 },
-  };
-  
+  const extraAnd: Prisma.ProductWhereInput[] = [];
+
   if (!isAll && category) {
-    whereClause.categoryId = category.id;
+    extraAnd.push({ categoryId: category.id });
   }
 
-  // بناء whereClause شاملاً subCategoryLabel قبل تنفيذ أي استعلام لحساب الترقيم بدقة
   if (subCategory && subCategory !== 'all') {
-    whereClause.subCategoryLabel = subCategory;
+    extraAnd.push({ subCategoryLabel: subCategory });
   }
 
   if (minPrice !== undefined || maxPrice !== undefined) {
-    const priceFilter: Record<string, number> = { gt: 0 };
+    const priceFilter: Prisma.FloatFilter = { gt: 0 };
     if (minPrice !== undefined && !isNaN(minPrice) && minPrice > 0) {
       priceFilter.gte = minPrice;
     }
     if (maxPrice !== undefined && !isNaN(maxPrice)) {
       priceFilter.lte = maxPrice;
     }
-    whereClause.price = priceFilter;
+    extraAnd.push({ price: priceFilter });
   }
 
-  let orderBy: any = { id: 'desc' }; // default newest
+  const extraWhere: Prisma.ProductWhereInput | undefined =
+    extraAnd.length > 0 ? { AND: extraAnd } : undefined;
+
+  let orderBy: Prisma.ProductOrderByWithRelationInput = { id: 'desc' };
   if (sort === 'price_asc') orderBy = { price: 'asc' };
   else if (sort === 'price_desc') orderBy = { price: 'desc' };
 
-  // حساب الترقيم (Pagination Logic) بالاعتماد على نفس كائن whereClause المفلتر
   const ITEMS_PER_PAGE = 24;
   const currentPage = Math.max(1, Number(resolvedSearchParams.page) || 1);
-  
-  // استعلام totalProducts يعتمد حصراً على whereClause المفلتر بالتفرع
-  const totalProducts = await prisma.product.count({
-    where: whereClause
-  });
-  
-  // ضبط حساب إجمالي الصفحات بدقة لعكس التصفية
-  const totalPages = Math.ceil(totalProducts / ITEMS_PER_PAGE);
   const skip = (currentPage - 1) * ITEMS_PER_PAGE;
 
-  const products = await prisma.product.findMany({
-    where: whereClause,
-    include: { category: true },
-    skip,
-    take: ITEMS_PER_PAGE,
-    orderBy
-  });
-
-
-  const subCategoryParam = subCategory ? `&subCategory=${encodeURIComponent(subCategory)}` : '';
+  const [totalProducts, products] = await Promise.all([
+    countStorefrontProducts(extraWhere),
+    findStorefrontProductsStockFirst({
+      extraWhere,
+      orderBy,
+      skip,
+      take: ITEMS_PER_PAGE,
+    }),
+  ]);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -176,4 +169,3 @@ export default async function CategoryPage({
     </div>
   );
 }
-

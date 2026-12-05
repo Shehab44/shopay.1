@@ -6,6 +6,7 @@ import Link from "next/link";
 import ProductImage from "@/components/ui/ProductImage";
 import { useCartStore } from "@/lib/store/cartStore";
 import { Trash2, ArrowRight, ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
 
 export default function CartPage() {
   const [mounted, setMounted] = useState(false);
@@ -86,7 +87,10 @@ export default function CartPage() {
                       </button>
                       <div className="flex-1 text-center font-bold text-sm">{item.quantity}</div>
                       <button 
-                        onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                        onClick={() => {
+                          const res = updateQuantity(item.productId, item.quantity + 1);
+                          if (!res.ok && res.error) toast.error(res.error);
+                        }}
                         className="w-8 h-full flex items-center justify-center text-shopay-black hover:text-shopay-purple"
                       >
                         +

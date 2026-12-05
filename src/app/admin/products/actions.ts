@@ -88,6 +88,9 @@ export async function updateProduct(id: number, data: any) {
   if (data.nameAr !== undefined) updateData.nameAr = data.nameAr;
   if (data.description !== undefined) updateData.description = data.description;
   if (data.isActive !== undefined) updateData.isActive = Boolean(data.isActive);
+  if (data.allowOutOfStockOrder !== undefined) {
+    updateData.allowOutOfStockOrder = Boolean(data.allowOutOfStockOrder);
+  }
   if (data.categoryId !== undefined) updateData.categoryId = data.categoryId ? parseInt(data.categoryId) : null;
   if (data.subCategoryLabel !== undefined) updateData.subCategoryLabel = data.subCategoryLabel ? data.subCategoryLabel.trim() : null;
 

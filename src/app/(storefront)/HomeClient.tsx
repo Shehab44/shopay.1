@@ -25,15 +25,21 @@ export default function HomeClient({
     "from-amber-500 to-amber-700",
   ];
 
-  // Merge products for a general grid, avoiding hallucinated data sections
-  const allProducts = [...featuredProducts, ...newProducts].reduce((acc, current) => {
-    const x = acc.find((item: any) => item.id === current.id);
-    if (!x) {
-      return acc.concat([current]);
-    } else {
-      return acc;
-    }
-  }, []);
+  // Merge products for a general grid, keeping available products before out-of-stock products
+  const allProducts = [...featuredProducts, ...newProducts]
+    .reduce((acc, current) => {
+      const x = acc.find((item: any) => item.id === current.id);
+      if (!x) {
+        return acc.concat([current]);
+      } else {
+        return acc;
+      }
+    }, [])
+    .sort((a: any, b: any) => {
+      const aAvail = a.stockQuantity > 0 || a.allowOutOfStockOrder ? 1 : 0;
+      const bAvail = b.stockQuantity > 0 || b.allowOutOfStockOrder ? 1 : 0;
+      return bAvail - aAvail;
+    });
 
   return (
     <div className="flex flex-col gap-10 md:gap-16 pb-16 pt-4 bg-shopay-gray-light/50 min-h-screen">

@@ -1,6 +1,7 @@
 "use server";
 
-import prisma from "@/lib/db";
+import { Prisma } from "@prisma/client";
+import { findStorefrontProductsStockFirst } from "@/lib/storefront-stock";
 
 export async function getMoreSearchResults({
   q = "",
@@ -22,60 +23,51 @@ export async function getMoreSearchResults({
   limit?: number;
 }) {
   const skip = (page - 1) * limit;
-
-  const where: any = {
-    isActive: true,
-    stockQuantity: { gt: 0 },
-    price: { gt: 0 },
-  };
+  const extraAnd: Prisma.ProductWhereInput[] = [];
 
   if (q.trim()) {
     const words = q.split(/\s+/).filter(word => word.length > 0);
-    const searchConditions = words.map(word => ({
-      OR: [
-        { nameAr: { contains: word } },
-        { matCode: { contains: word } },
-        { description: { contains: word } }
-      ]
-    }));
-    if (searchConditions.length > 0) {
-      where.AND = searchConditions;
+    for (const word of words) {
+      extraAnd.push({
+        OR: [
+          { nameAr: { contains: word } },
+          { matCode: { contains: word } },
+          { description: { contains: word } }
+        ]
+      });
     }
   }
 
   if (categoryFilter) {
-    where.categoryId = categoryFilter;
+    extraAnd.push({ categoryId: categoryFilter });
   }
 
   if (subCategoryLabel && subCategoryLabel !== 'all') {
-    where.subCategoryLabel = subCategoryLabel;
+    extraAnd.push({ subCategoryLabel });
   }
 
   if (minPrice !== undefined || maxPrice !== undefined) {
-    const priceFilter: Record<string, number> = { gt: 0 };
+    const priceFilter: Prisma.FloatFilter = { gt: 0 };
     if (minPrice !== undefined && !isNaN(minPrice) && minPrice > 0) {
       priceFilter.gte = minPrice;
     }
     if (maxPrice !== undefined && !isNaN(maxPrice)) {
       priceFilter.lte = maxPrice;
     }
-    where.price = priceFilter;
+    extraAnd.push({ price: priceFilter });
   }
 
-  let orderBy: any = { id: 'desc' };
+  let orderBy: Prisma.ProductOrderByWithRelationInput = { id: 'desc' };
   if (sort === 'price_asc') {
     orderBy = { price: 'asc' };
   } else if (sort === 'price_desc') {
     orderBy = { price: 'desc' };
   }
 
-  const products = await prisma.product.findMany({
-    where,
-    include: { category: true },
-    take: limit,
+  return findStorefrontProductsStockFirst({
+    extraWhere: extraAnd.length > 0 ? { AND: extraAnd } : undefined,
+    orderBy,
     skip,
-    orderBy
+    take: limit,
   });
-
-  return products;
 }
