@@ -39,9 +39,7 @@ export function canAccessAdminPage(role: StaffRole, pathname: string): boolean {
       pathname === '/admin/orders' ||
       pathname.startsWith('/admin/orders/') ||
       pathname === '/admin/messages' ||
-      pathname.startsWith('/admin/messages/') ||
-      pathname === '/admin/import' ||
-      pathname.startsWith('/admin/import/')
+      pathname.startsWith('/admin/messages/')
     );
   }
 
@@ -95,10 +93,6 @@ export function canAccessAdminApi(
     }
     // Orders & customer messages management
     if (pathname.startsWith('/api/v1/admin/orders') || pathname.startsWith('/api/v1/admin/messages')) {
-      return true;
-    }
-    // Price import preview & commit
-    if (pathname.startsWith('/api/v1/admin/import')) {
       return true;
     }
     return false;

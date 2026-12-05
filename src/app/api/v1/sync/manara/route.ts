@@ -13,6 +13,7 @@ interface RawManaraItem {
   barcode?: unknown;
   unit?: unknown;
   basePrice?: unknown;
+  costPrice?: unknown;
   stockQuantity?: unknown;
 }
 
@@ -22,6 +23,7 @@ interface ValidatedManaraItem {
   barcode: string | null;
   unit: string | null;
   basePrice: number;
+  costPrice: number | null;
   stockQuantity: number;
 }
 
@@ -85,7 +87,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Validate all items up-front before touching the database (deduplicating by matCode, last wins)
     const validatedMap = new Map<string, ValidatedManaraItem>();
     for (let i = 0; i < body.items.length; i++) {
       const raw = body.items[i] as RawManaraItem;
@@ -96,9 +97,10 @@ export async function POST(request: Request) {
         );
       }
 
-      const matCode = typeof raw.matCode === 'string' || typeof raw.matCode === 'number'
-        ? normalizeMatCode(String(raw.matCode))
-        : '';
+      const matCode =
+        typeof raw.matCode === 'string' || typeof raw.matCode === 'number'
+          ? normalizeMatCode(String(raw.matCode))
+          : '';
       if (!matCode) {
         return NextResponse.json(
           { success: false, error: `حقل matCode مطلوب في الفهرس ${i}` },
@@ -115,15 +117,34 @@ export async function POST(request: Request) {
       }
 
       const basePrice = Number(raw.basePrice);
-      if (raw.basePrice === undefined || raw.basePrice === null || raw.basePrice === '' || !Number.isFinite(basePrice) || basePrice < 0) {
+      if (
+        raw.basePrice === undefined ||
+        raw.basePrice === null ||
+        raw.basePrice === '' ||
+        !Number.isFinite(basePrice) ||
+        basePrice < 0
+      ) {
         return NextResponse.json(
           { success: false, error: `حقل basePrice غير صالح للصنف ${matCode}` },
           { status: 400 }
         );
       }
 
+      let costPrice: number | null = null;
+      if (raw.costPrice !== undefined && raw.costPrice !== null && raw.costPrice !== '') {
+        const parsedCost = Number(raw.costPrice);
+        if (Number.isFinite(parsedCost) && parsedCost >= 0) {
+          costPrice = Math.round(parsedCost * 100) / 100;
+        }
+      }
+
       const rawStock = Number(raw.stockQuantity);
-      if (raw.stockQuantity === undefined || raw.stockQuantity === null || raw.stockQuantity === '' || !Number.isFinite(rawStock)) {
+      if (
+        raw.stockQuantity === undefined ||
+        raw.stockQuantity === null ||
+        raw.stockQuantity === '' ||
+        !Number.isFinite(rawStock)
+      ) {
         return NextResponse.json(
           { success: false, error: `حقل stockQuantity غير صالح للصنف ${matCode}` },
           { status: 400 }
@@ -147,13 +168,14 @@ export async function POST(request: Request) {
         barcode,
         unit,
         basePrice,
+        costPrice,
         stockQuantity,
       });
     }
 
     const validatedItems = Array.from(validatedMap.values());
     const matCodes = validatedItems.map((item) => normalizeMatCode(item.matCode));
-    // Prefer dynamic markup percentage from StoreSetting DB; falls back to .env
+
     const storeSettings = await getStoreSettings();
     const markupPercent = Number.isFinite(storeSettings.manaraMarkupPercent)
       ? storeSettings.manaraMarkupPercent
@@ -191,7 +213,6 @@ export async function POST(request: Request) {
           existingProducts.map((p) => [normalizeMatCode(p.matCode), p])
         );
 
-        // Normalize category prefixes and sort longest prefix first
         const sortedCategories = categories
           .map((cat) => ({
             id: cat.id,
@@ -228,6 +249,7 @@ export async function POST(request: Request) {
               unit: string | null;
               stockQuantity: number;
               manaraBasePrice: number;
+              costPrice?: number;
               lastSyncedAt: Date;
               price?: number;
             } = {
@@ -238,14 +260,16 @@ export async function POST(request: Request) {
               lastSyncedAt: syncTime,
             };
 
-            // Respect silent manual name protection
+            if (item.costPrice !== null) {
+              updateData.costPrice = item.costPrice;
+            }
+
             if (existing.isNameLocked === false) {
               updateData.nameAr = item.nameAr;
             } else {
               nameLockedSkippedCount++;
             }
 
-            // Respect zero-price shield and silent manual price protection
             if (!isZeroPrice) {
               if (existing.isPriceLocked === false) {
                 updateData.price = finalPrice;
@@ -270,9 +294,11 @@ export async function POST(request: Request) {
                 unit: item.unit,
                 stockQuantity: item.stockQuantity,
                 manaraBasePrice: item.basePrice,
+                costPrice: item.costPrice ?? 0,
                 price: finalPrice,
                 isPriceLocked: false,
                 isNameLocked: false,
+                isReviewed: false,
                 isActive: false,
                 publishedAt: null,
                 lastSyncedAt: syncTime,

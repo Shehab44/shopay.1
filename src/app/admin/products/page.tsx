@@ -44,12 +44,22 @@ export default async function AdminProductsPage({
   const categoryId = query.categoryId ? parseInt(query.categoryId, 10) : undefined;
   const validCategoryId = categoryId && !isNaN(categoryId) ? categoryId : undefined;
 
-  // Determine clean role-specific active tab
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
   let activeTab: AdminProductTab;
   if (isPhotographer) {
-    activeTab = query.tab === "photographed" ? "photographed" : "pending_photo";
+    if (query.tab === "photographed" || query.tab === "new_items") {
+      activeTab = query.tab;
+    } else {
+      activeTab = "pending_photo";
+    }
   } else {
-    if (query.tab === "published" || query.tab === "needs_review") {
+    if (
+      query.tab === "new_items" ||
+      query.tab === "reviewed" ||
+      query.tab === "zero_price" ||
+      query.tab === "zero_stock"
+    ) {
       activeTab = query.tab;
     } else {
       activeTab = "all";
@@ -60,8 +70,9 @@ export default async function AdminProductsPage({
   if (q) {
     andConditions.push({
       OR: [
-        { nameAr: { contains: q } },
+        { barcode: { contains: q } },
         { matCode: { contains: q } },
+        { nameAr: { contains: q } },
       ],
     });
   }
@@ -69,77 +80,105 @@ export default async function AdminProductsPage({
     andConditions.push({ categoryId: validCategoryId });
   }
 
-  if (activeTab === "published") {
-    andConditions.push({ isActive: true });
-    andConditions.push({ price: { gt: 0 } });
-    andConditions.push(HAS_IMAGE_CONDITION);
-  } else if (activeTab === "needs_review") {
-    andConditions.push({ stockQuantity: { gt: 0 } });
-    andConditions.push({ isPriceLocked: false });
-  } else if (activeTab === "pending_photo") {
-    andConditions.push(NO_IMAGE_CONDITION);
-    andConditions.push({ stockQuantity: { gt: 0 } });
-  } else if (activeTab === "photographed") {
-    andConditions.push(HAS_IMAGE_CONDITION);
+  if (isPhotographer) {
+    if (activeTab === "photographed") {
+      andConditions.push(HAS_IMAGE_CONDITION);
+    } else if (activeTab === "new_items") {
+      andConditions.push({ createdAt: { gte: sevenDaysAgo } });
+    } else {
+      andConditions.push(NO_IMAGE_CONDITION);
+      andConditions.push({ stockQuantity: { gt: 0 } });
+    }
+  } else {
+    if (activeTab === "new_items") {
+      andConditions.push({ createdAt: { gte: sevenDaysAgo } });
+    } else if (activeTab === "reviewed") {
+      andConditions.push({ OR: [{ isPriceLocked: true }, { isReviewed: true }] });
+    } else if (activeTab === "zero_price") {
+      andConditions.push({ price: { lte: 0 } });
+    } else if (activeTab === "zero_stock") {
+      andConditions.push({ stockQuantity: { lte: 0 } });
+    }
   }
 
   const where: Prisma.ProductWhereInput =
     andConditions.length > 0 ? { AND: andConditions } : {};
 
-  const [categories, total, products, tabCounts] = await Promise.all([
+  const [categories, total, products, counts] = await Promise.all([
     prisma.category.findMany({
       orderBy: [{ displayOrder: "asc" }, { codePrefix: "asc" }],
       select: { id: true, codePrefix: true, nameAr: true },
     }),
     prisma.product.count({ where }),
-    prisma.product.findMany({
-      where,
-      include: { category: { select: { id: true, codePrefix: true, nameAr: true } } },
-      take: 30,
-      orderBy: { id: "desc" },
-    }),
+    isPhotographer
+      ? prisma.product.findMany({
+          where,
+          select: {
+            id: true,
+            matCode: true,
+            barcode: true,
+            nameAr: true,
+            mainImageUrl: true,
+            categoryId: true,
+            category: { select: { id: true, codePrefix: true, nameAr: true } },
+          },
+          take: 30,
+          orderBy: { id: "desc" },
+        })
+      : prisma.product.findMany({
+          where,
+          select: {
+            id: true,
+            matCode: true,
+            barcode: true,
+            nameAr: true,
+            mainImageUrl: true,
+            costPrice: true,
+            price: true,
+            stockQuantity: true,
+            isActive: true,
+            isPriceLocked: true,
+            isReviewed: true,
+            categoryId: true,
+            category: { select: { id: true, codePrefix: true, nameAr: true } },
+          },
+          take: 30,
+          orderBy: { id: "desc" },
+        }),
     isPhotographer
       ? Promise.all([
           prisma.product.count({
             where: { AND: [NO_IMAGE_CONDITION, { stockQuantity: { gt: 0 } }] },
           }),
           prisma.product.count({ where: HAS_IMAGE_CONDITION }),
-        ]).then(([pendingPhoto, photographed]) => ({
+          prisma.product.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+        ]).then(([pendingPhoto, photographed, newItems]) => ({
           all: 0,
-          published: 0,
-          needsReview: 0,
+          newItems,
+          reviewed: 0,
+          zeroPrice: 0,
+          zeroStock: 0,
           pendingPhoto,
           photographed,
         }))
       : Promise.all([
           prisma.product.count(),
+          prisma.product.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
           prisma.product.count({
-            where: { AND: [{ isActive: true }, { price: { gt: 0 } }, HAS_IMAGE_CONDITION] },
+            where: { OR: [{ isPriceLocked: true }, { isReviewed: true }] },
           }),
-          prisma.product.count({
-            where: { AND: [{ stockQuantity: { gt: 0 } }, { isPriceLocked: false }] },
-          }),
-        ]).then(([all, published, needsReview]) => ({
+          prisma.product.count({ where: { price: { lte: 0 } } }),
+          prisma.product.count({ where: { stockQuantity: { lte: 0 } } }),
+        ]).then(([all, newItems, reviewed, zeroPrice, zeroStock]) => ({
           all,
-          published,
-          needsReview,
+          newItems,
+          reviewed,
+          zeroPrice,
+          zeroStock,
           pendingPhoto: 0,
           photographed: 0,
         })),
   ]);
-
-  const safeProducts = isPhotographer
-    ? products.map((p) => ({
-        id: p.id,
-        matCode: p.matCode,
-        nameAr: p.nameAr,
-        mainImageUrl: p.mainImageUrl,
-        stockQuantity: p.stockQuantity,
-        categoryId: p.categoryId,
-        category: p.category,
-        isActive: p.isActive,
-      }))
-    : products;
 
   const buildTabUrl = (tab: AdminProductTab) => {
     const params = new URLSearchParams();
@@ -149,103 +188,94 @@ export default async function AdminProductsPage({
     return `/admin/products?${params.toString()}`;
   };
 
-  const tabs: { id: AdminProductTab; label: string; count: number }[] = isPhotographer
+  const segments: { id: AdminProductTab; label: string; count: number }[] = isPhotographer
     ? [
         {
           id: "pending_photo",
-          label: "بانتظار التصوير (متوفر في المحل)",
-          count: tabCounts.pendingPhoto,
+          label: "بانتظار التصوير - متوفر في المحل",
+          count: counts.pendingPhoto,
         },
-        {
-          id: "photographed",
-          label: "تم تصويره",
-          count: tabCounts.photographed,
-        },
+        { id: "photographed", label: "تم تصويره", count: counts.photographed },
+        { id: "new_items", label: "أصناف جديدة", count: counts.newItems },
       ]
     : [
-        { id: "all", label: "الكل", count: tabCounts.all },
-        { id: "published", label: "المنشور في المتجر", count: tabCounts.published },
-        { id: "needs_review", label: "بانتظار التسعير والمراجعة", count: tabCounts.needsReview },
+        { id: "all", label: "الكل", count: counts.all },
+        { id: "new_items", label: "أصناف جديدة", count: counts.newItems },
+        { id: "reviewed", label: "تمت مراجعة سعرها", count: counts.reviewed },
+        { id: "zero_price", label: "سعرها صفر", count: counts.zeroPrice },
+        { id: "zero_stock", label: "كميتها صفر", count: counts.zeroStock },
       ];
 
   return (
-    <div className="space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-bold text-shopay-black">
-            {isPhotographer ? "طابور التصوير وتسمية المنتجات" : "المنتجات"}
-          </h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            {isPhotographer
-              ? "اضغط على الصورة للرفع السريع، أو اضغط على اسم الصنف لتعديله مباشرة ثم اضغط Enter."
-              : "اضغط مباشرة على السعر لتعديله فورياً بالضغط على Enter دون مغادرة الصفحة."}
-          </p>
-        </div>
-        <div className="text-xs text-gray-500 bg-white border border-gray-200/80 rounded-lg px-3 py-1.5 self-start sm:self-auto">
-          النتائج المعروضة:{" "}
-          <span className="font-bold text-shopay-black">{total.toLocaleString("en-US")}</span>
-        </div>
-      </div>
-
-      {/* Main Unified Workspace Card */}
-      <div className="bg-white rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
-        {/* Clean Top Tabs */}
-        <div className="px-4 pt-3 border-b border-gray-200/80 flex items-center gap-1 overflow-x-auto">
-          {tabs.map((t) => {
-            const isActive = activeTab === t.id;
+    <div className="space-y-4">
+      {/* Top Toolbar: Segmented Control + Count */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div
+          role="tablist"
+          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-[#E2E8F0] rounded-md"
+        >
+          {segments.map((seg) => {
+            const isActive = activeTab === seg.id;
             return (
               <Link
-                key={t.id}
-                href={buildTabUrl(t.id)}
-                className={`relative px-3.5 py-2.5 text-sm whitespace-nowrap inline-flex items-center gap-2 rounded-t-lg transition-colors ${
+                key={seg.id}
+                role="tab"
+                aria-selected={isActive}
+                href={buildTabUrl(seg.id)}
+                className={`px-3 py-1.5 rounded-[4px] text-xs transition-colors inline-flex items-center gap-2 whitespace-nowrap ${
                   isActive
-                    ? "text-shopay-purple font-bold"
-                    : "text-gray-600 hover:text-gray-900 font-medium"
+                    ? "bg-[var(--brand-primary)] text-white font-semibold"
+                    : "text-slate-700 hover:bg-white hover:text-slate-950 font-medium"
                 }`}
               >
-                <span>{t.label}</span>
+                <span>{seg.label}</span>
                 <span
-                  className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                  className={`tabular-nums text-[11px] px-1.5 py-0.5 rounded-[4px] leading-none ${
                     isActive
-                      ? "bg-shopay-purple/10 text-shopay-purple"
-                      : "bg-gray-100 text-gray-600"
+                      ? "bg-white/20 text-white"
+                      : "bg-white text-slate-600 border border-[#E2E8F0]"
                   }`}
                 >
-                  {t.count.toLocaleString("en-US")}
+                  {seg.count.toLocaleString("en-US")}
                 </span>
-                {isActive && (
-                  <span className="absolute bottom-0 right-2 left-2 h-0.5 bg-shopay-purple rounded-full" />
-                )}
               </Link>
             );
           })}
         </div>
 
-        {/* Clean Minimal Search & Category Bar */}
-        <div className="p-4 border-b border-gray-100 bg-gray-50/40">
+        <div className="text-xs text-slate-500 tabular-nums self-start lg:self-auto">
+          المطابق للعرض:{" "}
+          <span className="font-bold text-[#0F172A]">{total.toLocaleString("en-US")}</span> صنف
+        </div>
+      </div>
+
+      {/* Main High-Density Data Surface */}
+      <div className="bg-white rounded-md border border-[#E2E8F0] overflow-hidden">
+        {/* Instant Barcode / MatCode / Name Search Bar */}
+        <div className="p-3 border-b border-[#E2E8F0] bg-[#F8FAFC]">
           <form
-            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
             method="GET"
             action="/admin/products"
           >
             <input type="hidden" name="tab" value={activeTab} />
 
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 name="q"
-                placeholder="ابحث بالاسم العربي أو رمز المادة..."
+                autoComplete="off"
+                placeholder="امسح الباركود أو ابحث بكود المادة أو الاسم العربي..."
                 defaultValue={q}
-                className="w-full bg-white border border-gray-200 text-shopay-black pr-9 pl-3 py-2 rounded-lg focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15 text-sm"
+                className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] pr-9 pl-3 py-1.5 rounded-md focus:outline-none focus:border-[var(--brand-primary)] text-sm"
               />
             </div>
 
             <select
               name="categoryId"
               defaultValue={validCategoryId ? String(validCategoryId) : ""}
-              className="bg-white border border-gray-200 text-shopay-black px-3 py-2 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15 sm:w-56"
+              className="bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)] sm:w-52"
             >
               <option value="">جميع الأقسام</option>
               {categories.map((c) => (
@@ -257,7 +287,7 @@ export default async function AdminProductsPage({
 
             <button
               type="submit"
-              className="bg-shopay-purple hover:bg-shopay-black text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer shrink-0"
+              className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-4 py-1.5 rounded-md text-sm font-semibold transition-colors cursor-pointer shrink-0"
             >
               بحث
             </button>
@@ -265,17 +295,16 @@ export default async function AdminProductsPage({
             {(q || validCategoryId) && (
               <Link
                 href={`/admin/products?tab=${activeTab}`}
-                className="text-xs font-semibold text-gray-500 hover:text-shopay-black px-2 py-2 text-center"
+                className="px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-white text-xs font-semibold text-slate-600 hover:text-slate-950 text-center"
               >
-                مسح البحث
+                مسح
               </Link>
             )}
           </form>
         </div>
 
         <ProductListClient
-          initialProducts={safeProducts}
-          categories={categories}
+          initialProducts={products}
           q={q}
           activeTab={activeTab}
           selectedCategoryId={validCategoryId || null}

@@ -8,12 +8,24 @@ const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'costPrice',
   'isPriceLocked',
   'isNameLocked',
+  'isReviewed',
   'allowOutOfStockOrder',
   'isActive',
   'stockQuantity',
   'categoryId',
   'subCategoryLabel',
 ] as const;
+
+const PHOTOGRAPHER_SAFE_SELECT = {
+  id: true,
+  matCode: true,
+  barcode: true,
+  nameAr: true,
+  description: true,
+  mainImageUrl: true,
+  categoryId: true,
+  category: { select: { id: true, codePrefix: true, nameAr: true } },
+} as const;
 
 export async function GET(
   _request: Request,
@@ -27,6 +39,19 @@ export async function GET(
     const productId = parseInt(id, 10);
     if (isNaN(productId)) {
       return NextResponse.json({ error: 'معرف منتج غير صالح' }, { status: 400 });
+    }
+
+    if (authResult.role === 'PHOTOGRAPHER') {
+      const product = await prisma.product.findUnique({
+        where: { id: productId },
+        select: PHOTOGRAPHER_SAFE_SELECT,
+      });
+
+      if (!product) {
+        return NextResponse.json({ error: 'المنتج غير موجود' }, { status: 404 });
+      }
+
+      return NextResponse.json({ success: true, product });
     }
 
     const product = await prisma.product.findUnique({
@@ -69,7 +94,7 @@ export async function PUT(
 
     const body = await request.json();
 
-    // Strict RBAC enforcement for PHOTOGRAPHER: only nameAr and description allowed
+    // Strict RBAC enforcement & financial field redaction for PHOTOGRAPHER
     if (authResult.role === 'PHOTOGRAPHER') {
       const attemptedForbidden = PHOTOGRAPHER_FORBIDDEN_FIELDS.filter(
         (field) => body[field] !== undefined
@@ -78,7 +103,7 @@ export async function PUT(
         return NextResponse.json(
           {
             success: false,
-            error: 'صلاحية المصوّر تقتصر على الصور والاسم والوصف فقط ولا تسمح بتعديل الأسعار أو التوفر أو الحالة.',
+            error: 'صلاحية المصوّر تقتصر على الصور والاسم والوصف فقط ولا تسمح بتعديل الأسعار أو الكميات أو الحالة.',
           },
           { status: 403 }
         );
@@ -91,7 +116,6 @@ export async function PUT(
           return NextResponse.json({ error: 'اسم المنتج لا يمكن أن يكون فارغاً' }, { status: 400 });
         }
         photoUpdateData.nameAr = cleanName;
-        // Silently protect manually edited name from future Manara sync overwrites
         if (cleanName !== product.nameAr) {
           photoUpdateData.isNameLocked = true;
         }
@@ -104,7 +128,7 @@ export async function PUT(
       const updated = await prisma.product.update({
         where: { id: productId },
         data: photoUpdateData,
-        include: { category: true },
+        select: PHOTOGRAPHER_SAFE_SELECT,
       });
 
       revalidatePath('/');
@@ -122,7 +146,6 @@ export async function PUT(
         return NextResponse.json({ error: 'اسم المنتج لا يمكن أن يكون فارغاً' }, { status: 400 });
       }
       updateData.nameAr = cleanName;
-      // Silently protect manually edited name from future Manara sync overwrites
       if (cleanName !== product.nameAr) {
         updateData.isNameLocked = true;
       }
@@ -136,7 +159,9 @@ export async function PUT(
     if (body.allowOutOfStockOrder !== undefined) {
       updateData.allowOutOfStockOrder = Boolean(body.allowOutOfStockOrder);
     }
-    if (body.stockQuantity !== undefined) updateData.stockQuantity = parseInt(body.stockQuantity, 10);
+    if (body.stockQuantity !== undefined) {
+      updateData.stockQuantity = parseInt(body.stockQuantity, 10);
+    }
 
     let autoPublished = false;
     if (body.price !== undefined) {
@@ -144,13 +169,14 @@ export async function PUT(
       if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
         return NextResponse.json({ error: 'السعر غير صالح' }, { status: 400 });
       }
-      updateData.price = parsedPrice;
+      const roundedPrice = Math.round(parsedPrice * 100) / 100;
+      updateData.price = roundedPrice;
 
-      if (parsedPrice > 0) {
-        // Silently lock price in the background when manually edited above 0
+      if (roundedPrice > 0) {
+        // Silently lock price AND mark as reviewed in the background
         updateData.isPriceLocked = true;
+        updateData.isReviewed = true;
 
-        // Auto-publish if product already has an image and is still an unpublished draft
         const hasImage =
           Boolean(product.mainImageUrl && product.mainImageUrl.trim() !== '') ||
           product._count.images > 0;
@@ -163,7 +189,6 @@ export async function PUT(
       }
     }
 
-    // 1. Validate and update categoryId if provided
     if (body.categoryId !== undefined) {
       if (body.categoryId === null || body.categoryId === '') {
         updateData.category = { disconnect: true };
@@ -180,7 +205,6 @@ export async function PUT(
       }
     }
 
-    // 2. Validate and update subCategoryLabel if provided
     if (body.subCategoryLabel !== undefined) {
       if (body.subCategoryLabel === null || body.subCategoryLabel.trim() === '') {
         updateData.subCategoryLabel = null;
@@ -208,7 +232,6 @@ export async function PUT(
 
 export const PATCH = PUT;
 
-// Strictly ADMIN only — ACCOUNTANT and PHOTOGRAPHER receive 403
 export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }

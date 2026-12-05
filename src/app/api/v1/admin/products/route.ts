@@ -27,23 +27,24 @@ export async function GET(request: Request) {
   if (authResult instanceof NextResponse) return authResult;
 
   try {
+    const isPhotographer = authResult.role === 'PHOTOGRAPHER';
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get('q') || '').trim();
-    const noImage = searchParams.get('noImage') === 'true';
-    const priceFilter = (searchParams.get('priceFilter') || '').trim(); // 'pictured_zero' | 'all_zero'
-    const photoFilter = (searchParams.get('photoFilter') || '').trim(); // 'ready_to_shoot' | 'in_stock_no_image'
+    const tab = (searchParams.get('tab') || (isPhotographer ? 'pending_photo' : 'all')).trim();
     const categoryIdRaw = searchParams.get('categoryId');
     const categoryId = categoryIdRaw ? parseInt(categoryIdRaw, 10) : undefined;
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '30', 10) || 30));
 
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const andConditions: Prisma.ProductWhereInput[] = [];
 
     if (q) {
       andConditions.push({
         OR: [
-          { nameAr: { contains: q } },
+          { barcode: { contains: q } },
           { matCode: { contains: q } },
+          { nameAr: { contains: q } },
         ],
       });
     }
@@ -52,64 +53,106 @@ export async function GET(request: Request) {
       andConditions.push({ categoryId });
     }
 
-    if (noImage) {
-      andConditions.push(NO_IMAGE_CONDITION);
-    }
-
-    if (photoFilter === 'ready_to_shoot') {
-      andConditions.push(NO_IMAGE_CONDITION);
-      andConditions.push({ stockQuantity: { gt: 0 } });
-      andConditions.push({ price: { gt: 0 } });
-    } else if (photoFilter === 'in_stock_no_image') {
-      andConditions.push(NO_IMAGE_CONDITION);
-      andConditions.push({ stockQuantity: { gt: 0 } });
-    }
-
-    if (priceFilter === 'pictured_zero') {
-      andConditions.push({ price: { lte: 0 } });
-      andConditions.push(HAS_IMAGE_CONDITION);
-    } else if (priceFilter === 'all_zero') {
-      andConditions.push({ price: { lte: 0 } });
+    if (isPhotographer) {
+      if (tab === 'photographed') {
+        andConditions.push(HAS_IMAGE_CONDITION);
+      } else if (tab === 'new_items') {
+        andConditions.push({ createdAt: { gte: sevenDaysAgo } });
+      } else {
+        // Default: pending_photo (in stock & missing image)
+        andConditions.push(NO_IMAGE_CONDITION);
+        andConditions.push({ stockQuantity: { gt: 0 } });
+      }
+    } else {
+      if (tab === 'new_items') {
+        andConditions.push({ createdAt: { gte: sevenDaysAgo } });
+      } else if (tab === 'reviewed') {
+        andConditions.push({ OR: [{ isPriceLocked: true }, { isReviewed: true }] });
+      } else if (tab === 'zero_price') {
+        andConditions.push({ price: { lte: 0 } });
+      } else if (tab === 'zero_stock') {
+        andConditions.push({ stockQuantity: { lte: 0 } });
+      }
     }
 
     const where: Prisma.ProductWhereInput =
       andConditions.length > 0 ? { AND: andConditions } : {};
 
-    const [
-      products,
-      total,
-      readyToShootCount,
-      inStockNoImageCount,
-      picturedZeroCount,
-      allZeroCount,
-    ] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        include: { category: true },
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { id: 'desc' },
-      }),
-      prisma.product.count({ where }),
-      prisma.product.count({
-        where: {
-          AND: [NO_IMAGE_CONDITION, { stockQuantity: { gt: 0 } }, { price: { gt: 0 } }],
+    if (isPhotographer) {
+      // Strictly redact costPrice, price, manaraBasePrice, stockQuantity for PHOTOGRAPHER
+      const [products, total, pendingPhotoCount, photographedCount, newItemsCount] =
+        await Promise.all([
+          prisma.product.findMany({
+            where,
+            select: {
+              id: true,
+              matCode: true,
+              barcode: true,
+              nameAr: true,
+              mainImageUrl: true,
+              categoryId: true,
+              createdAt: true,
+              category: { select: { id: true, codePrefix: true, nameAr: true } },
+            },
+            skip: (page - 1) * limit,
+            take: limit,
+            orderBy: { id: 'desc' },
+          }),
+          prisma.product.count({ where }),
+          prisma.product.count({
+            where: { AND: [NO_IMAGE_CONDITION, { stockQuantity: { gt: 0 } }] },
+          }),
+          prisma.product.count({ where: HAS_IMAGE_CONDITION }),
+          prisma.product.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+        ]);
+
+      return NextResponse.json({
+        success: true,
+        products,
+        total,
+        page,
+        limit,
+        counts: {
+          pendingPhoto: pendingPhotoCount,
+          photographed: photographedCount,
+          newItems: newItemsCount,
         },
-      }),
-      prisma.product.count({
-        where: {
-          AND: [NO_IMAGE_CONDITION, { stockQuantity: { gt: 0 } }],
-        },
-      }),
-      prisma.product.count({
-        where: {
-          AND: [{ price: { lte: 0 } }, HAS_IMAGE_CONDITION],
-        },
-      }),
-      prisma.product.count({
-        where: { price: { lte: 0 } },
-      }),
-    ]);
+      });
+    }
+
+    const [products, total, allCount, newItemsCount, reviewedCount, zeroPriceCount, zeroStockCount] =
+      await Promise.all([
+        prisma.product.findMany({
+          where,
+          select: {
+            id: true,
+            matCode: true,
+            barcode: true,
+            nameAr: true,
+            mainImageUrl: true,
+            costPrice: true,
+            price: true,
+            stockQuantity: true,
+            isActive: true,
+            isPriceLocked: true,
+            isReviewed: true,
+            categoryId: true,
+            createdAt: true,
+            category: { select: { id: true, codePrefix: true, nameAr: true } },
+          },
+          skip: (page - 1) * limit,
+          take: limit,
+          orderBy: { id: 'desc' },
+        }),
+        prisma.product.count({ where }),
+        prisma.product.count(),
+        prisma.product.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+        prisma.product.count({
+          where: { OR: [{ isPriceLocked: true }, { isReviewed: true }] },
+        }),
+        prisma.product.count({ where: { price: { lte: 0 } } }),
+        prisma.product.count({ where: { stockQuantity: { lte: 0 } } }),
+      ]);
 
     return NextResponse.json({
       success: true,
@@ -118,10 +161,11 @@ export async function GET(request: Request) {
       page,
       limit,
       counts: {
-        readyToShoot: readyToShootCount,
-        inStockNoImage: inStockNoImageCount,
-        picturedZero: picturedZeroCount,
-        allZero: allZeroCount,
+        all: allCount,
+        newItems: newItemsCount,
+        reviewed: reviewedCount,
+        zeroPrice: zeroPriceCount,
+        zeroStock: zeroStockCount,
       },
     });
   } catch (error: unknown) {

@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Eye, Clock, Search } from "lucide-react";
+import { Eye, Search } from "lucide-react";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 import OrderQuickActions from "@/components/admin/OrderQuickActions";
@@ -80,94 +80,92 @@ export default function OrdersClient({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-bold text-shopay-black">الطلبات</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            تتبع حالات الطلبات، انسخ بيانات التوصيل بضغطة واحدة، وتواصل مع الزبائن عبر واتساب.
-          </p>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
-        {/* Clean Status Tabs */}
-        <div className="px-4 pt-3 border-b border-gray-200/80 flex items-center gap-1 overflow-x-auto">
+    <div className="space-y-4">
+      {/* Segmented Control Status Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div
+          role="tablist"
+          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-[#E2E8F0] rounded-md"
+        >
           {STATUS_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                role="tab"
+                aria-selected={isActive}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative px-3.5 py-2.5 text-sm whitespace-nowrap inline-flex items-center gap-2 rounded-t-lg transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-[4px] text-xs transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? "text-shopay-purple font-bold"
-                    : "text-gray-600 hover:text-gray-900 font-medium"
+                    ? "bg-[var(--brand-primary)] text-white font-semibold"
+                    : "text-slate-700 hover:bg-white hover:text-slate-950 font-medium"
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                  className={`tabular-nums text-[11px] px-1.5 py-0.5 rounded-[4px] leading-none ${
                     isActive
-                      ? "bg-shopay-purple/10 text-shopay-purple"
-                      : "bg-gray-100 text-gray-600"
+                      ? "bg-white/20 text-white"
+                      : "bg-white text-slate-600 border border-[#E2E8F0]"
                   }`}
                 >
                   {counts[tab.id]}
                 </span>
-                {isActive && (
-                  <span className="absolute bottom-0 right-2 left-2 h-0.5 bg-shopay-purple rounded-full" />
-                )}
               </button>
             );
           })}
         </div>
 
-        {/* Search Bar */}
-        <div className="p-4 border-b border-gray-100 bg-gray-50/40">
+        <div className="text-xs text-slate-500 tabular-nums">
+          الإجمالي المعروض: <span className="font-bold text-[#0F172A]">{filteredOrders.length}</span>
+        </div>
+      </div>
+
+      {/* Main Orders Surface */}
+      <div className="bg-white rounded-md border border-[#E2E8F0] overflow-hidden">
+        <div className="p-3 border-b border-[#E2E8F0] bg-[#F8FAFC]">
           <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ابحث برقم الطلب، اسم الزبون، الهاتف، أو المدينة..."
-              className="w-full bg-white border border-gray-200 text-shopay-black pr-9 pl-3 py-2 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
+              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] pr-9 pl-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
         </div>
 
-        {/* Orders Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-right">
-            <thead className="bg-gray-50/80 text-gray-500 text-xs border-b border-gray-100">
+          <table className="w-full text-right border-collapse">
+            <thead className="bg-white text-slate-500 text-xs border-b border-[#E2E8F0]">
               <tr>
-                <th className="px-4 py-3 font-semibold">الطلب</th>
-                <th className="px-4 py-3 font-semibold">التاريخ</th>
-                <th className="px-4 py-3 font-semibold">الزبون والعنوان</th>
-                <th className="px-4 py-3 font-semibold">الإجمالي</th>
-                <th className="px-4 py-3 font-semibold">الحالة</th>
-                <th className="px-4 py-3 font-semibold">إجراءات سريعة</th>
+                <th className="px-4 py-2.5 font-semibold">الطلب</th>
+                <th className="px-4 py-2.5 font-semibold">التاريخ</th>
+                <th className="px-4 py-2.5 font-semibold">الزبون والعنوان</th>
+                <th className="px-4 py-2.5 font-semibold">الإجمالي</th>
+                <th className="px-4 py-2.5 font-semibold">الحالة</th>
+                <th className="px-4 py-2.5 font-semibold">إجراءات سريعة</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100 text-sm">
+            <tbody className="divide-y divide-[#E2E8F0] text-sm">
               {filteredOrders.map((order) => (
-                <tr key={order.id} className="hover:bg-gray-50/70 transition-colors">
-                  <td className="px-4 py-3.5 whitespace-nowrap">
+                <tr key={order.id} className="hover:bg-slate-50/80 transition-colors">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     <Link
                       href={`/admin/orders/${order.id}`}
-                      className="font-mono font-bold text-shopay-black hover:text-shopay-purple"
+                      className="font-mono font-bold text-[#0F172A] hover:text-[var(--brand-primary)] tabular-nums"
                     >
                       #{order.id}
                     </Link>
-                    <div className="text-[11px] text-gray-400 mt-0.5">
+                    <div className="text-[11px] text-slate-500 tabular-nums">
                       {order.itemsCount} صنف
                     </div>
                   </td>
 
-                  <td className="px-4 py-3.5 text-xs text-gray-500 whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-xs text-slate-500 whitespace-nowrap tabular-nums">
                     {new Date(order.createdAt).toLocaleDateString("ar-LB", {
                       year: "numeric",
                       month: "short",
@@ -177,11 +175,13 @@ export default function OrdersClient({
                     })}
                   </td>
 
-                  <td className="px-4 py-3.5">
-                    <div className="font-semibold text-shopay-black">{order.customerName}</div>
-                    <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5 flex-wrap">
+                  <td className="px-4 py-2.5">
+                    <div className="font-semibold text-[#0F172A] text-[13px]">
+                      {order.customerName}
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
                       {order.customerPhone && (
-                        <span className="font-mono" dir="ltr">
+                        <span className="font-mono tabular-nums" dir="ltr">
                           {order.customerPhone}
                         </span>
                       )}
@@ -189,12 +189,15 @@ export default function OrdersClient({
                     </div>
                   </td>
 
-                  <td className="px-4 py-3.5 font-bold text-shopay-black whitespace-nowrap" dir="ltr">
+                  <td
+                    className="px-4 py-2.5 font-bold text-[#0F172A] whitespace-nowrap tabular-nums"
+                    dir="ltr"
+                  >
                     {CURRENCY_SYMBOL}
                     {order.total.toFixed(2)}
                   </td>
 
-                  <td className="px-4 py-3.5 whitespace-nowrap">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     <OrderStatusSelect
                       orderId={order.id}
                       initialStatus={order.status}
@@ -202,7 +205,7 @@ export default function OrdersClient({
                     />
                   </td>
 
-                  <td className="px-4 py-3.5 whitespace-nowrap">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
                       <OrderQuickActions
                         compact
@@ -218,10 +221,10 @@ export default function OrdersClient({
                       />
                       <Link
                         href={`/admin/orders/${order.id}`}
-                        title="عرض تفاصيل الطلب"
-                        className="inline-flex items-center justify-center p-1.5 rounded-lg border border-gray-200 bg-white text-gray-600 hover:border-shopay-purple hover:text-shopay-purple transition-colors"
+                        title="عرض التفاصيل"
+                        className="inline-flex items-center justify-center p-1.5 rounded-md border border-[#E2E8F0] bg-white text-slate-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors"
                       >
-                        <Eye className="w-4 h-4" />
+                        <Eye className="w-3.5 h-3.5" />
                       </Link>
                     </div>
                   </td>
@@ -231,11 +234,8 @@ export default function OrdersClient({
           </table>
 
           {filteredOrders.length === 0 && (
-            <div className="py-14 text-center text-gray-400 flex flex-col items-center gap-2">
-              <Clock className="w-8 h-8 text-gray-300" />
-              <span className="text-sm font-medium text-gray-500">
-                لا توجد طلبات في هذا التبويب حالياً
-              </span>
+            <div className="py-12 text-center text-sm text-slate-500">
+              لا توجد طلبات في هذا التبويب حالياً.
             </div>
           )}
         </div>

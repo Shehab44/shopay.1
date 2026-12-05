@@ -20,37 +20,51 @@ export default async function EditProductPage({
     notFound();
   }
 
-  const product = await prisma.product.findUnique({
-    where: { id: productId },
-    include: { category: true },
-  });
+  const userRole = staffUser?.role || 'ADMIN';
+  const isPhotographer = userRole === 'PHOTOGRAPHER';
+  const canUploadImages = userRole === 'ADMIN' || isPhotographer;
+
+  const product = isPhotographer
+    ? await prisma.product.findUnique({
+        where: { id: productId },
+        select: {
+          id: true,
+          matCode: true,
+          barcode: true,
+          nameAr: true,
+          description: true,
+          mainImageUrl: true,
+          category: { select: { id: true, codePrefix: true, nameAr: true } },
+        },
+      })
+    : await prisma.product.findUnique({
+        where: { id: productId },
+        include: { category: true },
+      });
 
   if (!product) {
     notFound();
   }
 
-  const userRole = staffUser?.role || 'ADMIN';
-  const canUploadImages = userRole === 'ADMIN' || userRole === 'PHOTOGRAPHER';
-
   return (
-    <div className="max-w-3xl space-y-5">
-      <div className="flex items-center gap-3">
+    <div className="max-w-3xl space-y-4">
+      <div className="flex items-center gap-2.5">
         <Link
           href="/admin/products"
-          className="p-2 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-shopay-purple hover:text-shopay-purple transition-colors"
+          className="p-1.5 rounded-md bg-white border border-[#E2E8F0] text-slate-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors"
           title="العودة للمنتجات"
         >
           <ArrowRight className="w-4 h-4" />
         </Link>
         <div>
-          <h2 className="text-xl font-bold text-shopay-black">{product.nameAr}</h2>
-          <p className="text-xs font-mono text-gray-500 mt-0.5">#{product.matCode}</p>
+          <h2 className="text-base font-bold text-[#0F172A]">{product.nameAr}</h2>
+          <p className="text-xs font-mono text-slate-500 tabular-nums">#{product.matCode}</p>
         </div>
       </div>
 
       {canUploadImages && (
-        <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <h3 className="text-sm font-bold text-shopay-black mb-3 pb-2.5 border-b border-gray-100">
+        <div className="bg-white p-4 rounded-md border border-[#E2E8F0]">
+          <h3 className="text-xs font-bold text-[#0F172A] mb-3 pb-2 border-b border-[#E2E8F0]">
             صور المنتج
           </h3>
           <ProductImageUpload
@@ -61,7 +75,7 @@ export default async function EditProductPage({
         </div>
       )}
 
-      <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <div className="bg-white p-4 rounded-md border border-[#E2E8F0]">
         <EditProductClient product={product} userRole={userRole} />
       </div>
     </div>

@@ -22,8 +22,8 @@ export default function EditProductClient({
   const [formData, setFormData] = useState({
     nameAr: product.nameAr,
     description: product.description || '',
-    price: product.price,
-    isActive: product.isActive,
+    price: product.price ?? 0,
+    isActive: Boolean(product.isActive),
     allowOutOfStockOrder: Boolean(product.allowOutOfStockOrder),
   });
 
@@ -49,34 +49,34 @@ export default function EditProductClient({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 max-w-2xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
       <div>
-        <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+        <label className="block text-xs font-semibold text-slate-700 mb-1">
           اسم المنتج (عربي)
         </label>
         <input
           type="text"
           value={formData.nameAr}
           onChange={(e) => setFormData({ ...formData, nameAr: e.target.value })}
-          className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2.5 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
+          className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-2 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
           required
         />
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-gray-700 mb-1.5">الوصف</label>
+        <label className="block text-xs font-semibold text-slate-700 mb-1">الوصف</label>
         <textarea
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2.5 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15 min-h-[120px]"
-          placeholder="اكتب وصفاً مختصراً وواضحاً للمنتج..."
+          className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-2 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)] min-h-[110px]"
+          placeholder="وصف مختصر وواضح للمنتج..."
         ></textarea>
       </div>
 
       {canEditBusinessFields && (
         <>
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">السعر ($)</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">السعر ($)</label>
             <input
               type="number"
               step="0.01"
@@ -86,25 +86,25 @@ export default function EditProductClient({
               onChange={(e) =>
                 setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })
               }
-              className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2.5 rounded-lg text-sm text-left font-bold focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
+              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-2 rounded-md text-sm text-left font-bold tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
               required
             />
           </div>
 
-          <div className="space-y-3 pt-1">
-            <label className="flex items-center gap-2.5 cursor-pointer">
+          <div className="space-y-2.5 pt-1">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={formData.isActive}
                 onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                className="rounded accent-shopay-purple w-4 h-4"
+                className="rounded accent-[var(--brand-primary)] w-4 h-4"
               />
-              <span className="text-sm font-medium text-shopay-black">
-                منتج منشور (يظهر في واجهة المتجر)
+              <span className="text-xs font-semibold text-[#0F172A]">
+                منتج منشور في المتجر
               </span>
             </label>
 
-            <label className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50/70 border border-amber-200/80 cursor-pointer">
+            <label className="flex items-start gap-2 p-3 rounded-md bg-amber-50 border border-amber-200 cursor-pointer">
               <input
                 id="allowOutOfStockOrder"
                 type="checkbox"
@@ -112,29 +112,29 @@ export default function EditProductClient({
                 onChange={(e) =>
                   setFormData({ ...formData, allowOutOfStockOrder: e.target.checked })
                 }
-                className="rounded accent-shopay-purple w-4 h-4 mt-0.5"
+                className="rounded accent-[var(--brand-primary)] w-4 h-4 mt-0.5"
               />
-              <span className="text-xs font-semibold text-amber-900 leading-relaxed">
-                السماح بالطلب عند نفاد الكمية (متوفر في مستودع خارجي رغم أن الكمية بالمنارة 0)
+              <span className="text-xs font-semibold text-amber-950">
+                السماح بالطلب عند نفاد الكمية (متوفر في مستودع خارجي رغم أن الكمية 0)
               </span>
             </label>
           </div>
         </>
       )}
 
-      <div className="flex items-center gap-3 pt-4 border-t border-gray-100">
+      <div className="flex items-center gap-2 pt-3 border-t border-[#E2E8F0]">
         <button
           type="submit"
           disabled={loading}
-          className="bg-shopay-purple hover:bg-shopay-black text-white px-5 py-2.5 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60"
+          className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-4 py-2 rounded-md text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
         >
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          <span>حفظ التغييرات</span>
+          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+          <span>حفظ</span>
         </button>
         <button
           type="button"
           onClick={() => router.push('/admin/products')}
-          className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+          className="bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer"
         >
           رجوع
         </button>

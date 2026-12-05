@@ -1,7 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
+
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Trash, Plus } from "lucide-react";
+import { Loader2, Trash2, Plus } from "lucide-react";
 
 export default function BannersClient({ initialBanners }: { initialBanners: any[] }) {
   const [banners, setBanners] = useState(initialBanners);
@@ -23,7 +25,7 @@ export default function BannersClient({ initialBanners }: { initialBanners: any[
 
       if (!uploadRes.ok) throw new Error("فشل رفع الصورة");
       const { url } = await uploadRes.json();
-      
+
       const res = await fetch("/api/v1/admin/banners", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -36,9 +38,10 @@ export default function BannersClient({ initialBanners }: { initialBanners: any[
       setBanners([banner, ...banners]);
       toast.success("تم إضافة البانر بنجاح");
     } catch (error: any) {
-      toast.error(error.message);
+      toast.error(error?.message || "حدث خطأ");
     } finally {
       setIsUploading(false);
+      e.target.value = "";
     }
   };
 
@@ -47,45 +50,65 @@ export default function BannersClient({ initialBanners }: { initialBanners: any[
     try {
       const res = await fetch(`/api/v1/admin/banners/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("فشل الحذف");
-      setBanners(banners.filter(b => b.id !== id));
-      toast.success("تم الحذف بنجاح");
+      setBanners(banners.filter((b) => b.id !== id));
+      toast.success("تم حذف البانر");
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(e?.message || "فشل الحذف");
     }
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-      
-      <div className="mb-8">
-        <label className="inline-flex items-center gap-2 bg-shopay-purple hover:bg-shopay-purple/90 text-white font-bold py-3 px-6 rounded-lg cursor-pointer transition-colors shadow-sm">
-          {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
-          إضافة بانر جديد
-          <input type="file" className="hidden" accept="image/*" onChange={handleAddBanner} disabled={isUploading} />
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">
+          صور عريضة (نسبة 3:1) تُعرض في الواجهة الرئيسية للمتجر.
+        </p>
+
+        <label className="inline-flex items-center gap-1.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold py-2 px-3.5 rounded-md cursor-pointer transition-colors shrink-0">
+          {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+          <span>إضافة بانر</span>
+          <input
+            type="file"
+            className="hidden"
+            accept="image/*"
+            onChange={handleAddBanner}
+            disabled={isUploading}
+          />
         </label>
-        <p className="text-sm text-gray-500 mt-2">يفضل استخدام صور عريضة الأبعاد للحفاظ على دقة التصميم في الرئيسية.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {banners.map(banner => (
-          <div key={banner.id} className="relative group rounded-xl overflow-hidden border border-gray-200 shadow-sm">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={banner.imageUrl} alt="Banner" className="w-full h-auto aspect-[3/1] object-cover" />
-            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <button 
-                onClick={() => handleDelete(banner.id)}
-                className="bg-red-500 hover:bg-red-600 text-white p-3 rounded-full shadow-lg"
-              >
-                <Trash className="w-5 h-5" />
-              </button>
+      <div className="bg-white rounded-md border border-[#E2E8F0] p-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {banners.map((banner) => (
+            <div
+              key={banner.id}
+              className="relative group rounded-md overflow-hidden border border-[#E2E8F0] bg-slate-50"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={banner.imageUrl}
+                alt="Banner"
+                className="w-full h-auto aspect-[3/1] object-cover"
+              />
+              <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() => handleDelete(banner.id)}
+                  className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>حذف</span>
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
-        {banners.length === 0 && (
-          <div className="col-span-full text-center py-12 text-gray-400">
-            لا توجد بانرات مضافة حالياً.
-          </div>
-        )}
+          ))}
+
+          {banners.length === 0 && (
+            <div className="col-span-full text-center py-12 text-xs text-slate-500">
+              لا توجد بانرات مضافة حالياً.
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

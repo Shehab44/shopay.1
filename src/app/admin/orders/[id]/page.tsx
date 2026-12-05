@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 import OrderQuickActions from "@/components/admin/OrderQuickActions";
 import Link from "next/link";
-import { ArrowRight, MapPin, User, Package, FileText } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -38,23 +38,24 @@ export default async function AdminOrderDetailPage({
   const total = order.total ?? subtotal + shippingFee;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+    <div className="max-w-5xl space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
           <Link
             href="/admin/orders"
-            className="p-2 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-shopay-purple hover:text-shopay-purple transition-colors"
-            title="العودة لقائمة الطلبات"
+            className="p-1.5 rounded-md bg-white border border-[#E2E8F0] text-slate-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors"
+            title="العودة للطلبات"
           >
             <ArrowRight className="w-4 h-4" />
           </Link>
           <div>
-            <h2 className="text-xl font-bold text-shopay-black">تفاصيل الطلب #{order.id}</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h2 className="text-base font-bold text-[#0F172A] tabular-nums">
+              طلب #{order.id}
+            </h2>
+            <p className="text-xs text-slate-500 tabular-nums">
               {new Date(order.createdAt).toLocaleString("ar-LB", {
                 year: "numeric",
-                month: "long",
+                month: "short",
                 day: "numeric",
                 hour: "2-digit",
                 minute: "2-digit",
@@ -79,98 +80,87 @@ export default async function AdminOrderDetailPage({
         </div>
       </div>
 
-      {/* Customer & Delivery Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <h3 className="text-sm font-bold text-shopay-black mb-4 flex items-center gap-2 pb-2.5 border-b border-gray-100">
-            <User className="w-4 h-4 text-shopay-purple" />
-            <span>بيانات الزبون</span>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="bg-white p-4 rounded-md border border-[#E2E8F0]">
+          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wide pb-2 mb-3 border-b border-[#E2E8F0]">
+            بيانات الزبون
           </h3>
-          <div className="space-y-3 text-sm">
+          <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-gray-500 text-xs">الاسم الكامل</span>
-              <span className="font-semibold text-shopay-black">
+              <span className="text-slate-500 text-xs">الاسم الكامل</span>
+              <span className="font-semibold text-[#0F172A]">
                 {order.user?.fullName || "—"}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-gray-500 text-xs">رقم الهاتف</span>
-              <span className="font-semibold font-mono text-shopay-black" dir="ltr">
+              <span className="text-slate-500 text-xs">رقم الهاتف</span>
+              <span className="font-mono text-xs font-semibold text-[#0F172A] tabular-nums" dir="ltr">
                 {order.user?.phone || "—"}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <h3 className="text-sm font-bold text-shopay-black mb-4 flex items-center gap-2 pb-2.5 border-b border-gray-100">
-            <MapPin className="w-4 h-4 text-shopay-purple" />
-            <span>عنوان التوصيل</span>
+        <div className="bg-white p-4 rounded-md border border-[#E2E8F0]">
+          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wide pb-2 mb-3 border-b border-[#E2E8F0]">
+            عنوان التوصيل
           </h3>
-          <div className="space-y-2.5 text-sm">
+          <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-gray-500 text-xs">المدينة / المنطقة</span>
-              <span className="font-semibold text-shopay-black">
+              <span className="text-slate-500 text-xs">المدينة / المنطقة</span>
+              <span className="font-semibold text-[#0F172A]">
                 {[order.address?.city, order.address?.area].filter(Boolean).join(" - ") || "—"}
               </span>
             </div>
-            <div>
-              <span className="text-gray-500 text-xs block mb-1">العنوان التفصيلي</span>
-              <p className="font-medium text-shopay-black leading-relaxed bg-gray-50 rounded-lg p-2.5 text-xs">
-                {order.address?.fullAddress || "—"}
-              </p>
+            <div className="text-xs text-slate-700 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-2.5 leading-relaxed">
+              {order.address?.fullAddress || "—"}
             </div>
           </div>
         </div>
       </div>
 
       {order.notes && (
-        <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-4 flex items-start gap-2.5">
-          <FileText className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-950">
-            <span className="font-bold">ملاحظات الزبون: </span>
-            <span>{order.notes}</span>
-          </div>
+        <div className="bg-amber-50 border border-amber-200 rounded-md px-4 py-2.5 text-xs text-amber-950">
+          <span className="font-bold">ملاحظات الزبون: </span>
+          <span>{order.notes}</span>
         </div>
       )}
 
-      {/* Items Card */}
-      <div className="bg-white rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-shopay-black flex items-center gap-2">
-            <Package className="w-4 h-4 text-shopay-purple" />
-            <span>الأصناف المطلوبة ({order.items.length})</span>
+      <div className="bg-white rounded-md border border-[#E2E8F0] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+          <h3 className="text-xs font-bold text-[#0F172A] tabular-nums">
+            الأصناف المطلوبة ({order.items.length})
           </h3>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-right">
-            <thead className="bg-gray-50/80 text-gray-500 text-xs border-b border-gray-100">
+          <table className="w-full text-right border-collapse">
+            <thead className="bg-white text-slate-500 text-xs border-b border-[#E2E8F0]">
               <tr>
-                <th className="px-5 py-3 font-semibold">المنتج</th>
-                <th className="px-5 py-3 font-semibold">الكود</th>
-                <th className="px-5 py-3 font-semibold">سعر القطعة</th>
-                <th className="px-5 py-3 font-semibold">الكمية</th>
-                <th className="px-5 py-3 font-semibold text-left">الإجمالي</th>
+                <th className="px-4 py-2.5 font-semibold">الصنف</th>
+                <th className="px-4 py-2.5 font-semibold">كود المادة</th>
+                <th className="px-4 py-2.5 font-semibold">سعر القطعة</th>
+                <th className="px-4 py-2.5 font-semibold">الكمية</th>
+                <th className="px-4 py-2.5 font-semibold text-left">الإجمالي</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
+            <tbody className="divide-y divide-[#E2E8F0] text-sm">
               {order.items.map((item) => (
                 <tr key={item.id}>
-                  <td className="px-5 py-3.5 font-semibold text-shopay-black">
+                  <td className="px-4 py-2.5 font-semibold text-[#0F172A] text-[13px]">
                     {item.product?.nameAr || "منتج غير معروف"}
                   </td>
-                  <td className="px-5 py-3.5 text-gray-500 font-mono text-xs">
+                  <td className="px-4 py-2.5 text-slate-600 font-mono text-xs tabular-nums">
                     {item.product?.matCode || "—"}
                   </td>
-                  <td className="px-5 py-3.5 text-gray-700" dir="ltr">
+                  <td className="px-4 py-2.5 text-slate-700 tabular-nums" dir="ltr">
                     {CURRENCY_SYMBOL}
                     {(item.unitPriceAtOrder ?? 0).toFixed(2)}
                   </td>
-                  <td className="px-5 py-3.5 font-semibold text-shopay-black">
+                  <td className="px-4 py-2.5 font-semibold text-[#0F172A] tabular-nums">
                     {item.quantity}
                   </td>
-                  <td className="px-5 py-3.5 font-bold text-shopay-black text-left" dir="ltr">
+                  <td className="px-4 py-2.5 font-bold text-[#0F172A] text-left tabular-nums" dir="ltr">
                     {CURRENCY_SYMBOL}
                     {((item.unitPriceAtOrder ?? 0) * item.quantity).toFixed(2)}
                   </td>
@@ -180,23 +170,23 @@ export default async function AdminOrderDetailPage({
           </table>
         </div>
 
-        <div className="p-5 bg-gray-50/60 border-t border-gray-100 space-y-2 text-sm max-w-xs mr-auto">
-          <div className="flex items-center justify-between text-gray-600">
+        <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0] space-y-1.5 text-xs max-w-xs mr-auto">
+          <div className="flex items-center justify-between text-slate-600">
             <span>المجموع الفرعي</span>
-            <span className="font-semibold" dir="ltr">
+            <span className="font-semibold tabular-nums" dir="ltr">
               {CURRENCY_SYMBOL}
               {subtotal.toFixed(2)}
             </span>
           </div>
-          <div className="flex items-center justify-between text-gray-600">
+          <div className="flex items-center justify-between text-slate-600">
             <span>رسوم التوصيل</span>
-            <span className="font-semibold" dir="ltr">
+            <span className="font-semibold tabular-nums" dir="ltr">
               {shippingFee === 0 ? "مجاني" : `${CURRENCY_SYMBOL}${shippingFee.toFixed(2)}`}
             </span>
           </div>
-          <div className="flex items-center justify-between pt-2 border-t border-gray-200 text-base font-black text-shopay-black">
+          <div className="flex items-center justify-between pt-2 border-t border-[#E2E8F0] text-sm font-extrabold text-[#0F172A]">
             <span>الإجمالي النهائي</span>
-            <span className="text-shopay-purple" dir="ltr">
+            <span className="text-[var(--brand-primary)] tabular-nums" dir="ltr">
               {CURRENCY_SYMBOL}
               {total.toFixed(2)}
             </span>

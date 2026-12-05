@@ -38,9 +38,21 @@ const READ_ONLY_QUERY = `
   SELECT 
     LTRIM(RTRIM(Code)) AS matCode,
     LTRIM(RTRIM(Name)) AS nameAr,
-    '' AS barcode,
+    COALESCE(
+      NULLIF(LTRIM(RTRIM(Barcode1)), ''),
+      NULLIF(LTRIM(RTRIM(Barcode2)), ''),
+      NULLIF(LTRIM(RTRIM(Barcode3)), ''),
+      NULLIF(LTRIM(RTRIM(Barcode4)), ''),
+      NULLIF(LTRIM(RTRIM(Barcode5)), ''),
+      ''
+    ) AS barcode,
     ISNULL(Unit1, '') AS unit,
     ISNULL(EndUser1, 0) AS basePrice,
+    CASE
+      WHEN ISNULL(AvgCostPrice, 0) > 0 THEN AvgCostPrice
+      WHEN ISNULL(LastPurchasePrice, 0) > 0 THEN LastPurchasePrice
+      ELSE 0
+    END AS costPrice,
     CAST(ISNULL(Qty1, 0) AS INT) AS stockQuantity
   FROM dbo.mnrMaterial
   WHERE Code IS NOT NULL AND LTRIM(RTRIM(Code)) <> ''
@@ -92,6 +104,8 @@ function normalizeRow(row) {
   const unit = String(row.unit ?? '').trim();
   const rawPrice = Number(row.basePrice ?? 0);
   const basePrice = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : 0;
+  const rawCost = Number(row.costPrice ?? 0);
+  const costPrice = Number.isFinite(rawCost) && rawCost >= 0 ? Math.round(rawCost * 100) / 100 : 0;
   const rawStock = Number(row.stockQuantity ?? 0);
   const stockQuantity = Number.isFinite(rawStock) ? Math.max(0, Math.trunc(rawStock)) : 0;
 
@@ -103,6 +117,7 @@ function normalizeRow(row) {
       barcode: barcode || null,
       unit: unit || null,
       basePrice,
+      costPrice,
       stockQuantity,
     },
   };
@@ -158,8 +173,9 @@ async function compareWithLocalStoreDb(validEntries) {
       return {
         rawCode: entry.rawMatCode,
         normalized: item.matCode,
-        nameAr: item.nameAr.slice(0, 30),
-        unit: item.unit || '-',
+        barcode: item.barcode || '-',
+        nameAr: item.nameAr.slice(0, 26),
+        cost: item.costPrice,
         basePrice: item.basePrice,
         qty: item.stockQuantity,
         category: matchedCat ? matchedCat.prefix : 'NONE',

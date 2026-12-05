@@ -45,7 +45,7 @@ export default function OrderQuickActions({
       toast.success(`تم نسخ بيانات توصيل الطلب #${order.orderId}`);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("تعذّر النسخ، يرجى المحاولة مجدداً");
+      toast.error("تعذّر النسخ");
     }
   };
 
@@ -67,14 +67,14 @@ export default function OrderQuickActions({
         type="button"
         onClick={handleCopyDelivery}
         title="نسخ بيانات التوصيل"
-        className={`inline-flex items-center gap-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+        className={`inline-flex items-center gap-1.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
           copied
             ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-            : "bg-white border-gray-200 text-gray-700 hover:border-shopay-purple hover:text-shopay-purple"
-        } ${compact ? "px-2.5 py-1.5" : "px-3.5 py-2"}`}
+            : "bg-white border-[#E2E8F0] text-slate-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+        } ${compact ? "px-2 py-1" : "px-3 py-1.5"}`}
       >
         {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-        <span>{copied ? "تم النسخ" : "نسخ بيانات التوصيل"}</span>
+        <span>{copied ? "تم النسخ" : "نسخ التوصيل"}</span>
       </button>
 
       {waHref && (
@@ -83,8 +83,8 @@ export default function OrderQuickActions({
           target="_blank"
           rel="noopener noreferrer"
           title="مراسلة الزبون عبر واتساب"
-          className={`inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-semibold transition-colors ${
-            compact ? "px-2.5 py-1.5" : "px-3.5 py-2"
+          className={`inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-semibold transition-colors ${
+            compact ? "px-2 py-1" : "px-3 py-1.5"
           }`}
         >
           <MessageCircle className="w-3.5 h-3.5" />

@@ -31,6 +31,7 @@ const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'costPrice',
   'isPriceLocked',
   'isNameLocked',
+  'isReviewed',
   'allowOutOfStockOrder',
   'isActive',
   'stockQuantity',
@@ -40,8 +41,10 @@ const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
 
 export type AdminProductTab =
   | 'all'
-  | 'published'
-  | 'needs_review'
+  | 'new_items'
+  | 'reviewed'
+  | 'zero_price'
+  | 'zero_stock'
   | 'pending_photo'
   | 'photographed';
 
@@ -57,12 +60,16 @@ export async function getMoreProducts(
     throw new Error('Unauthorized: Staff access required');
   }
 
+  const isPhotographer = auth.role === 'PHOTOGRAPHER';
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const andConditions: Prisma.ProductWhereInput[] = [];
+
   if (q) {
     andConditions.push({
       OR: [
-        { nameAr: { contains: q } },
+        { barcode: { contains: q } },
         { matCode: { contains: q } },
+        { nameAr: { contains: q } },
       ],
     });
   }
@@ -70,53 +77,70 @@ export async function getMoreProducts(
     andConditions.push({ categoryId });
   }
 
-  // Enforce role-appropriate tab queries
-  const effectiveTab: AdminProductTab =
-    auth.role === 'PHOTOGRAPHER'
-      ? tab === 'photographed'
-        ? 'photographed'
-        : 'pending_photo'
-      : tab;
-
-  if (effectiveTab === 'published') {
-    andConditions.push({ isActive: true });
-    andConditions.push({ price: { gt: 0 } });
-    andConditions.push(HAS_IMAGE_CONDITION);
-  } else if (effectiveTab === 'needs_review') {
-    andConditions.push({ stockQuantity: { gt: 0 } });
-    andConditions.push({ isPriceLocked: false });
-  } else if (effectiveTab === 'pending_photo') {
-    andConditions.push(NO_IMAGE_CONDITION);
-    andConditions.push({ stockQuantity: { gt: 0 } });
-  } else if (effectiveTab === 'photographed') {
-    andConditions.push(HAS_IMAGE_CONDITION);
+  if (isPhotographer) {
+    if (tab === 'photographed') {
+      andConditions.push(HAS_IMAGE_CONDITION);
+    } else if (tab === 'new_items') {
+      andConditions.push({ createdAt: { gte: sevenDaysAgo } });
+    } else {
+      andConditions.push(NO_IMAGE_CONDITION);
+      andConditions.push({ stockQuantity: { gt: 0 } });
+    }
+  } else {
+    if (tab === 'new_items') {
+      andConditions.push({ createdAt: { gte: sevenDaysAgo } });
+    } else if (tab === 'reviewed') {
+      andConditions.push({ OR: [{ isPriceLocked: true }, { isReviewed: true }] });
+    } else if (tab === 'zero_price') {
+      andConditions.push({ price: { lte: 0 } });
+    } else if (tab === 'zero_stock') {
+      andConditions.push({ stockQuantity: { lte: 0 } });
+    }
   }
 
   const where: Prisma.ProductWhereInput =
     andConditions.length > 0 ? { AND: andConditions } : {};
 
-  const products = await prisma.product.findMany({
+  if (isPhotographer) {
+    // Strictly hide price, costPrice, manaraBasePrice, stockQuantity from PHOTOGRAPHER
+    return prisma.product.findMany({
+      where,
+      select: {
+        id: true,
+        matCode: true,
+        barcode: true,
+        nameAr: true,
+        mainImageUrl: true,
+        categoryId: true,
+        category: { select: { id: true, codePrefix: true, nameAr: true } },
+      },
+      skip,
+      take,
+      orderBy: { id: 'desc' },
+    });
+  }
+
+  return prisma.product.findMany({
     where,
-    include: { category: true },
+    select: {
+      id: true,
+      matCode: true,
+      barcode: true,
+      nameAr: true,
+      mainImageUrl: true,
+      costPrice: true,
+      price: true,
+      stockQuantity: true,
+      isActive: true,
+      isPriceLocked: true,
+      isReviewed: true,
+      categoryId: true,
+      category: { select: { id: true, codePrefix: true, nameAr: true } },
+    },
     skip,
     take,
     orderBy: { id: 'desc' },
   });
-
-  if (auth.role === 'PHOTOGRAPHER') {
-    return products.map((p) => ({
-      id: p.id,
-      matCode: p.matCode,
-      nameAr: p.nameAr,
-      mainImageUrl: p.mainImageUrl,
-      stockQuantity: p.stockQuantity,
-      categoryId: p.categoryId,
-      category: p.category,
-      isActive: p.isActive,
-    }));
-  }
-
-  return products;
 }
 
 export async function updateProduct(id: number, data: any) {
@@ -133,7 +157,6 @@ export async function updateProduct(id: number, data: any) {
     throw new Error('المنتج غير موجود');
   }
 
-  // Strict RBAC enforcement for PHOTOGRAPHER
   if (auth.role === 'PHOTOGRAPHER') {
     const attemptedForbidden = PHOTOGRAPHER_FORBIDDEN_FIELDS.filter(
       (field) => data[field] !== undefined
@@ -156,7 +179,16 @@ export async function updateProduct(id: number, data: any) {
     const updated = await prisma.product.update({
       where: { id },
       data: photoUpdate,
-      include: { category: true },
+      select: {
+        id: true,
+        matCode: true,
+        barcode: true,
+        nameAr: true,
+        description: true,
+        mainImageUrl: true,
+        categoryId: true,
+        category: { select: { id: true, codePrefix: true, nameAr: true } },
+      },
     });
 
     revalidatePath('/');
@@ -179,19 +211,24 @@ export async function updateProduct(id: number, data: any) {
   if (data.allowOutOfStockOrder !== undefined) {
     updateData.allowOutOfStockOrder = Boolean(data.allowOutOfStockOrder);
   }
-  if (data.categoryId !== undefined) updateData.categoryId = data.categoryId ? parseInt(data.categoryId, 10) : null;
-  if (data.subCategoryLabel !== undefined) updateData.subCategoryLabel = data.subCategoryLabel ? data.subCategoryLabel.trim() : null;
+  if (data.categoryId !== undefined) {
+    updateData.categoryId = data.categoryId ? parseInt(data.categoryId, 10) : null;
+  }
+  if (data.subCategoryLabel !== undefined) {
+    updateData.subCategoryLabel = data.subCategoryLabel ? data.subCategoryLabel.trim() : null;
+  }
 
   if (data.price !== undefined) {
     const parsedPrice = parseFloat(data.price);
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
       throw new Error('السعر غير صالح');
     }
-    updateData.price = parsedPrice;
+    const roundedPrice = Math.round(parsedPrice * 100) / 100;
+    updateData.price = roundedPrice;
 
-    if (parsedPrice > 0) {
-      // Silently lock manually edited price
+    if (roundedPrice > 0) {
       updateData.isPriceLocked = true;
+      updateData.isReviewed = true;
 
       const hasImage =
         Boolean(existing.mainImageUrl && existing.mainImageUrl.trim() !== '') ||

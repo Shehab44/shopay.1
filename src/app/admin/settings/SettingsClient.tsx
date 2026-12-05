@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Save, Loader2, Percent, Truck, MessageCircle, Megaphone, Store } from "lucide-react";
+import { Save, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { StoreSettingsData } from "@/lib/store-settings";
 
@@ -20,9 +20,7 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
       });
 
       const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "فشل حفظ الإعدادات");
-      }
+      if (!res.ok || !data.success) throw new Error(data.error || "فشل حفظ الإعدادات");
 
       setForm({
         storeName: data.settings.storeName,
@@ -32,7 +30,7 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
         defaultShippingFee: data.settings.defaultShippingFee,
         announcementText: data.settings.announcementText || "",
       });
-      toast.success("تم حفظ إعدادات المتجر وتطبيقها فوراً");
+      toast.success("تم حفظ الإعدادات بنجاح");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "حدث خطأ أثناء الحفظ");
     } finally {
@@ -41,57 +39,44 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
   };
 
   return (
-    <div className="max-w-3xl space-y-5">
-      <div>
-        <h2 className="text-xl font-bold text-shopay-black">إعدادات المتجر</h2>
-        <p className="text-xs text-gray-500 mt-0.5">
-          إعدادات الهوية، الواتساب، نسبة هامش المنارة، رسوم التوصيل، والشريط الإعلاني.
-        </p>
-      </div>
-
+    <div className="max-w-3xl space-y-4">
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Identity Card */}
-        <div className="bg-white rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 space-y-4">
-          <h3 className="text-sm font-bold text-shopay-black flex items-center gap-2 pb-2.5 border-b border-gray-100">
-            <Store className="w-4 h-4 text-shopay-purple" />
-            <span>الهوية والعنوان</span>
-          </h3>
-
-          <div className="grid grid-cols-1 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">اسم المتجر والهوية</label>
-              <input
-                type="text"
-                required
-                value={form.storeName}
-                onChange={(e) => setForm({ ...form, storeName: e.target.value })}
-                className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">العنوان الرسمي</label>
-              <input
-                type="text"
-                required
-                value={form.storeAddress}
-                onChange={(e) => setForm({ ...form, storeAddress: e.target.value })}
-                className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Communication & Banner Card */}
-        <div className="bg-white rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 space-y-4">
-          <h3 className="text-sm font-bold text-shopay-black flex items-center gap-2 pb-2.5 border-b border-gray-100">
-            <MessageCircle className="w-4 h-4 text-shopay-purple" />
-            <span>التواصل والشريط الإعلاني</span>
+        <div className="bg-white rounded-md border border-[#E2E8F0] p-4 space-y-3.5">
+          <h3 className="text-xs font-bold text-[#0F172A] pb-2.5 border-b border-[#E2E8F0]">
+            الهوية والعنوان
           </h3>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
-              رقم الواتساب الرسمي (بصيغة دولية بدون + مثل 96181473454)
+            <label className="block text-xs font-semibold text-slate-700 mb-1">اسم المتجر</label>
+            <input
+              type="text"
+              required
+              value={form.storeName}
+              onChange={(e) => setForm({ ...form, storeName: e.target.value })}
+              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">العنوان الرسمي</label>
+            <input
+              type="text"
+              required
+              value={form.storeAddress}
+              onChange={(e) => setForm({ ...form, storeAddress: e.target.value })}
+              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+            />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-md border border-[#E2E8F0] p-4 space-y-3.5">
+          <h3 className="text-xs font-bold text-[#0F172A] pb-2.5 border-b border-[#E2E8F0]">
+            التواصل والشريط الإعلاني
+          </h3>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              رقم الواتساب الرسمي (صيغة دولية بدون + مثل 96181473454)
             </label>
             <input
               type="text"
@@ -99,39 +84,33 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
               dir="ltr"
               value={form.whatsappNumber}
               onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
-              className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2 rounded-lg text-sm text-left font-mono focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
+              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm text-left font-mono tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
             />
-            <p className="text-[11px] text-gray-500 mt-1">
-              يُربط تلقائياً بأزرار واتساب في المتجر وصفحة إتمام الشراء والفوتر.
-            </p>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1.5">
-              <Megaphone className="w-3.5 h-3.5 text-amber-500" />
-              <span>نص الشريط الإعلاني العلوي (اتركه فارغاً لإخفائه)</span>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              نص الشريط الإعلاني العلوي (اتركه فارغاً لإخفائه)
             </label>
             <input
               type="text"
               value={form.announcementText}
               onChange={(e) => setForm({ ...form, announcementText: e.target.value })}
               placeholder="توصيل سريع إلى كافة المناطق اللبنانية"
-              className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
+              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
         </div>
 
-        {/* Pricing & Shipping Card */}
-        <div className="bg-white rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 space-y-4">
-          <h3 className="text-sm font-bold text-shopay-black flex items-center gap-2 pb-2.5 border-b border-gray-100">
-            <Percent className="w-4 h-4 text-shopay-purple" />
-            <span>التسعير التلقائي والتوصيل</span>
+        <div className="bg-white rounded-md border border-[#E2E8F0] p-4 space-y-3.5">
+          <h3 className="text-xs font-bold text-[#0F172A] pb-2.5 border-b border-[#E2E8F0]">
+            التسعير التلقائي ورسوم التوصيل
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                نسبة هامش الربح على المنارة (%)
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                نسبة هامش الربح الافتراضية (%)
               </label>
               <input
                 type="number"
@@ -144,17 +123,13 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
                 onChange={(e) =>
                   setForm({ ...form, manaraMarkupPercent: parseFloat(e.target.value) || 0 })
                 }
-                className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2 rounded-lg text-sm text-left font-bold focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
+                className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm text-left font-bold tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
               />
-              <p className="text-[11px] text-gray-500 mt-1">
-                تُطبّق تلقائياً على الأصناف التي لم يُعدَّل سعرها يدوياً.
-              </p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1.5">
-                <Truck className="w-3.5 h-3.5 text-shopay-purple" />
-                <span>رسوم التوصيل الافتراضية ($)</span>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                رسوم التوصيل الافتراضية ($)
               </label>
               <input
                 type="number"
@@ -166,11 +141,8 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
                 onChange={(e) =>
                   setForm({ ...form, defaultShippingFee: parseFloat(e.target.value) || 0 })
                 }
-                className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2 rounded-lg text-sm text-left font-bold focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
+                className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm text-left font-bold tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
               />
-              <p className="text-[11px] text-gray-500 mt-1">
-                تُعرض في السلة و/checkout وتُحتسب رسمياً على الخادم.
-              </p>
             </div>
           </div>
         </div>
@@ -179,7 +151,7 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
           <button
             type="submit"
             disabled={saving}
-            className="bg-shopay-purple hover:bg-shopay-black text-white px-6 py-2.5 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60"
+            className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-5 py-2 rounded-md text-sm font-semibold transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{saving ? "جاري الحفظ..." : "حفظ الإعدادات"}</span>

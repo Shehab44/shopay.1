@@ -4,7 +4,7 @@
 import { Suspense, useState } from "react";
 import { signIn, getSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ShieldCheck, Mail, Lock, Loader2, AlertTriangle, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Loader2, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { getDefaultAdminRoute, isStaffRole, normalizeRole } from "@/lib/roles";
 
 function AdminLoginForm() {
@@ -60,43 +60,47 @@ function AdminLoginForm() {
       router.push(safeCallback);
       router.refresh();
     } catch {
-      setError("حدث خطأ أثناء محاولة تسجيل الدخول. يرجى المحاولة مجدداً.");
+      setError("حدث خطأ أثناء محاولة تسجيل الدخول.");
       setLoading(false);
     }
   };
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-shopay-black px-4 py-12"
+      className="min-h-screen flex items-center justify-center bg-[#F8FAFC] px-4 py-10 font-sans"
       dir="rtl"
     >
-      <div className="w-full max-w-md bg-shopay-white rounded-3xl shadow-2xl border border-shopay-purple/20 overflow-hidden">
-        {/* Brand Top Bar */}
-        <div className="bg-shopay-purple px-8 py-7 text-center text-white relative">
-          <div className="w-16 h-16 rounded-2xl bg-amber-400 text-shopay-black flex items-center justify-center mx-auto mb-4 shadow-md">
-            <ShieldCheck className="w-9 h-9" />
+      <div className="w-full max-w-sm bg-white rounded-md border border-[#E2E8F0] overflow-hidden">
+        <div className="px-6 py-5 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-6 h-6 rounded-md bg-[var(--brand-primary)] text-white font-extrabold text-xs flex items-center justify-center">
+              S
+            </span>
+            <span className="text-sm font-extrabold text-[#0F172A]" dir="ltr">
+              SHOPAY
+            </span>
+            <span className="text-xs text-slate-500">— بوابة الإدارة</span>
           </div>
-          <h1 className="text-2xl font-black tracking-wide">بوابة الإدارة — SHOPAY</h1>
-          <p className="text-white/80 text-xs font-semibold mt-1.5">
-            الدخول محصور بالإدارة والموظفين عبر البريد الإلكتروني الرسمي فقط
+          <p className="text-xs text-slate-500">
+            الدخول محصور بالإدارة والموظفين عبر البريد الإلكتروني فقط.
           </p>
         </div>
 
-        <div className="p-8">
+        <div className="p-6">
           {error && (
-            <div className="mb-6 p-3.5 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl font-bold flex items-start gap-2.5">
-              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-md font-semibold flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-5">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
             <div>
-              <label className="block text-sm font-bold text-shopay-black mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 البريد الإلكتروني
               </label>
               <div className="relative">
-                <Mail className="w-5 h-5 text-shopay-black/40 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="email"
                   dir="ltr"
@@ -105,17 +109,17 @@ function AdminLoginForm() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full pr-11 pl-4 py-3 rounded-xl border border-shopay-gray-light bg-shopay-gray-light/50 text-shopay-black text-left focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 focus:bg-white transition-all"
+                  className="w-full pr-9 pl-3 py-2 rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] text-sm text-left focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-shopay-black mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 كلمة المرور
               </label>
               <div className="relative">
-                <Lock className="w-5 h-5 text-shopay-black/40 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
@@ -123,16 +127,16 @@ function AdminLoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••"
-                  className="w-full pr-11 pl-11 py-3 rounded-xl border border-shopay-gray-light bg-shopay-gray-light/50 text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 focus:bg-white transition-all"
+                  className="w-full pr-9 pl-9 py-2 rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] text-sm focus:outline-none focus:border-[var(--brand-primary)]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                   title={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-shopay-black/50 hover:text-shopay-purple transition-colors cursor-pointer p-1"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[var(--brand-primary)] cursor-pointer p-1"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -140,15 +144,15 @@ function AdminLoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 rounded-xl font-black text-white bg-shopay-purple hover:bg-shopay-black transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
+              className="w-full py-2.5 rounded-md font-semibold text-sm text-white bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
-              {loading && <Loader2 className="w-5 h-5 animate-spin" />}
-              <span>{loading ? "جاري التحقق..." : "تسجيل الدخول للوحة الإدارة"}</span>
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{loading ? "جاري التحقق..." : "تسجيل الدخول"}</span>
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-shopay-gray-light text-center text-xs text-shopay-black/50">
-            هذه البوابة محمية بنظام حظر تلقائي بعد 5 محاولات دخول فاشلة لمدة 15 دقيقة.
+          <div className="mt-5 pt-4 border-t border-[#E2E8F0] text-center text-[11px] text-slate-500">
+            حظر تلقائي لمدة 15 دقيقة بعد 5 محاولات دخول فاشلة.
           </div>
         </div>
       </div>
@@ -160,8 +164,8 @@ export default function AdminLoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-shopay-black text-white">
-          <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
+        <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+          <Loader2 className="w-6 h-6 animate-spin text-[var(--brand-primary)]" />
         </div>
       }
     >
