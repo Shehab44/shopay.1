@@ -4,7 +4,7 @@
 import { Suspense, useState } from "react";
 import { signIn, getSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ShieldCheck, Mail, Lock, Loader2, AlertTriangle } from "lucide-react";
+import { ShieldCheck, Mail, Lock, Loader2, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { getDefaultAdminRoute, isStaffRole, normalizeRole } from "@/lib/roles";
 
 function AdminLoginForm() {
@@ -14,6 +14,7 @@ function AdminLoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -116,14 +117,23 @@ function AdminLoginForm() {
               <div className="relative">
                 <Lock className="w-5 h-5 text-shopay-black/40 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••"
-                  className="w-full pr-11 pl-4 py-3 rounded-xl border border-shopay-gray-light bg-shopay-gray-light/50 text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 focus:bg-white transition-all"
+                  className="w-full pr-11 pl-11 py-3 rounded-xl border border-shopay-gray-light bg-shopay-gray-light/50 text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 focus:bg-white transition-all"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                  title={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-shopay-black/50 hover:text-shopay-purple transition-colors cursor-pointer p-1"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
               </div>
             </div>
 

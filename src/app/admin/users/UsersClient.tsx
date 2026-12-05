@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserPlus, Shield, Loader2, KeyRound, Pencil, X, Save, Mail } from "lucide-react";
+import { UserPlus, Shield, Loader2, KeyRound, Pencil, X, Save, Mail, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { ROLE_LABELS_AR, STAFF_ROLES, StaffRole } from "@/lib/roles";
 
@@ -33,11 +33,14 @@ export default function UsersClient({
     password: "",
     role: "PHOTOGRAPHER" as StaffRole,
   });
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
 
   // Password Change Modal state
   const [passwordModalUser, setPasswordModalUser] = useState<StaffUser | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
   // Edit Profile Modal state (Name & Email)
@@ -259,15 +262,26 @@ export default function UsersClient({
             <label className="block text-xs font-bold text-shopay-black/70 mb-1.5">
               كلمة المرور (10 خانات+)
             </label>
-            <input
-              type="password"
-              required
-              minLength={10}
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder="••••••••••"
-              className="w-full bg-shopay-gray-light text-shopay-black px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
-            />
+            <div className="relative">
+              <input
+                type={showCreatePassword ? "text" : "password"}
+                required
+                minLength={10}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="••••••••••"
+                className="w-full bg-shopay-gray-light text-shopay-black px-3 pl-10 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCreatePassword((prev) => !prev)}
+                aria-label={showCreatePassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                title={showCreatePassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-shopay-black/50 hover:text-shopay-purple transition-colors cursor-pointer p-1"
+              >
+                {showCreatePassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <div>
@@ -382,6 +396,8 @@ export default function UsersClient({
                             setPasswordModalUser(user);
                             setNewPassword("");
                             setConfirmNewPassword("");
+                            setShowNewPassword(false);
+                            setShowConfirmNewPassword(false);
                           }}
                           className="px-3 py-1.5 rounded-lg text-xs font-bold bg-shopay-purple/10 hover:bg-shopay-purple text-shopay-purple hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
@@ -441,30 +457,52 @@ export default function UsersClient({
                 <label className="block text-xs font-bold text-shopay-black mb-1.5">
                   كلمة المرور الجديدة (10 خانات على الأقل)
                 </label>
-                <input
-                  type="password"
-                  required
-                  minLength={10}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="••••••••••"
-                  className="w-full bg-shopay-gray-light px-3.5 py-2.5 rounded-xl text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
-                />
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? "text" : "password"}
+                    required
+                    minLength={10}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="••••••••••"
+                    className="w-full bg-shopay-gray-light px-3.5 pl-11 py-2.5 rounded-xl text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    aria-label={showNewPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                    title={showNewPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-shopay-black/50 hover:text-shopay-purple transition-colors cursor-pointer p-1"
+                  >
+                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-shopay-black mb-1.5">
                   تأكيد كلمة المرور الجديدة
                 </label>
-                <input
-                  type="password"
-                  required
-                  minLength={10}
-                  value={confirmNewPassword}
-                  onChange={(e) => setConfirmNewPassword(e.target.value)}
-                  placeholder="أعد كتابة كلمة المرور"
-                  className="w-full bg-shopay-gray-light px-3.5 py-2.5 rounded-xl text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
-                />
+                <div className="relative">
+                  <input
+                    type={showConfirmNewPassword ? "text" : "password"}
+                    required
+                    minLength={10}
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    placeholder="أعد كتابة كلمة المرور"
+                    className="w-full bg-shopay-gray-light px-3.5 pl-11 py-2.5 rounded-xl text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmNewPassword((prev) => !prev)}
+                    aria-label={showConfirmNewPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                    title={showConfirmNewPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-shopay-black/50 hover:text-shopay-purple transition-colors cursor-pointer p-1"
+                  >
+                    {showConfirmNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
