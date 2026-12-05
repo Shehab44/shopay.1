@@ -1,12 +1,24 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
-import { requireAdmin } from '@/lib/auth-guard';
+import { requireAdmin, requireStaff } from '@/lib/auth-guard';
 
-export async function GET(_request: Request, 
+const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
+  'price',
+  'costPrice',
+  'isPriceLocked',
+  'allowOutOfStockOrder',
+  'isActive',
+  'stockQuantity',
+  'categoryId',
+  'subCategoryLabel',
+] as const;
+
+export async function GET(
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await requireAdmin();
+  const authResult = await requireStaff();
   if (authResult instanceof NextResponse) return authResult;
 
   try {
@@ -18,7 +30,7 @@ export async function GET(_request: Request,
 
     const product = await prisma.product.findUnique({
       where: { id: productId },
-      include: { category: true }
+      include: { category: true },
     });
 
     if (!product) {
@@ -36,7 +48,7 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await requireAdmin();
+  const authResult = await requireStaff();
   if (authResult instanceof NextResponse) return authResult;
 
   try {
@@ -55,6 +67,39 @@ export async function PUT(
     }
 
     const body = await request.json();
+
+    // Strict RBAC enforcement for PHOTOGRAPHER: only nameAr and description allowed
+    if (authResult.role === 'PHOTOGRAPHER') {
+      const attemptedForbidden = PHOTOGRAPHER_FORBIDDEN_FIELDS.filter(
+        (field) => body[field] !== undefined
+      );
+      if (attemptedForbidden.length > 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'صلاحية المصوّر تقتصر على الصور والاسم والوصف فقط ولا تسمح بتعديل الأسعار أو التوفر أو الحالة.',
+          },
+          { status: 403 }
+        );
+      }
+
+      const photoUpdateData: import('@prisma/client').Prisma.ProductUpdateInput = {};
+      if (body.nameAr !== undefined) photoUpdateData.nameAr = String(body.nameAr).trim();
+      if (body.description !== undefined) photoUpdateData.description = body.description;
+
+      const updated = await prisma.product.update({
+        where: { id: productId },
+        data: photoUpdateData,
+        include: { category: true },
+      });
+
+      revalidatePath('/');
+      revalidatePath(`/product/${updated.matCode}`);
+      revalidatePath('/admin/products');
+      return NextResponse.json({ success: true, product: updated, autoPublished: false });
+    }
+
+    // ADMIN and ACCOUNTANT update flow
     const updateData: import('@prisma/client').Prisma.ProductUpdateInput = {};
 
     if (body.nameAr !== undefined) updateData.nameAr = body.nameAr;
@@ -74,7 +119,7 @@ export async function PUT(
       updateData.price = parsedPrice;
 
       if (parsedPrice > 0) {
-        // Automatically lock price when manually set above 0 by admin
+        // Automatically lock price when manually set above 0
         updateData.isPriceLocked = true;
 
         // Auto-publish if product already has an image and is still an unpublished draft
@@ -138,7 +183,9 @@ export async function PUT(
 
 export const PATCH = PUT;
 
-export async function DELETE(_request: Request, 
+// Strictly ADMIN only — ACCOUNTANT and PHOTOGRAPHER receive 403
+export async function DELETE(
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const authResult = await requireAdmin();

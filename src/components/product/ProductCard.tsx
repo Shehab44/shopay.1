@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Plus, MessageCircle } from "lucide-react";
 import ProductImage from "../ui/ProductImage";
 import { CURRENCY_SYMBOL, buildWhatsAppInquiryUrl } from "@/lib/constants";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import { useCartStore } from "@/lib/store/cartStore";
 import { toast } from "sonner";
 import { Prisma } from "@prisma/client";
@@ -13,8 +14,9 @@ type ProductCardProps = {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
+  const { whatsappNumber } = useStoreSettings();
   const isOutOfStock = product.stockQuantity <= 0 && !product.allowOutOfStockOrder;
-  const whatsappUrl = buildWhatsAppInquiryUrl(product.nameAr, product.matCode);
+  const whatsappUrl = buildWhatsAppInquiryUrl(product.nameAr, product.matCode, whatsappNumber);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();

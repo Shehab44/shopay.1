@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { getManaraSyncConfig } from '@/lib/env';
+import { getStoreSettings } from '@/lib/store-settings';
 
 const MAX_BATCH_SIZE = 500;
 
@@ -152,7 +153,11 @@ export async function POST(request: Request) {
 
     const validatedItems = Array.from(validatedMap.values());
     const matCodes = validatedItems.map((item) => normalizeMatCode(item.matCode));
-    const { markupPercent } = config;
+    // Prefer dynamic markup percentage from StoreSetting DB; falls back to .env
+    const storeSettings = await getStoreSettings();
+    const markupPercent = Number.isFinite(storeSettings.manaraMarkupPercent)
+      ? storeSettings.manaraMarkupPercent
+      : config.markupPercent;
     const syncTime = new Date();
 
     // 3. Atomic Sync Transaction

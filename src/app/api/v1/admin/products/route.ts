@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
-import { requireAdmin } from '@/lib/auth-guard';
+import { requireStaff } from '@/lib/auth-guard';
 
 const HAS_IMAGE_CONDITION: Prisma.ProductWhereInput = {
   OR: [
@@ -15,8 +15,15 @@ const HAS_IMAGE_CONDITION: Prisma.ProductWhereInput = {
   ],
 };
 
+const NO_IMAGE_CONDITION: Prisma.ProductWhereInput = {
+  AND: [
+    { OR: [{ mainImageUrl: null }, { mainImageUrl: '' }] },
+    { images: { none: {} } },
+  ],
+};
+
 export async function GET(request: Request) {
-  const authResult = await requireAdmin();
+  const authResult = await requireStaff();
   if (authResult instanceof NextResponse) return authResult;
 
   try {
@@ -24,6 +31,7 @@ export async function GET(request: Request) {
     const q = (searchParams.get('q') || '').trim();
     const noImage = searchParams.get('noImage') === 'true';
     const priceFilter = (searchParams.get('priceFilter') || '').trim(); // 'pictured_zero' | 'all_zero'
+    const photoFilter = (searchParams.get('photoFilter') || '').trim(); // 'ready_to_shoot' | 'in_stock_no_image'
     const categoryIdRaw = searchParams.get('categoryId');
     const categoryId = categoryIdRaw ? parseInt(categoryIdRaw, 10) : undefined;
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
@@ -45,9 +53,16 @@ export async function GET(request: Request) {
     }
 
     if (noImage) {
-      andConditions.push({
-        OR: [{ mainImageUrl: null }, { mainImageUrl: '' }],
-      });
+      andConditions.push(NO_IMAGE_CONDITION);
+    }
+
+    if (photoFilter === 'ready_to_shoot') {
+      andConditions.push(NO_IMAGE_CONDITION);
+      andConditions.push({ stockQuantity: { gt: 0 } });
+      andConditions.push({ price: { gt: 0 } });
+    } else if (photoFilter === 'in_stock_no_image') {
+      andConditions.push(NO_IMAGE_CONDITION);
+      andConditions.push({ stockQuantity: { gt: 0 } });
     }
 
     if (priceFilter === 'pictured_zero') {
@@ -60,7 +75,14 @@ export async function GET(request: Request) {
     const where: Prisma.ProductWhereInput =
       andConditions.length > 0 ? { AND: andConditions } : {};
 
-    const [products, total, picturedZeroCount, allZeroCount] = await Promise.all([
+    const [
+      products,
+      total,
+      readyToShootCount,
+      inStockNoImageCount,
+      picturedZeroCount,
+      allZeroCount,
+    ] = await Promise.all([
       prisma.product.findMany({
         where,
         include: { category: true },
@@ -69,6 +91,16 @@ export async function GET(request: Request) {
         orderBy: { id: 'desc' },
       }),
       prisma.product.count({ where }),
+      prisma.product.count({
+        where: {
+          AND: [NO_IMAGE_CONDITION, { stockQuantity: { gt: 0 } }, { price: { gt: 0 } }],
+        },
+      }),
+      prisma.product.count({
+        where: {
+          AND: [NO_IMAGE_CONDITION, { stockQuantity: { gt: 0 } }],
+        },
+      }),
       prisma.product.count({
         where: {
           AND: [{ price: { lte: 0 } }, HAS_IMAGE_CONDITION],
@@ -86,6 +118,8 @@ export async function GET(request: Request) {
       page,
       limit,
       counts: {
+        readyToShoot: readyToShootCount,
+        inStockNoImage: inStockNoImageCount,
         picturedZero: picturedZeroCount,
         allZero: allZeroCount,
       },

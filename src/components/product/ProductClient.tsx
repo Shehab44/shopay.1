@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Prisma } from "@prisma/client";
 import ProductImage from "@/components/ui/ProductImage";
 import { CURRENCY_SYMBOL, buildWhatsAppInquiryUrl } from "@/lib/constants";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import Link from "next/link";
 
 type ProductWithCategory = Prisma.ProductGetPayload<{
@@ -14,11 +15,12 @@ type ProductWithCategory = Prisma.ProductGetPayload<{
 
 export default function ProductClient({ product }: { product: ProductWithCategory }) {
   const addItem = useCartStore((state) => state.addItem);
+  const { whatsappNumber } = useStoreSettings();
   const [quantity, setQuantity] = useState(1);
 
   const isOutOfStock = product.stockQuantity <= 0 && !product.allowOutOfStockOrder;
   const maxOrderable = product.allowOutOfStockOrder ? undefined : product.stockQuantity;
-  const whatsappUrl = buildWhatsAppInquiryUrl(product.nameAr, product.matCode);
+  const whatsappUrl = buildWhatsAppInquiryUrl(product.nameAr, product.matCode, whatsappNumber);
 
   const handleAddToCart = (): boolean => {
     const res = addItem({

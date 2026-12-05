@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import prisma from '@/lib/db';
-import { requireAdmin } from '@/lib/auth-guard';
+import { requireRoles } from '@/lib/auth-guard';
 
 const CATEGORY_MAP: Record<string, string> = {
   '101': 'أجهزة كهربائية وسخانات',
@@ -24,7 +24,7 @@ const CATEGORY_MAP: Record<string, string> = {
 export async function POST(request: Request) {
   try {
     // 1. Defense-in-Depth: RBAC Check
-    const authResult = await requireAdmin();
+    const authResult = await requireRoles(['ADMIN', 'ACCOUNTANT']);
     if (authResult instanceof NextResponse) return authResult;
 
     // 2. Extract & Parse File

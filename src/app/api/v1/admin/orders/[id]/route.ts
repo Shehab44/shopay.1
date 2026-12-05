@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { requireAdmin } from '@/lib/auth-guard';
+import { requireRoles } from '@/lib/auth-guard';
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authResult = await requireAdmin();
+    const authResult = await requireRoles(['ADMIN', 'ACCOUNTANT']);
     if (authResult instanceof NextResponse) return authResult;
 
     const { id } = await params;

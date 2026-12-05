@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { v2 as cloudinary } from 'cloudinary';
-import { requireAdmin } from '@/lib/auth-guard';
+import { requireRoles } from '@/lib/auth-guard';
 
 // Configure Cloudinary
 cloudinary.config({
@@ -26,7 +26,7 @@ export async function POST(
     }
 
     // 1. Verify Authentication & RBAC (Defense-in-Depth)
-    const authResult = await requireAdmin();
+    const authResult = await requireRoles(['ADMIN', 'PHOTOGRAPHER']);
     if (authResult instanceof NextResponse) return authResult;
 
     // 2. Validate Product
@@ -150,7 +150,7 @@ export async function DELETE(
     }
 
     // 1. Verify Authentication & RBAC
-    const authResult = await requireAdmin();
+    const authResult = await requireRoles(['ADMIN', 'PHOTOGRAPHER']);
     if (authResult instanceof NextResponse) return authResult;
 
     // 2. Validate Product

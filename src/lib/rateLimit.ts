@@ -21,6 +21,9 @@ export const otpCache = new LRUCache<string, number>(options);
 // Cache for Login attempts (Max 5 per 15 mins)
 export const loginCache = new LRUCache<string, number>(options);
 
+// Cache for Guest Order Tracking lookups (Max 15 per 15 mins per IP)
+export const trackOrderCache = new LRUCache<string, number>(options);
+
 export function checkRateLimit(cache: LRUCache<string, number>, key: string, limit: number): { success: boolean, current: number } {
   const currentCount = cache.get(key) || 0;
   

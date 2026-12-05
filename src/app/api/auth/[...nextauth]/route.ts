@@ -42,6 +42,10 @@ export const authOptions: NextAuthOptions = {
           throw new Error("هذا الرقم مرتبط بطلبات ضيف، يرجى إنشاء حساب وتوثيقه");
         }
 
+        if (!user.isActive) {
+          throw new Error("تم تعطيل هذا الحساب. يرجى التواصل مع الإدارة.");
+        }
+
         const isPasswordValid = await bcrypt.compare(credentials.password, user.passwordHash);
 
         if (!isPasswordValid) {
@@ -55,7 +59,7 @@ export const authOptions: NextAuthOptions = {
           id: user.id.toString(),
           name: user.fullName,
           phone: user.phone,
-          role: user.role,
+          role: user.role.toUpperCase(),
         };
       }
     })
@@ -63,21 +67,21 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.role = (user as any).role;
+        token.role = ((user as any).role || 'CUSTOMER').toUpperCase();
         token.id = user.id;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).role = token.role;
+        (session.user as any).role = ((token.role as string) || 'CUSTOMER').toUpperCase();
         (session.user as any).id = token.id;
       }
       return session;
     }
   },
   pages: {
-    signIn: '/login', // Will be created later
+    signIn: '/login',
   },
   session: {
     strategy: "jwt",

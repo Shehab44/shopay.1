@@ -3,7 +3,7 @@
 
 import prisma from '@/lib/db';
 import { Prisma } from '@prisma/client';
-import { requireAdmin } from '@/lib/auth-guard';
+import { requireStaff } from '@/lib/auth-guard';
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 
@@ -19,17 +19,36 @@ const HAS_IMAGE_CONDITION: Prisma.ProductWhereInput = {
   ],
 };
 
+const NO_IMAGE_CONDITION: Prisma.ProductWhereInput = {
+  AND: [
+    { OR: [{ mainImageUrl: null }, { mainImageUrl: '' }] },
+    { images: { none: {} } },
+  ],
+};
+
+const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
+  'price',
+  'costPrice',
+  'isPriceLocked',
+  'allowOutOfStockOrder',
+  'isActive',
+  'stockQuantity',
+  'categoryId',
+  'subCategoryLabel',
+] as const;
+
 export async function getMoreProducts(
   q: string,
   noImage: boolean,
   skip: number,
   take: number = 30,
   categoryId?: number | null,
-  priceFilter?: string | null
+  priceFilter?: string | null,
+  photoFilter?: string | null
 ) {
-  const auth = await requireAdmin();
+  const auth = await requireStaff();
   if (auth instanceof NextResponse) {
-    throw new Error('Unauthorized: Admin access required');
+    throw new Error('Unauthorized: Staff access required');
   }
 
   const andConditions: Prisma.ProductWhereInput[] = [];
@@ -42,12 +61,18 @@ export async function getMoreProducts(
     });
   }
   if (noImage) {
-    andConditions.push({
-      OR: [{ mainImageUrl: null }, { mainImageUrl: '' }],
-    });
+    andConditions.push(NO_IMAGE_CONDITION);
   }
   if (categoryId) {
     andConditions.push({ categoryId });
+  }
+  if (photoFilter === 'ready_to_shoot') {
+    andConditions.push(NO_IMAGE_CONDITION);
+    andConditions.push({ stockQuantity: { gt: 0 } });
+    andConditions.push({ price: { gt: 0 } });
+  } else if (photoFilter === 'in_stock_no_image') {
+    andConditions.push(NO_IMAGE_CONDITION);
+    andConditions.push({ stockQuantity: { gt: 0 } });
   }
   if (priceFilter === 'pictured_zero') {
     andConditions.push({ price: { lte: 0 } });
@@ -71,9 +96,9 @@ export async function getMoreProducts(
 }
 
 export async function updateProduct(id: number, data: any) {
-  const auth = await requireAdmin();
+  const auth = await requireStaff();
   if (auth instanceof NextResponse) {
-    throw new Error('Unauthorized: Admin access required');
+    throw new Error('Unauthorized: Staff access required');
   }
 
   const existing = await prisma.product.findUnique({
@@ -82,6 +107,31 @@ export async function updateProduct(id: number, data: any) {
   });
   if (!existing) {
     throw new Error('المنتج غير موجود');
+  }
+
+  // Strict RBAC enforcement for PHOTOGRAPHER
+  if (auth.role === 'PHOTOGRAPHER') {
+    const attemptedForbidden = PHOTOGRAPHER_FORBIDDEN_FIELDS.filter(
+      (field) => data[field] !== undefined
+    );
+    if (attemptedForbidden.length > 0) {
+      throw new Error('Forbidden: صلاحية المصوّر لا تسمح بتعديل الأسعار أو الحالة أو التوفر');
+    }
+
+    const photoUpdate: Record<string, any> = {};
+    if (data.nameAr !== undefined) photoUpdate.nameAr = String(data.nameAr).trim();
+    if (data.description !== undefined) photoUpdate.description = data.description;
+
+    const updated = await prisma.product.update({
+      where: { id },
+      data: photoUpdate,
+      include: { category: true },
+    });
+
+    revalidatePath('/');
+    revalidatePath(`/product/${updated.matCode}`);
+    revalidatePath('/admin/products');
+    return updated;
   }
 
   const updateData: Record<string, any> = {};

@@ -1,21 +1,31 @@
 "use client";
 import { Share2, MessageCircle } from "lucide-react";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 
-export default function FooterActions() {
+export default function FooterActions({
+  whatsappNumber,
+  storeName,
+}: {
+  whatsappNumber?: string;
+  storeName?: string;
+}) {
+  const settings = useStoreSettings();
+  const activeWhatsapp = (whatsappNumber || settings.whatsappNumber || "").replace(/[^\d]/g, "");
+  const activeStoreName = storeName || settings.storeName || "SHOPAY";
+
   const handleShare = (e: React.MouseEvent) => {
     e.preventDefault();
     if (navigator.share) {
       navigator.share({
-        title: "SHOPAY",
-        text: "تسوق أفضل المنتجات بأفضل الأسعار على SHOPAY",
+        title: activeStoreName,
+        text: `تسوق أفضل المنتجات بأفضل الأسعار على ${activeStoreName}`,
         url: window.location.href,
       }).catch(console.error);
     }
   };
 
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
-  const message = encodeURIComponent("مرحباً، لدي استفسار بخصوص متجر Shopay.");
-  const whatsappLink = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${message}` : null;
+  const message = encodeURIComponent(`مرحباً، لدي استفسار بخصوص متجر ${activeStoreName}.`);
+  const whatsappLink = activeWhatsapp ? `https://wa.me/${activeWhatsapp}?text=${message}` : null;
 
   return (
     <div className="flex gap-4">

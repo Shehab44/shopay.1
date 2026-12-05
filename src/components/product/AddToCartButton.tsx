@@ -4,10 +4,12 @@
 import { ShoppingCart, MessageCircle } from 'lucide-react';
 import { useCartStore } from '@/lib/store/cartStore';
 import { buildWhatsAppInquiryUrl } from '@/lib/constants';
+import { useStoreSettings } from '@/components/providers/StoreSettingsProvider';
 import { toast } from 'sonner';
 
 export default function AddToCartButton({ product }: { product: any }) {
   const addItem = useCartStore((state) => state.addItem);
+  const { whatsappNumber } = useStoreSettings();
   const isOutOfStock = product.stockQuantity <= 0 && !product.allowOutOfStockOrder;
 
   const handleAdd = () => {
@@ -42,7 +44,7 @@ export default function AddToCartButton({ product }: { product: any }) {
   if (isOutOfStock) {
     return (
       <a
-        href={buildWhatsAppInquiryUrl(product.nameAr, product.matCode)}
+        href={buildWhatsAppInquiryUrl(product.nameAr, product.matCode, whatsappNumber)}
         target="_blank"
         rel="noopener noreferrer"
         className="px-3 py-1.5 rounded-full text-xs font-bold bg-shopay-black text-amber-400 hover:bg-shopay-purple hover:text-white transition-colors inline-flex items-center gap-1.5"

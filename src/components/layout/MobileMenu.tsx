@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, X, User, Heart } from "lucide-react";
+import { Menu, X, User, Heart, Truck } from "lucide-react";
 
 export default function MobileMenu({ categories }: { categories: any[] }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -65,6 +65,10 @@ export default function MobileMenu({ categories }: { categories: any[] }) {
 
           <div className="h-px w-full bg-shopay-gray-light my-2"></div>
 
+          <Link onClick={() => setIsOpen(false)} href="/track-order" className="flex items-center gap-2 text-shopay-black hover:text-shopay-purple transition-colors font-semibold">
+            <Truck className="w-5 h-5 text-shopay-purple" />
+            تتبع طلبك
+          </Link>
           <Link onClick={() => setIsOpen(false)} href="/account" className="flex items-center gap-2 text-shopay-black hover:text-shopay-purple transition-colors">
             <User className="w-5 h-5 text-shopay-purple" />
             حسابي

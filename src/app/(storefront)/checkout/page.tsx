@@ -2,20 +2,24 @@
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/lib/store/cartStore";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import ProductImage from "@/components/ui/ProductImage";
-import { CheckCircle, AlertTriangle, Loader2 } from "lucide-react";
+import { CheckCircle, AlertTriangle, Loader2, Truck } from "lucide-react";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const { items, getTotalPrice, clearCart } = useCartStore();
-  
+  const { defaultShippingFee, whatsappNumber, storeName } = useStoreSettings();
+
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
-  
+
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -34,10 +38,14 @@ export default function CheckoutPage() {
     return () => clearTimeout(timer);
   }, [items.length, router, success]);
 
+  const subtotal = getTotalPrice();
+  const shippingFee = Math.max(0, Number(defaultShippingFee) || 0);
+  const grandTotal = subtotal + shippingFee;
+
   const handleSubmit = async (e: React.FormEvent, viaWhatsapp: boolean = false) => {
     e.preventDefault();
     if (items.length === 0) return;
-    
+
     setLoading(true);
     setErrorMsg("");
 
@@ -47,45 +55,60 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
-          items: items.map(i => ({
+          items: items.map((i) => ({
             productId: i.productId,
             quantity: i.quantity,
-            price: i.price
+            price: i.price,
           })),
-          totalAmount: getTotalPrice(),
+          totalAmount: grandTotal,
         }),
       });
 
       const data = await res.json();
-      
+
       if (!res.ok) throw new Error(data.error || "حدث خطأ أثناء تسجيل الطلب");
 
+      const finalShipping =
+        typeof data.shippingFee === "number" ? data.shippingFee : shippingFee;
+      const finalSubtotal =
+        typeof data.subtotal === "number" ? data.subtotal : subtotal;
+      const finalTotal =
+        typeof data.total === "number" ? data.total : finalSubtotal + finalShipping;
+
       if (viaWhatsapp) {
-        // Format message for WhatsApp
-        let msg = `*طلب جديد من SHOPAY*%0A`;
-        msg += `الاسم: ${formData.name}%0A`;
-        msg += `المدينة: ${formData.city}%0A`;
-        msg += `العنوان: ${formData.address}%0A%0A`;
-        msg += `*المنتجات:*%0A`;
-        items.forEach(item => {
-          msg += `- ${item.nameAr} x ${item.quantity} = ${CURRENCY_SYMBOL}${(item.price * item.quantity).toFixed(2)}%0A`;
-        });
-        msg += `%0A*الإجمالي: ${CURRENCY_SYMBOL}${getTotalPrice().toFixed(2)}*`;
-        
-        const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '';
-        window.open(`https://wa.me/${whatsappNumber}?text=${msg}`, '_blank');
+        const cleanDigits = (whatsappNumber || "").replace(/[^\d]/g, "");
+        const lines: string[] = [
+          `*طلب جديد من ${storeName || "SHOPAY"}*`,
+          ...(data.orderId ? [`رقم الطلب: #${data.orderId}`] : []),
+          `الاسم: ${formData.name}`,
+          `الهاتف: ${formData.phone}`,
+          `المدينة: ${formData.city}`,
+          `العنوان: ${formData.address}`,
+          ...(formData.notes.trim() ? [`ملاحظات: ${formData.notes.trim()}`] : []),
+          "",
+          "*المنتجات:*",
+          ...items.map(
+            (item) =>
+              `- ${item.nameAr} (${item.matCode}) × ${item.quantity} = ${CURRENCY_SYMBOL}${(item.price * item.quantity).toFixed(2)}`
+          ),
+          "",
+          `المجموع الفرعي: ${CURRENCY_SYMBOL}${finalSubtotal.toFixed(2)}`,
+          `رسوم التوصيل: ${finalShipping === 0 ? "مجاني" : `${CURRENCY_SYMBOL}${finalShipping.toFixed(2)}`}`,
+          `*الإجمالي النهائي: ${CURRENCY_SYMBOL}${finalTotal.toFixed(2)}*`,
+        ];
+
+        const encoded = encodeURIComponent(lines.join("\n"));
+        const waUrl = cleanDigits
+          ? `https://wa.me/${cleanDigits}?text=${encoded}`
+          : `https://wa.me/?text=${encoded}`;
+        window.open(waUrl, "_blank");
       }
 
+      setCreatedOrderId(data.orderId ?? null);
       setSuccess(true);
       clearCart();
-      
-      // Redirect after 3 seconds
-      setTimeout(() => {
-        router.push("/");
-      }, 3000);
-
     } catch (err: unknown) {
-      setErrorMsg((err instanceof Error ? err.message : String(err)));
+      setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -95,13 +118,32 @@ export default function CheckoutPage() {
 
   if (success) {
     return (
-      <div className="container mx-auto px-4 py-32 flex flex-col items-center justify-center text-center">
-        <CheckCircle className="w-24 h-24 text-green-500 mb-6" />
-        <h1 className="text-4xl font-bold text-shopay-black mb-4">تم استلام طلبك بنجاح!</h1>
-        <p className="text-shopay-black/60 mb-8 max-w-md text-lg">
-          شكراً لتسوقك معنا. سيقوم فريقنا بالتواصل معك قريباً لتأكيد الطلب وتحديد موعد التوصيل.
+      <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center text-center">
+        <CheckCircle className="w-24 h-24 text-shopay-purple mb-6" />
+        <h1 className="text-3xl md:text-4xl font-black text-shopay-black mb-3">تم استلام طلبك بنجاح!</h1>
+        {createdOrderId && (
+          <div className="bg-amber-400/20 border border-amber-400 text-shopay-black font-black text-lg px-6 py-2 rounded-full mb-5">
+            رقم طلبك: #{createdOrderId}
+          </div>
+        )}
+        <p className="text-shopay-black/60 mb-8 max-w-md text-base leading-relaxed">
+          شكراً لتسوقك من {storeName || "متجر SHOPAY (شركة النور)"}. سيقوم فريقنا بالتواصل معك قريباً لتأكيد الطلب وتحديد موعد التوصيل.
         </p>
-        <p className="text-shopay-black/40 text-sm">جاري تحويلك للصفحة الرئيسية...</p>
+        <div className="flex flex-col sm:flex-row items-center gap-4">
+          <Link
+            href={createdOrderId ? `/track-order?orderId=${createdOrderId}` : "/track-order"}
+            className="bg-shopay-purple hover:bg-shopay-black text-shopay-white px-8 py-3 rounded-full font-bold shadow-sm transition-colors inline-flex items-center gap-2"
+          >
+            <Truck className="w-5 h-5" />
+            <span>تتبع طلبك الآن</span>
+          </Link>
+          <Link
+            href="/"
+            className="bg-shopay-gray-light hover:bg-shopay-black/10 text-shopay-black px-8 py-3 rounded-full font-bold transition-colors"
+          >
+            العودة للرئيسية
+          </Link>
+        </div>
       </div>
     );
   }
@@ -120,12 +162,11 @@ export default function CheckoutPage() {
       <h1 className="text-3xl font-bold text-shopay-black mb-8">إتمام الشراء</h1>
 
       <div className="flex flex-col lg:flex-row gap-8">
-        
         {/* Form */}
         <div className="flex-1">
           <form className="bg-shopay-white rounded-2xl border border-shopay-gray-light p-6 md:p-8 shadow-sm">
             <h2 className="text-xl font-bold text-shopay-black mb-6 border-b border-shopay-gray-light pb-4">بيانات التوصيل</h2>
-            
+
             {errorMsg && (
               <div className="bg-red-50 text-red-700 p-4 rounded-xl flex items-center gap-2 mb-6">
                 <AlertTriangle className="w-5 h-5" />
@@ -136,23 +177,23 @@ export default function CheckoutPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div>
                 <label className="block text-shopay-black text-sm font-bold mb-2">الاسم الكامل <span className="text-red-500">*</span></label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   required
                   value={formData.name}
-                  onChange={e => setFormData({...formData, name: e.target.value})}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full bg-shopay-gray-light text-shopay-black px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 border border-transparent focus:border-shopay-purple/30 transition-all"
                   placeholder="الاسم الثلاثي"
                 />
               </div>
               <div>
                 <label className="block text-shopay-black text-sm font-bold mb-2">رقم الهاتف <span className="text-red-500">*</span></label>
-                <input 
-                  type="tel" 
+                <input
+                  type="tel"
                   required
                   dir="ltr"
                   value={formData.phone}
-                  onChange={e => setFormData({...formData, phone: e.target.value})}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   className="w-full bg-shopay-gray-light text-shopay-black px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 border border-transparent focus:border-shopay-purple/30 transition-all text-left"
                   placeholder="+961 XX XXX XXX"
                 />
@@ -162,22 +203,22 @@ export default function CheckoutPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
               <div className="md:col-span-1">
                 <label className="block text-shopay-black text-sm font-bold mb-2">المدينة / المحافظة <span className="text-red-500">*</span></label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   required
                   value={formData.city}
-                  onChange={e => setFormData({...formData, city: e.target.value})}
+                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                   className="w-full bg-shopay-gray-light text-shopay-black px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 border border-transparent focus:border-shopay-purple/30 transition-all"
-                  placeholder="مثال: بيروت"
+                  placeholder="مثال: البقاع / عنجر / بيروت"
                 />
               </div>
               <div className="md:col-span-2">
                 <label className="block text-shopay-black text-sm font-bold mb-2">عنوان التوصيل بالتفصيل <span className="text-red-500">*</span></label>
-                <input 
+                <input
                   type="text"
                   required
                   value={formData.address}
-                  onChange={e => setFormData({...formData, address: e.target.value})}
+                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   className="w-full bg-shopay-gray-light text-shopay-black px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 border border-transparent focus:border-shopay-purple/30 transition-all"
                   placeholder="المنطقة، الشارع، البناية، الطابق..."
                 />
@@ -186,35 +227,34 @@ export default function CheckoutPage() {
 
             <div className="mb-8">
               <label className="block text-shopay-black text-sm font-bold mb-2">ملاحظات إضافية (اختياري)</label>
-              <textarea 
+              <textarea
                 rows={2}
                 value={formData.notes}
-                onChange={e => setFormData({...formData, notes: e.target.value})}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 className="w-full bg-shopay-gray-light text-shopay-black px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 border border-transparent focus:border-shopay-purple/30 transition-all"
                 placeholder="أي تعليمات خاصة بالتوصيل؟"
               ></textarea>
             </div>
-            
+
             <div className="flex flex-col sm:flex-row gap-4 border-t border-shopay-gray-light pt-6">
-              <button 
+              <button
                 type="button"
                 onClick={(e) => handleSubmit(e, false)}
                 disabled={loading || !formData.name || !formData.phone || !formData.city || !formData.address}
-                className="flex-1 bg-shopay-black text-shopay-white h-14 rounded-xl font-bold hover:bg-shopay-black/80 transition-colors disabled:opacity-50"
+                className="flex-1 bg-shopay-purple text-shopay-white h-14 rounded-xl font-bold hover:bg-shopay-black transition-colors disabled:opacity-50"
               >
                 {loading ? "جاري الإرسال..." : "تأكيد الطلب"}
               </button>
-              
-              <button 
+
+              <button
                 type="button"
                 onClick={(e) => handleSubmit(e, true)}
                 disabled={loading || !formData.name || !formData.phone || !formData.city || !formData.address}
-                className="flex-1 bg-green-500 text-white h-14 rounded-xl font-bold hover:bg-green-600 transition-colors disabled:opacity-50"
+                className="flex-1 bg-[#25D366] text-white h-14 rounded-xl font-bold hover:bg-[#128C7E] transition-colors disabled:opacity-50"
               >
                 تأكيد عبر واتساب
               </button>
             </div>
-
           </form>
         </div>
 
@@ -222,9 +262,9 @@ export default function CheckoutPage() {
         <div className="w-full lg:w-80 shrink-0">
           <div className="bg-shopay-gray-light rounded-2xl p-6 sticky top-24">
             <h3 className="font-bold text-shopay-black mb-4">طلبك ({items.length} منتجات)</h3>
-            
+
             <div className="space-y-4 mb-6 max-h-[40vh] overflow-y-auto pr-2">
-              {items.map(item => (
+              {items.map((item) => (
                 <div key={item.productId} className="flex gap-3 items-start border-b border-shopay-black/5 pb-3 last:border-0">
                   <div className="w-12 h-12 bg-white rounded border border-shopay-black/10 shrink-0 overflow-hidden relative">
                     <ProductImage matCode={item.matCode} databaseImageUrl={item.mainImageUrl} alt={item.nameAr} fill className="object-cover" />
@@ -237,14 +277,25 @@ export default function CheckoutPage() {
                 </div>
               ))}
             </div>
-            
-            <div className="border-t border-shopay-black/10 pt-4 flex items-center justify-between">
-              <span className="font-bold text-shopay-black">المجموع الكلي</span>
-              <span className="font-bold text-shopay-purple text-xl">{CURRENCY_SYMBOL}{getTotalPrice().toFixed(2)}</span>
+
+            <div className="border-t border-shopay-black/10 pt-4 space-y-2 text-sm">
+              <div className="flex items-center justify-between text-shopay-black/70">
+                <span>المجموع الفرعي</span>
+                <span className="font-semibold text-shopay-black">{CURRENCY_SYMBOL}{subtotal.toFixed(2)}</span>
+              </div>
+              <div className="flex items-center justify-between text-shopay-black/70">
+                <span>رسوم التوصيل</span>
+                <span className="font-bold text-shopay-purple">
+                  {shippingFee === 0 ? "مجاني" : `${CURRENCY_SYMBOL}${shippingFee.toFixed(2)}`}
+                </span>
+              </div>
+              <div className="border-t border-shopay-black/10 pt-3 flex items-center justify-between">
+                <span className="font-bold text-shopay-black text-base">المجموع الكلي</span>
+                <span className="font-bold text-shopay-purple text-xl">{CURRENCY_SYMBOL}{grandTotal.toFixed(2)}</span>
+              </div>
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );

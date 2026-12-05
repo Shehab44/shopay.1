@@ -119,7 +119,9 @@ export default function ProductListClient({
   q, 
   noImage,
   selectedCategoryId,
-  priceFilter
+  priceFilter,
+  photoFilter,
+  userRole = "ADMIN",
 }: { 
   initialProducts: any[];
   categories?: Category[];
@@ -127,7 +129,11 @@ export default function ProductListClient({
   noImage: boolean;
   selectedCategoryId?: number | null;
   priceFilter?: string | null;
+  photoFilter?: string | null;
+  userRole?: "ADMIN" | "PHOTOGRAPHER" | "ACCOUNTANT";
 }) {
+  const canUploadImages = userRole === "ADMIN" || userRole === "PHOTOGRAPHER";
+  const canEditBusinessFields = userRole === "ADMIN" || userRole === "ACCOUNTANT";
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialProducts.length === 30);
@@ -189,7 +195,8 @@ export default function ProductListClient({
         (nextPage - 1) * 30, 
         30,
         selectedCategoryId,
-        priceFilter
+        priceFilter,
+        photoFilter
       );
       
       if (newProducts.length === 0) {
@@ -205,7 +212,7 @@ export default function ProductListClient({
     } finally {
       setIsLoading(false);
     }
-  }, [isLoading, page, q, noImage, selectedCategoryId, priceFilter]);
+  }, [isLoading, page, q, noImage, selectedCategoryId, priceFilter, photoFilter]);
 
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
@@ -254,11 +261,17 @@ export default function ProductListClient({
                   <span>{product.matCode}</span>
                 </td>
                 <td className="px-6 py-4">
-                  <InlineCategoryEditor 
-                    product={product}
-                    categories={categories}
-                    onUpdated={handleProductUpdated}
-                  />
+                  {canEditBusinessFields ? (
+                    <InlineCategoryEditor 
+                      product={product}
+                      categories={categories}
+                      onUpdated={handleProductUpdated}
+                    />
+                  ) : (
+                    <span className="text-xs text-shopay-black/70">
+                      {product.category?.nameAr || "بدون قسم"}
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex flex-col gap-1 text-sm">
@@ -268,19 +281,36 @@ export default function ProductListClient({
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <ProductImageUpload 
-                    productId={product.id}
-                    matCode={product.matCode}
-                    currentImageUrl={product.mainImageUrl}
-                  />
+                  {canUploadImages ? (
+                    <ProductImageUpload 
+                      productId={product.id}
+                      matCode={product.matCode}
+                      currentImageUrl={product.mainImageUrl}
+                    />
+                  ) : product.mainImageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={product.mainImageUrl}
+                      alt={product.nameAr}
+                      className="w-12 h-12 rounded-lg object-cover border border-shopay-gray-light"
+                    />
+                  ) : (
+                    <span className="text-xs text-shopay-black/40">بدون صورة</span>
+                  )}
                 </td>
                 <td className="px-6 py-4">
-                  <button 
-                    onClick={() => handleToggleStatusClick(product)}
-                    className={`px-2 py-1 rounded text-xs font-bold hover:opacity-80 transition-opacity ${product.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
-                  >
-                    {product.isActive ? "نشط" : "معطل"}
-                  </button>
+                  {canEditBusinessFields ? (
+                    <button 
+                      onClick={() => handleToggleStatusClick(product)}
+                      className={`px-2 py-1 rounded text-xs font-bold hover:opacity-80 transition-opacity ${product.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+                    >
+                      {product.isActive ? "نشط" : "معطل"}
+                    </button>
+                  ) : (
+                    <span className={`px-2 py-1 rounded text-xs font-bold ${product.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+                      {product.isActive ? "نشط" : "معطل"}
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-4">
                   <Link href={`/admin/products/${product.id}/edit`} className="text-shopay-black/50 hover:text-shopay-purple inline-block">

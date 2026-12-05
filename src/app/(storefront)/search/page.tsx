@@ -77,7 +77,7 @@ export default async function SearchPage({
       take: limit,
     }),
     countStorefrontProducts(extraWhere),
-    prisma.category.findMany({ orderBy: { displayOrder: 'asc' } })
+    prisma.category.findMany({ where: { isActive: true }, orderBy: { displayOrder: 'asc' } })
   ]);
 
   const buildUrl = (paramsToUpdate: Record<string, string | number | undefined>) => {

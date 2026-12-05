@@ -14,6 +14,7 @@ model Category {
   nameEn       String?   @map("name_en")
   imageUrl     String?   @map("image_url")
   displayOrder Int       @default(0) @map("display_order")
+  isActive     Boolean   @default(true) @map("is_active")
   products     Product[]
 
   @@map("categories")
@@ -68,6 +69,7 @@ model User {
   email        String?    @unique
   passwordHash String     @map("password_hash")
   role         String     @default("customer")
+  isActive     Boolean    @default(true) @map("is_active")
   createdAt    DateTime   @default(now()) @map("created_at")
   addresses    Address[]
   orders       Order[]
@@ -165,4 +167,33 @@ model ProductImage {
 
   @@index([productId])
   @@map("product_images")
+}
+
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  fullName  String   @map("full_name")
+  phone     String?
+  email     String?
+  subject   String?
+  message   String
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([isRead])
+  @@map("contact_messages")
+}
+
+
+model StoreSetting {
+  id                  Int      @id @default(1)
+  storeName           String   @default("شركة النور — SHOPAY") @map("store_name")
+  storeAddress        String   @default("لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس") @map("store_address")
+  whatsappNumber      String   @default("96181473454") @map("whatsapp_number")
+  manaraMarkupPercent Float    @default(30) @map("manara_markup_percent")
+  defaultShippingFee  Float    @default(3) @map("default_shipping_fee")
+  announcementText    String?  @default("توصيل سريع إلى كافة المناطق اللبنانية") @map("announcement_text")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("store_settings")
 }

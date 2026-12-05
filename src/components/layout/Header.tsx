@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { User, Heart } from 'lucide-react';
+import { User, Heart, Truck } from 'lucide-react';
 import MobileMenu from './MobileMenu';
 import prisma from '@/lib/db';
 import CartIcon from './CartIcon';
@@ -8,6 +8,7 @@ import Image from 'next/image';
 
 export default async function Header() {
   const categories = await prisma.category.findMany({
+    where: { isActive: true },
     orderBy: { displayOrder: 'asc' }
   });
   
@@ -32,7 +33,14 @@ export default async function Header() {
           </div>
 
           {/* Icons - Left */}
-          <div className="flex items-center gap-6 shrink-0">
+          <div className="flex items-center gap-4 sm:gap-6 shrink-0">
+            <Link href="/track-order" className="hidden md:flex items-center gap-1.5 text-shopay-black hover:text-shopay-purple transition-colors font-bold text-sm">
+              <Truck className="w-5 h-5" />
+              <span>تتبع طلبك</span>
+            </Link>
+
+            <div className="w-px h-6 bg-shopay-gray-light hidden md:block"></div>
+
             <Link href="/account" className="flex items-center gap-2 text-shopay-black hover:text-shopay-purple transition-colors font-bold text-sm">
               <User className="w-6 h-6" />
               <span className="hidden sm:inline">تسجيل الدخول</span>

@@ -28,7 +28,7 @@ export default async function CategoryPage({
       where: { codePrefix: slug }
     });
 
-    if (!category) {
+    if (!category || !category.isActive) {
       notFound();
     }
   }

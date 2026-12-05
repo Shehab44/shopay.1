@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
+import { getStoreSettings } from '@/lib/store-settings';
 
 export async function POST(request: Request) {
   try {
@@ -137,7 +138,9 @@ export async function POST(request: Request) {
       };
     });
 
-    const calculatedTotalAmount = calculatedSubtotal; // shipping fee = 0
+    const storeSettings = await getStoreSettings();
+    const officialShippingFee = Math.max(0, Number(storeSettings.defaultShippingFee) || 0);
+    const calculatedTotalAmount = Math.round((calculatedSubtotal + officialShippingFee) * 100) / 100;
 
     // 5. Transactional Persistence: Single synchronized transaction
     const order = await prisma.$transaction(async (tx) => {
@@ -168,8 +171,8 @@ export async function POST(request: Request) {
         data: {
           userId: user.id,
           addressId: savedAddress.id,
-          subtotal: calculatedSubtotal,
-          shippingFee: 0,
+          subtotal: Math.round(calculatedSubtotal * 100) / 100,
+          shippingFee: officialShippingFee,
           total: calculatedTotalAmount,
           status: 'pending',
           paymentMethod: typeof paymentMethod === 'string' && paymentMethod.trim() ? paymentMethod.trim() : 'cod',

@@ -26,6 +26,7 @@ export default async function Home() {
       take: 12,
     }),
     prisma.category.findMany({
+      where: { isActive: true },
       orderBy: { displayOrder: 'asc' },
       take: 12
     }),

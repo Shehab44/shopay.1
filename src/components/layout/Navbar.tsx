@@ -4,6 +4,7 @@ import { Menu } from 'lucide-react';
 
 export default async function Navbar() {
   const categories = await prisma.category.findMany({
+    where: { isActive: true },
     orderBy: { displayOrder: 'asc' }
   });
 
