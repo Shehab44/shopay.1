@@ -90,7 +90,7 @@ function AdminLoginForm() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-5">
             <div>
               <label className="block text-sm font-bold text-shopay-black mb-1.5">
                 البريد الإلكتروني
@@ -100,7 +100,7 @@ function AdminLoginForm() {
                 <input
                   type="email"
                   dir="ltr"
-                  autoComplete="email"
+                  autoComplete="off"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -118,7 +118,7 @@ function AdminLoginForm() {
                 <Lock className="w-5 h-5 text-shopay-black/40 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
+                  autoComplete="new-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

@@ -230,11 +230,12 @@ export default function UsersClient({
           <span>إضافة موظف جديد</span>
         </h3>
 
-        <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+        <form onSubmit={handleCreate} autoComplete="off" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
           <div>
             <label className="block text-xs font-bold text-shopay-black/70 mb-1.5">الاسم الكامل</label>
             <input
               type="text"
+              autoComplete="off"
               required
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
@@ -250,6 +251,7 @@ export default function UsersClient({
             <input
               type="email"
               dir="ltr"
+              autoComplete="off"
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -265,6 +267,7 @@ export default function UsersClient({
             <div className="relative">
               <input
                 type={showCreatePassword ? "text" : "password"}
+                autoComplete="new-password"
                 required
                 minLength={10}
                 value={form.password}
@@ -452,7 +455,7 @@ export default function UsersClient({
               )}
             </p>
 
-            <form onSubmit={handleSavePassword} className="space-y-4">
+            <form onSubmit={handleSavePassword} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-shopay-black mb-1.5">
                   كلمة المرور الجديدة (10 خانات على الأقل)
@@ -460,6 +463,7 @@ export default function UsersClient({
                 <div className="relative">
                   <input
                     type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     required
                     minLength={10}
                     value={newPassword}
@@ -486,6 +490,7 @@ export default function UsersClient({
                 <div className="relative">
                   <input
                     type={showConfirmNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     required
                     minLength={10}
                     value={confirmNewPassword}
@@ -545,11 +550,12 @@ export default function UsersClient({
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="space-y-4">
+            <form onSubmit={handleSaveEdit} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-shopay-black mb-1.5">الاسم الكامل</label>
                 <input
                   type="text"
+                  autoComplete="off"
                   required
                   value={editForm.fullName}
                   onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
@@ -562,6 +568,7 @@ export default function UsersClient({
                 <input
                   type="email"
                   dir="ltr"
+                  autoComplete="off"
                   required
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}

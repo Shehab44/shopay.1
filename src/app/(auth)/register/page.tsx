@@ -116,13 +116,14 @@ function CustomerRegisterForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
           <div>
             <label className="block text-sm font-bold text-shopay-black mb-1.5">
               الاسم الكامل <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
+              autoComplete="off"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full p-3 rounded-xl border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50"
@@ -139,6 +140,7 @@ function CustomerRegisterForm() {
             <input
               type="tel"
               dir="ltr"
+              autoComplete="off"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="w-full p-3 rounded-xl border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50 text-left"
@@ -157,6 +159,7 @@ function CustomerRegisterForm() {
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full p-3 pl-11 rounded-xl border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50"
@@ -183,6 +186,7 @@ function CustomerRegisterForm() {
             <div className="relative">
               <input
                 type={showConfirmPassword ? "text" : "password"}
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="w-full p-3 pl-11 rounded-xl border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50"

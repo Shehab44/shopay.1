@@ -97,7 +97,7 @@ function CustomerLoginForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
           <div>
             <label className="block text-sm font-bold text-shopay-black mb-1.5">
               رقم الهاتف اللبناني
@@ -105,6 +105,7 @@ function CustomerLoginForm() {
             <input
               type="tel"
               dir="ltr"
+              autoComplete="off"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="w-full p-3 rounded-xl border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50 text-left"
@@ -120,6 +121,7 @@ function CustomerLoginForm() {
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full p-3 pl-11 rounded-xl border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50"
