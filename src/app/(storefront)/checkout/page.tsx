@@ -1,16 +1,20 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession, signOut } from "next-auth/react";
 import { useCartStore } from "@/lib/store/cartStore";
 import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import ProductImage from "@/components/ui/ProductImage";
-import { CheckCircle, AlertTriangle, Loader2, Truck } from "lucide-react";
+import { CheckCircle, AlertTriangle, Loader2, Truck, Lock, LogIn, UserPlus } from "lucide-react";
+import { isStaffRole, normalizeRole } from "@/lib/roles";
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const { data: session, status } = useSession();
   const [mounted, setMounted] = useState(false);
   const { items, getTotalPrice, clearCart } = useCartStore();
   const { defaultShippingFee, whatsappNumber, storeName } = useStoreSettings();
@@ -31,12 +35,34 @@ export default function CheckoutPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setMounted(true);
-      if (items.length === 0 && !success) {
-        router.push("/cart");
-      }
     }, 0);
     return () => clearTimeout(timer);
-  }, [items.length, router, success]);
+  }, []);
+
+  // Redirect unauthenticated guests to /login?callbackUrl=/checkout
+  useEffect(() => {
+    if (!mounted) return;
+    if (status === "unauthenticated") {
+      router.replace("/login?callbackUrl=/checkout");
+      return;
+    }
+    if (status === "authenticated" && items.length === 0 && !success) {
+      router.push("/cart");
+    }
+  }, [mounted, status, items.length, router, success]);
+
+  // Auto-fill customer name & phone from authenticated session
+  useEffect(() => {
+    if (status === "authenticated" && session?.user) {
+      const sessionName = session.user.name || "";
+      const sessionPhone = (session.user as any).phone || "";
+      setFormData((prev) => ({
+        ...prev,
+        name: prev.name || sessionName,
+        phone: prev.phone || sessionPhone,
+      }));
+    }
+  }, [status, session]);
 
   const subtotal = getTotalPrice();
   const shippingFee = Math.max(0, Number(defaultShippingFee) || 0);
@@ -65,6 +91,11 @@ export default function CheckoutPage() {
       });
 
       const data = await res.json();
+
+      if (res.status === 401) {
+        router.replace("/login?callbackUrl=/checkout");
+        return;
+      }
 
       if (!res.ok) throw new Error(data.error || "حدث خطأ أثناء تسجيل الطلب");
 
@@ -114,7 +145,70 @@ export default function CheckoutPage() {
     }
   };
 
-  if (!mounted) return null;
+  if (!mounted || status === "loading") {
+    return (
+      <div className="container mx-auto px-4 py-32 flex flex-col items-center justify-center text-center">
+        <Loader2 className="w-12 h-12 text-shopay-purple animate-spin mb-4" />
+        <p className="text-lg font-bold text-shopay-black/70">جاري التحقق من الحساب...</p>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated" || !session?.user) {
+    return (
+      <div className="container mx-auto px-4 py-20 flex flex-col items-center justify-center text-center max-w-lg">
+        <div className="w-20 h-20 rounded-full bg-amber-400/20 text-shopay-purple flex items-center justify-center mb-6">
+          <Lock className="w-10 h-10" />
+        </div>
+        <h1 className="text-2xl md:text-3xl font-black text-shopay-black mb-3">
+          سجّل دخولك لتثبيت الطلب
+        </h1>
+        <p className="text-shopay-black/65 mb-8 leading-relaxed">
+          لضمان حماية طلباتك ومتابعة حالة التوصيل، يرجى تسجيل الدخول أو إنشاء حساب مجاني خلال ثوانٍ لتثبيت الطلب.
+        </p>
+        <div className="flex flex-col sm:flex-row items-center gap-3 w-full">
+          <Link
+            href="/login?callbackUrl=/checkout"
+            className="flex-1 w-full bg-shopay-purple hover:bg-shopay-black text-white px-6 py-3.5 rounded-xl font-bold transition-colors inline-flex items-center justify-center gap-2"
+          >
+            <LogIn className="w-5 h-5" />
+            <span>تسجيل الدخول</span>
+          </Link>
+          <Link
+            href="/register?callbackUrl=/checkout"
+            className="flex-1 w-full bg-amber-400 hover:bg-amber-500 text-shopay-black px-6 py-3.5 rounded-xl font-black transition-colors inline-flex items-center justify-center gap-2"
+          >
+            <UserPlus className="w-5 h-5" />
+            <span>إنشاء حساب مجاني</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const currentRole = normalizeRole((session.user as any).role);
+  if (isStaffRole(currentRole)) {
+    return (
+      <div className="container mx-auto px-4 py-20 flex flex-col items-center justify-center text-center max-w-lg">
+        <div className="w-20 h-20 rounded-full bg-amber-400/20 text-shopay-purple flex items-center justify-center mb-6">
+          <AlertTriangle className="w-10 h-10" />
+        </div>
+        <h1 className="text-2xl font-black text-shopay-black mb-3">
+          أنت مسجّل الدخول بحساب إداري
+        </h1>
+        <p className="text-shopay-black/65 mb-8 leading-relaxed">
+          للفصل الأمني بين بوابة الإدارة وبوابة الزبائن، لا يمكن تثبيت طلبات الشراء من حساب موظف. يرجى تسجيل الخروج ثم الدخول بحساب زبون.
+        </p>
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/login?callbackUrl=/checkout" })}
+          className="bg-shopay-purple hover:bg-shopay-black text-white px-8 py-3.5 rounded-xl font-bold transition-colors cursor-pointer"
+        >
+          تسجيل الخروج والدخول كزبون
+        </button>
+      </div>
+    );
+  }
 
   if (success) {
     return (
@@ -138,10 +232,10 @@ export default function CheckoutPage() {
             <span>تتبع طلبك الآن</span>
           </Link>
           <Link
-            href="/"
+            href="/account/orders"
             className="bg-shopay-gray-light hover:bg-shopay-black/10 text-shopay-black px-8 py-3 rounded-full font-bold transition-colors"
           >
-            العودة للرئيسية
+            طلباتي
           </Link>
         </div>
       </div>
@@ -241,7 +335,7 @@ export default function CheckoutPage() {
                 type="button"
                 onClick={(e) => handleSubmit(e, false)}
                 disabled={loading || !formData.name || !formData.phone || !formData.city || !formData.address}
-                className="flex-1 bg-shopay-purple text-shopay-white h-14 rounded-xl font-bold hover:bg-shopay-black transition-colors disabled:opacity-50"
+                className="flex-1 bg-shopay-purple text-shopay-white h-14 rounded-xl font-bold hover:bg-shopay-black transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {loading ? "جاري الإرسال..." : "تأكيد الطلب"}
               </button>
@@ -250,7 +344,7 @@ export default function CheckoutPage() {
                 type="button"
                 onClick={(e) => handleSubmit(e, true)}
                 disabled={loading || !formData.name || !formData.phone || !formData.city || !formData.address}
-                className="flex-1 bg-[#25D366] text-white h-14 rounded-xl font-bold hover:bg-[#128C7E] transition-colors disabled:opacity-50"
+                className="flex-1 bg-[#25D366] text-white h-14 rounded-xl font-bold hover:bg-[#128C7E] transition-colors disabled:opacity-50 cursor-pointer"
               >
                 تأكيد عبر واتساب
               </button>

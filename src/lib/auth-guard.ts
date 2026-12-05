@@ -10,7 +10,8 @@ export interface AuthorizedStaff {
   user: {
     id: number;
     fullName: string;
-    phone: string;
+    phone: string | null;
+    email: string | null;
     role: StaffRole;
     isActive: boolean;
   };
@@ -48,6 +49,7 @@ export async function requireRoles(
       id: true,
       fullName: true,
       phone: true,
+      email: true,
       role: true,
       isActive: true,
     },

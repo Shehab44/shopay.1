@@ -26,6 +26,7 @@ export default async function AdminUsersPage() {
     select: {
       id: true,
       fullName: true,
+      email: true,
       phone: true,
       role: true,
       isActive: true,
@@ -37,6 +38,7 @@ export default async function AdminUsersPage() {
   const formattedUsers = staffUsers.map((u) => ({
     id: u.id,
     fullName: u.fullName,
+    email: u.email,
     phone: u.phone,
     role: normalizeRole(u.role) as 'ADMIN' | 'PHOTOGRAPHER' | 'ACCOUNTANT',
     isActive: u.isActive,

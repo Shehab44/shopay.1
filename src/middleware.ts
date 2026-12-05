@@ -11,10 +11,18 @@ import {
 
 export default withAuth(
   function middleware(req) {
-    const { pathname } = req.nextUrl;
+    const { pathname, search } = req.nextUrl;
     const token = req.nextauth.token;
     const rawRole = (token as any)?.role as string | undefined;
     const normalizedRole = normalizeRole(rawRole);
+
+    // 0. Dedicated isolated staff login page (/admin/login)
+    if (pathname === "/admin/login") {
+      if (token && isStaffRole(normalizedRole)) {
+        return NextResponse.redirect(new URL(getDefaultAdminRoute(normalizedRole), req.url));
+      }
+      return NextResponse.next();
+    }
 
     // 1. Admin API routes protection (Defense-in-depth outer layer)
     if (pathname.startsWith("/api/v1/admin")) {
@@ -42,10 +50,14 @@ export default withAuth(
       return NextResponse.next();
     }
 
-    // 2. Admin dashboard UI pages protection
+    // 2. Admin dashboard UI pages protection -> redirect unauthenticated/non-staff to /admin/login
     if (pathname.startsWith("/admin")) {
       if (!token || !isStaffRole(normalizedRole)) {
-        return NextResponse.redirect(new URL("/login", req.url));
+        const loginUrl = new URL("/admin/login", req.url);
+        if (pathname !== "/admin") {
+          loginUrl.searchParams.set("callbackUrl", `${pathname}${search}`);
+        }
+        return NextResponse.redirect(loginUrl);
       }
 
       if (!canAccessAdminPage(normalizedRole, pathname)) {
@@ -54,27 +66,17 @@ export default withAuth(
 
       return NextResponse.next();
     }
+
+    return NextResponse.next();
   },
   {
     callbacks: {
-      authorized: ({ token, req }) => {
-        const { pathname } = req.nextUrl;
-
-        // Allow API routes through to middleware function to respond with JSON 401/403
-        if (pathname.startsWith("/api/v1/admin")) {
-          return true;
-        }
-
-        // For dashboard UI pages, require authenticated session token
-        if (pathname.startsWith("/admin")) {
-          return !!token;
-        }
-
-        return true;
-      },
+      // Allow requests through to the middleware handler above so we control
+      // JSON 401/403 responses and direct /admin/login redirects cleanly.
+      authorized: () => true,
     },
     pages: {
-      signIn: "/login",
+      signIn: "/admin/login",
     },
   }
 );

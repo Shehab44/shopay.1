@@ -5,6 +5,9 @@ import prisma from '@/lib/db';
 import { requireAdmin } from '@/lib/auth-guard';
 import { isStaffRole, normalizeRole } from '@/lib/roles';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_STAFF_PASSWORD_LEN = 10;
+
 const STAFF_ROLE_MATCHES = [
   'ADMIN',
   'admin',
@@ -54,20 +57,27 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : '';
-    const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = typeof body.password === 'string' ? body.password : '';
     const role = normalizeRole(body.role);
 
-    if (!fullName || !phone || !password) {
+    if (!fullName || !email || !password) {
       return NextResponse.json(
-        { success: false, error: 'جميع الحقول مطلوبة (الاسم، رقم الهاتف، كلمة المرور)' },
+        { success: false, error: 'جميع الحقول مطلوبة (الاسم الكامل، البريد الإلكتروني، كلمة المرور)' },
         { status: 400 }
       );
     }
 
-    if (password.length < 6) {
+    if (!EMAIL_REGEX.test(email)) {
       return NextResponse.json(
-        { success: false, error: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل' },
+        { success: false, error: 'يرجى إدخال بريد إلكتروني صحيح' },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < MIN_STAFF_PASSWORD_LEN) {
+      return NextResponse.json(
+        { success: false, error: `يجب أن تتكون كلمة مرور الموظف من ${MIN_STAFF_PASSWORD_LEN} خانات على الأقل` },
         { status: 400 }
       );
     }
@@ -79,20 +89,21 @@ export async function POST(request: Request) {
       );
     }
 
-    const existing = await prisma.user.findUnique({ where: { phone } });
+    const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return NextResponse.json(
-        { success: false, error: 'رقم الهاتف مسجل مسبقاً في النظام' },
+        { success: false, error: 'البريد الإلكتروني مسجل مسبقاً في النظام' },
         { status: 409 }
       );
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, 12);
 
     const created = await prisma.user.create({
       data: {
         fullName,
-        phone,
+        email,
+        phone: null,
         passwordHash,
         role,
         isActive: true,

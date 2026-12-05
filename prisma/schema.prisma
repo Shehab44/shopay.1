@@ -65,7 +65,7 @@ model Product {
 model User {
   id           Int        @id @default(autoincrement())
   fullName     String     @map("full_name")
-  phone        String     @unique
+  phone        String?    @unique
   email        String?    @unique
   passwordHash String     @map("password_hash")
   role         String     @default("customer")

@@ -5,6 +5,9 @@ import prisma from '@/lib/db';
 import { requireAdmin } from '@/lib/auth-guard';
 import { isStaffRole, normalizeRole } from '@/lib/roles';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_STAFF_PASSWORD_LEN = 10;
+
 const PUBLIC_STAFF_SELECT = {
   id: true,
   fullName: true,
@@ -37,6 +40,7 @@ export async function PATCH(
     const body = await request.json();
     const updateData: {
       fullName?: string;
+      email?: string;
       role?: string;
       isActive?: boolean;
       passwordHash?: string;
@@ -50,6 +54,23 @@ export async function PATCH(
         return NextResponse.json({ success: false, error: 'الاسم لا يمكن أن يكون فارغاً' }, { status: 400 });
       }
       updateData.fullName = name;
+    }
+
+    if (body.email !== undefined) {
+      const nextEmail = String(body.email).trim().toLowerCase();
+      if (!nextEmail || !EMAIL_REGEX.test(nextEmail)) {
+        return NextResponse.json({ success: false, error: 'يرجى إدخال بريد إلكتروني صحيح' }, { status: 400 });
+      }
+      if (nextEmail !== (existing.email || '').toLowerCase()) {
+        const duplicate = await prisma.user.findUnique({ where: { email: nextEmail } });
+        if (duplicate && duplicate.id !== targetUserId) {
+          return NextResponse.json(
+            { success: false, error: 'البريد الإلكتروني مستخدم مسبقاً لحساب آخر' },
+            { status: 409 }
+          );
+        }
+      }
+      updateData.email = nextEmail;
     }
 
     if (body.role !== undefined) {
@@ -82,13 +103,13 @@ export async function PATCH(
 
     if (body.password !== undefined && String(body.password).length > 0) {
       const pwd = String(body.password);
-      if (pwd.length < 6) {
+      if (pwd.length < MIN_STAFF_PASSWORD_LEN) {
         return NextResponse.json(
-          { success: false, error: 'يجب أن تتكون كلمة المرور الجديدة من 6 أحرف على الأقل' },
+          { success: false, error: `يجب أن تتكون كلمة المرور الجديدة من ${MIN_STAFF_PASSWORD_LEN} خانات على الأقل` },
           { status: 400 }
         );
       }
-      updateData.passwordHash = await bcrypt.hash(pwd, 10);
+      updateData.passwordHash = await bcrypt.hash(pwd, 12);
     }
 
     const updated = await prisma.user.update({

@@ -1,17 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { LogIn } from "lucide-react";
+import { LogIn, ShoppingBag, CheckCircle2, Loader2 } from "lucide-react";
 
-export default function LoginPage() {
+function CustomerLoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawCallback = searchParams.get("callbackUrl") || "/";
+  const registered = searchParams.get("registered") === "true";
+
+  // Allow safe internal storefront redirects only (never /admin)
+  const safeCallback =
+    rawCallback.startsWith("/") &&
+    !rawCallback.startsWith("//") &&
+    !rawCallback.startsWith("/admin")
+      ? rawCallback
+      : "/";
+
+  const isFromCheckout = safeCallback.startsWith("/checkout");
+
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,7 +33,8 @@ export default function LoginPage() {
     setLoading(true);
 
     const res = await signIn("credentials", {
-      phone,
+      loginType: "customer",
+      phone: phone.trim(),
       password,
       redirect: false,
     });
@@ -29,69 +44,119 @@ export default function LoginPage() {
     if (res?.error) {
       setError(res.error);
     } else {
-      router.push("/");
+      router.push(safeCallback);
       router.refresh();
     }
   };
 
+  const registerHref =
+    safeCallback !== "/"
+      ? `/register?callbackUrl=${encodeURIComponent(safeCallback)}`
+      : "/register";
+
   return (
-    <div className="min-h-[80vh] flex items-center justify-center bg-shopay-gray-light/30 px-4">
+    <div className="min-h-[80vh] flex items-center justify-center bg-shopay-gray-light/30 px-4 py-10" dir="rtl">
       <div className="bg-shopay-white p-8 rounded-2xl shadow-sm border border-shopay-gray-light w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-shopay-gray-light rounded-full flex items-center justify-center mx-auto mb-4 text-shopay-purple">
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 bg-shopay-purple/10 rounded-full flex items-center justify-center mx-auto mb-4 text-shopay-purple">
             <LogIn className="w-8 h-8" />
           </div>
-          <h1 className="text-2xl font-bold text-shopay-black">تسجيل الدخول</h1>
-          <p className="text-shopay-black/50 text-sm mt-2">أهلاً بك مجدداً في متجرنا</p>
+          <h1 className="text-2xl font-black text-shopay-black">تسجيل دخول الزبائن</h1>
+          <p className="text-shopay-black/60 text-sm mt-1.5">
+            أهلاً بك مجدداً في متجر شركة النور — SHOPAY
+          </p>
         </div>
 
+        {isFromCheckout && (
+          <div className="mb-5 p-4 bg-amber-400/20 border border-amber-400 rounded-xl text-shopay-black text-sm flex items-start gap-3">
+            <ShoppingBag className="w-5 h-5 text-shopay-purple shrink-0 mt-0.5" />
+            <div>
+              <div className="font-black mb-0.5">لتثبيت طلبك وإتمام الشراء</div>
+              <p className="text-xs text-shopay-black/80 leading-relaxed">
+                يرجى تسجيل الدخول برقم هاتفك، أو{" "}
+                <Link href={registerHref} className="font-black text-shopay-purple underline">
+                  إنشاء حساب مجاني
+                </Link>{" "}
+                خلال ثوانٍ لتتمكن من تثبيت الطلب ومتابعته.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {registered && (
+          <div className="mb-5 p-3.5 bg-shopay-purple/10 border border-shopay-purple/30 text-shopay-purple text-sm rounded-xl font-bold flex items-center justify-center gap-2">
+            <CheckCircle2 className="w-5 h-5 shrink-0" />
+            <span>تم إنشاء حسابك بنجاح! يمكنك الآن تسجيل الدخول.</span>
+          </div>
+        )}
+
         {error && (
-          <div className="mb-4 p-3 bg-red-100 text-red-700 text-sm rounded font-semibold text-center">
+          <div className="mb-4 p-3 bg-red-100 text-red-700 text-sm rounded-xl font-semibold text-center">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-shopay-black mb-1">رقم الهاتف</label>
-            <input 
-              type="text" 
+            <label className="block text-sm font-bold text-shopay-black mb-1.5">
+              رقم الهاتف اللبناني
+            </label>
+            <input
+              type="tel"
+              dir="ltr"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full p-3 rounded-lg border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50"
-              placeholder="09xxxxxxxx"
+              className="w-full p-3 rounded-xl border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50 text-left"
+              placeholder="+961 70 123 456 أو 03 123 456"
               required
             />
           </div>
-          
+
           <div>
-            <label className="block text-sm font-semibold text-shopay-black mb-1">كلمة المرور</label>
-            <input 
-              type="password" 
+            <label className="block text-sm font-bold text-shopay-black mb-1.5">
+              كلمة المرور
+            </label>
+            <input
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full p-3 rounded-lg border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50"
+              className="w-full p-3 rounded-xl border border-shopay-gray-light focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 bg-shopay-gray-light/50"
               placeholder="••••••••"
               required
             />
           </div>
 
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             disabled={loading}
-            className={`w-full py-3 rounded-lg font-bold text-white transition-colors mt-2 ${loading ? 'bg-shopay-black/50 cursor-not-allowed' : 'bg-shopay-purple hover:bg-shopay-black'}`}
+            className="w-full py-3.5 rounded-xl font-bold text-white transition-colors mt-2 bg-shopay-purple hover:bg-shopay-black disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
           >
-            {loading ? "جاري الدخول..." : "دخول"}
+            {loading && <Loader2 className="w-5 h-5 animate-spin" />}
+            <span>{loading ? "جاري الدخول..." : "دخول"}</span>
           </button>
         </form>
 
         <div className="mt-6 text-center text-sm text-shopay-black/70 border-t pt-6 border-shopay-gray-light">
-          ليس لديك حساب؟{" "}
-          <Link href="/register" className="font-bold text-shopay-purple hover:underline">
-            سجل الآن
+          ليس لديك حساب بعد؟{" "}
+          <Link href={registerHref} className="font-black text-shopay-purple hover:underline">
+            أنشئ حساباً مجانياً الآن
           </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[80vh] flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-shopay-purple" />
+        </div>
+      }
+    >
+      <CustomerLoginForm />
+    </Suspense>
   );
 }
