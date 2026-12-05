@@ -118,13 +118,15 @@ export default function ProductListClient({
   categories = [],
   q, 
   noImage,
-  selectedCategoryId
+  selectedCategoryId,
+  priceFilter
 }: { 
   initialProducts: any[];
   categories?: Category[];
   q: string;
   noImage: boolean;
   selectedCategoryId?: number | null;
+  priceFilter?: string | null;
 }) {
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [page, setPage] = useState(1);
@@ -186,7 +188,8 @@ export default function ProductListClient({
         noImage, 
         (nextPage - 1) * 30, 
         30,
-        selectedCategoryId
+        selectedCategoryId,
+        priceFilter
       );
       
       if (newProducts.length === 0) {
@@ -202,7 +205,7 @@ export default function ProductListClient({
     } finally {
       setIsLoading(false);
     }
-  }, [isLoading, page, q, noImage, selectedCategoryId]);
+  }, [isLoading, page, q, noImage, selectedCategoryId, priceFilter]);
 
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {

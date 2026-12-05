@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { requireAdmin } from '@/lib/auth-guard';
 
@@ -45,7 +46,10 @@ export async function PUT(
       return NextResponse.json({ error: 'معرف منتج غير صالح' }, { status: 400 });
     }
 
-    const product = await prisma.product.findUnique({ where: { id: productId } });
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      include: { _count: { select: { images: true } } },
+    });
     if (!product) {
       return NextResponse.json({ error: 'المنتج غير موجود' }, { status: 404 });
     }
@@ -55,20 +59,36 @@ export async function PUT(
 
     if (body.nameAr !== undefined) updateData.nameAr = body.nameAr;
     if (body.description !== undefined) updateData.description = body.description;
+    if (body.isActive !== undefined) updateData.isActive = Boolean(body.isActive);
+    if (body.stockQuantity !== undefined) updateData.stockQuantity = parseInt(body.stockQuantity);
+
+    let autoPublished = false;
     if (body.price !== undefined) {
       const parsedPrice = parseFloat(body.price);
       if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
         return NextResponse.json({ error: 'السعر غير صالح' }, { status: 400 });
       }
       updateData.price = parsedPrice;
-      // Automatically lock price when manually edited by admin
-      updateData.isPriceLocked = true;
+
+      if (parsedPrice > 0) {
+        // Automatically lock price when manually set above 0 by admin
+        updateData.isPriceLocked = true;
+
+        // Auto-publish if product already has an image and is still an unpublished draft
+        const hasImage =
+          Boolean(product.mainImageUrl && product.mainImageUrl.trim() !== '') ||
+          product._count.images > 0;
+
+        if (hasImage && product.isActive === false && product.publishedAt === null) {
+          updateData.isActive = true;
+          updateData.publishedAt = new Date();
+          autoPublished = true;
+        }
+      }
     }
     if (body.isPriceLocked !== undefined) {
       updateData.isPriceLocked = Boolean(body.isPriceLocked);
     }
-    if (body.isActive !== undefined) updateData.isActive = Boolean(body.isActive);
-    if (body.stockQuantity !== undefined) updateData.stockQuantity = parseInt(body.stockQuantity);
 
     // 1. Validate and update categoryId if provided
     if (body.categoryId !== undefined) {
@@ -102,7 +122,11 @@ export async function PUT(
       include: { category: true },
     });
 
-    return NextResponse.json({ success: true, product: updated });
+    revalidatePath('/');
+    revalidatePath(`/product/${updated.matCode}`);
+    revalidatePath('/admin/products');
+
+    return NextResponse.json({ success: true, product: updated, autoPublished });
   } catch (error: unknown) {
     console.error('Admin update product error:', error instanceof Error ? error.message : String(error));
     return NextResponse.json({ error: 'حدث خطأ أثناء تحديث المنتج' }, { status: 500 });

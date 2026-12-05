@@ -83,7 +83,8 @@ export async function POST(
       }
     });
 
-    // 6. Set mainImageUrl if currently empty, and auto-publish draft products (isActive === false && publishedAt === null)
+    // 6. Set mainImageUrl if currently empty, and auto-publish ONLY when both conditions are met:
+    //    (has image + price > 0) for inactive unpublished products (isActive === false && publishedAt === null)
     const productUpdateData: {
       mainImageUrl?: string;
       isActive?: boolean;
@@ -94,7 +95,12 @@ export async function POST(
       productUpdateData.mainImageUrl = uploadResult.secure_url;
     }
 
-    if (product.isActive === false && product.publishedAt === null) {
+    const canAutoPublish =
+      product.isActive === false &&
+      product.publishedAt === null &&
+      product.price > 0;
+
+    if (canAutoPublish) {
       productUpdateData.isActive = true;
       productUpdateData.publishedAt = new Date();
     }
@@ -106,12 +112,14 @@ export async function POST(
       });
       revalidatePath('/');
       revalidatePath(`/product/${product.matCode}`);
+      revalidatePath('/admin/products');
     }
 
     return NextResponse.json({ 
       success: true, 
       imageUrl: uploadResult.secure_url,
-      autoPublished: product.isActive === false && product.publishedAt === null,
+      autoPublished: canAutoPublish,
+      awaitingPricing: product.price <= 0,
     });
     
   } catch (error: any) {

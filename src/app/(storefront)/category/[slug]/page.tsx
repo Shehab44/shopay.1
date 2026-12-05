@@ -42,6 +42,8 @@ export default async function CategoryPage({
         categoryId: category.id,
         subCategoryLabel: { not: null },
         isActive: true,
+        stockQuantity: { gt: 0 },
+        price: { gt: 0 },
       },
       select: {
         subCategoryLabel: true,
@@ -62,7 +64,8 @@ export default async function CategoryPage({
 
   const whereClause: any = { 
     isActive: true,
-    stockQuantity: { gt: 0 }
+    stockQuantity: { gt: 0 },
+    price: { gt: 0 },
   };
   
   if (!isAll && category) {
@@ -75,9 +78,14 @@ export default async function CategoryPage({
   }
 
   if (minPrice !== undefined || maxPrice !== undefined) {
-    whereClause.price = {};
-    if (minPrice !== undefined) whereClause.price.gte = minPrice;
-    if (maxPrice !== undefined) whereClause.price.lte = maxPrice;
+    const priceFilter: Record<string, number> = { gt: 0 };
+    if (minPrice !== undefined && !isNaN(minPrice) && minPrice > 0) {
+      priceFilter.gte = minPrice;
+    }
+    if (maxPrice !== undefined && !isNaN(maxPrice)) {
+      priceFilter.lte = maxPrice;
+    }
+    whereClause.price = priceFilter;
   }
 
   let orderBy: any = { id: 'desc' }; // default newest

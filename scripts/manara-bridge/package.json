@@ -1,0 +1,15 @@
+{
+  "name": "shopay-manara-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Read-Only SQL Server bridge to sync Al-Manara ERP materials to SHOPAY",
+  "scripts": {
+    "sync": "node sync-worker.mjs",
+    "dry-run": "node sync-worker.mjs --dry-run"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "mssql": "^11.0.1"
+  }
+}

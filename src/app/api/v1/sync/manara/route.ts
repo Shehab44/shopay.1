@@ -24,6 +24,10 @@ interface ValidatedManaraItem {
   stockQuantity: number;
 }
 
+function normalizeMatCode(value: string): string {
+  return value.trim().replace(/^0+/, '');
+}
+
 function isValidApiKey(provided: string, expected: string): boolean {
   const providedBuf = Buffer.from(provided, 'utf8');
   const expectedBuf = Buffer.from(expected, 'utf8');
@@ -92,7 +96,7 @@ export async function POST(request: Request) {
       }
 
       const matCode = typeof raw.matCode === 'string' || typeof raw.matCode === 'number'
-        ? String(raw.matCode).trim()
+        ? normalizeMatCode(String(raw.matCode))
         : '';
       if (!matCode) {
         return NextResponse.json(
@@ -147,7 +151,7 @@ export async function POST(request: Request) {
     }
 
     const validatedItems = Array.from(validatedMap.values());
-    const matCodes = validatedItems.map((item) => item.matCode);
+    const matCodes = validatedItems.map((item) => normalizeMatCode(item.matCode));
     const { markupPercent } = config;
     const syncTime = new Date();
 
@@ -155,6 +159,7 @@ export async function POST(request: Request) {
     let createdCount = 0;
     let updatedCount = 0;
     let priceLockedSkippedCount = 0;
+    let zeroPriceSkipped = 0;
 
     await prisma.$transaction(
       async (tx) => {
@@ -176,26 +181,38 @@ export async function POST(request: Request) {
         ]);
 
         const existingByMatCode = new Map(
-          existingProducts.map((p) => [p.matCode, p])
+          existingProducts.map((p) => [normalizeMatCode(p.matCode), p])
         );
 
-        // Sort longest prefix first so more specific prefixes take priority
-        const sortedCategories = [...categories].sort(
-          (a, b) => b.codePrefix.length - a.codePrefix.length
-        );
+        // Normalize category prefixes and sort longest prefix first
+        const sortedCategories = categories
+          .map((cat) => ({
+            id: cat.id,
+            codePrefix: normalizeMatCode(cat.codePrefix),
+          }))
+          .filter((cat) => cat.codePrefix.length > 0)
+          .sort((a, b) => b.codePrefix.length - a.codePrefix.length);
 
         const resolveCategoryId = (matCode: string): number | null => {
+          const normalized = normalizeMatCode(matCode);
           const match = sortedCategories.find((cat) =>
-            matCode.startsWith(cat.codePrefix)
+            normalized.startsWith(cat.codePrefix)
           );
           return match ? match.id : null;
         };
 
         for (const item of validatedItems) {
-          const finalPrice =
-            Math.round(item.basePrice * (1 + markupPercent / 100) * 100) / 100;
+          const cleanMatCode = normalizeMatCode(item.matCode);
+          const isZeroPrice = item.basePrice <= 0;
+          const finalPrice = isZeroPrice
+            ? 0
+            : Math.round(item.basePrice * (1 + markupPercent / 100) * 100) / 100;
 
-          const existing = existingByMatCode.get(item.matCode);
+          if (isZeroPrice) {
+            zeroPriceSkipped++;
+          }
+
+          const existing = existingByMatCode.get(cleanMatCode);
 
           if (existing) {
             const updateData: {
@@ -215,10 +232,13 @@ export async function POST(request: Request) {
               lastSyncedAt: syncTime,
             };
 
-            if (existing.isPriceLocked === false) {
-              updateData.price = finalPrice;
-            } else {
-              priceLockedSkippedCount++;
+            // Protect against zero prices and locked manual prices
+            if (!isZeroPrice) {
+              if (existing.isPriceLocked === false) {
+                updateData.price = finalPrice;
+              } else {
+                priceLockedSkippedCount++;
+              }
             }
 
             await tx.product.update({
@@ -227,11 +247,11 @@ export async function POST(request: Request) {
             });
             updatedCount++;
           } else {
-            const categoryId = resolveCategoryId(item.matCode);
+            const categoryId = resolveCategoryId(cleanMatCode);
 
             await tx.product.create({
               data: {
-                matCode: item.matCode,
+                matCode: cleanMatCode,
                 nameAr: item.nameAr,
                 barcode: item.barcode,
                 unit: item.unit,
@@ -261,11 +281,13 @@ export async function POST(request: Request) {
       success: true,
       syncedAt: syncTime.toISOString(),
       markupPercent,
+      zeroPriceSkipped,
       summary: {
         total: validatedItems.length,
         created: createdCount,
         updated: updatedCount,
         priceLockedSkipped: priceLockedSkippedCount,
+        zeroPriceSkipped,
       },
     });
   } catch (error: unknown) {

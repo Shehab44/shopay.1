@@ -1,52 +1,162 @@
 import prisma from "@/lib/db";
+import { Prisma } from "@prisma/client";
+import Link from "next/link";
 import { Search } from "lucide-react";
 import ProductListClient from "./ProductListClient";
 import NoImageFilter from "./NoImageFilter";
 
+const HAS_IMAGE_CONDITION: Prisma.ProductWhereInput = {
+  OR: [
+    {
+      AND: [
+        { mainImageUrl: { not: null } },
+        { NOT: { mainImageUrl: "" } },
+      ],
+    },
+    { images: { some: {} } },
+  ],
+};
+
 export default async function AdminProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; noImage?: string; categoryId?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    noImage?: string;
+    categoryId?: string;
+    priceFilter?: string;
+  }>;
 }) {
   const query = await searchParams;
   const q = query.q || "";
   const noImage = query.noImage === "true";
+  const priceFilter =
+    query.priceFilter === "pictured_zero" || query.priceFilter === "all_zero"
+      ? query.priceFilter
+      : "";
   const categoryId = query.categoryId ? parseInt(query.categoryId) : undefined;
   const page = parseInt(query.page || "1");
   const limit = 30;
 
-  // جلب كافة الأقسام الرئيسية الـ 14 لشريط التصفية والقوائم المنسدلة
-  const categories = await prisma.category.findMany({
-    orderBy: { codePrefix: "asc" },
-  });
-  
-  const where: Record<string, unknown> = {};
+  const andConditions: Prisma.ProductWhereInput[] = [];
   if (q) {
-    where.OR = [
-      { nameAr: { contains: q } },
-      { matCode: { contains: q } },
-    ];
+    andConditions.push({
+      OR: [
+        { nameAr: { contains: q } },
+        { matCode: { contains: q } },
+      ],
+    });
   }
   if (noImage) {
-    where.mainImageUrl = null;
+    andConditions.push({
+      OR: [{ mainImageUrl: null }, { mainImageUrl: "" }],
+    });
   }
   if (categoryId) {
-    where.categoryId = categoryId;
+    andConditions.push({ categoryId });
+  }
+  if (priceFilter === "pictured_zero") {
+    andConditions.push({ price: { lte: 0 } });
+    andConditions.push(HAS_IMAGE_CONDITION);
+  } else if (priceFilter === "all_zero") {
+    andConditions.push({ price: { lte: 0 } });
   }
 
-  const total = await prisma.product.count({ where });
-  const products = await prisma.product.findMany({
-    where,
-    include: { category: true },
-    skip: (page - 1) * limit,
-    take: limit,
-    orderBy: { id: "desc" },
-  });
+  const where: Prisma.ProductWhereInput =
+    andConditions.length > 0 ? { AND: andConditions } : {};
+
+  const [categories, total, products, picturedZeroCount, allZeroCount] = await Promise.all([
+    prisma.category.findMany({
+      orderBy: { codePrefix: "asc" },
+    }),
+    prisma.product.count({ where }),
+    prisma.product.findMany({
+      where,
+      include: { category: true },
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: { id: "desc" },
+    }),
+    prisma.product.count({
+      where: {
+        AND: [{ price: { lte: 0 } }, HAS_IMAGE_CONDITION],
+      },
+    }),
+    prisma.product.count({
+      where: { price: { lte: 0 } },
+    }),
+  ]);
+
+  const buildFilterUrl = (nextPriceFilter: string) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (categoryId) params.set("categoryId", categoryId.toString());
+    if (nextPriceFilter) {
+      params.set("priceFilter", nextPriceFilter);
+    }
+    const qs = params.toString();
+    return qs ? `/admin/products?${qs}` : "/admin/products";
+  };
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-shopay-black">إدارة المنتجات والأقسام</h2>
+      </div>
+
+      {/* شريط فلاتر طابور التسعير السريع (Awaiting Pricing Queue) */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Link
+          href={buildFilterUrl("")}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors border ${
+            !priceFilter && !noImage
+              ? "bg-shopay-purple text-shopay-white border-shopay-purple shadow-sm"
+              : "bg-shopay-white text-shopay-black border-shopay-gray-light hover:border-shopay-purple/50"
+          }`}
+        >
+          جميع المنتجات
+        </Link>
+
+        <Link
+          href={buildFilterUrl("pictured_zero")}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors border flex items-center gap-2 ${
+            priceFilter === "pictured_zero"
+              ? "bg-amber-500 text-shopay-black border-amber-500 shadow-sm"
+              : "bg-shopay-white text-shopay-black border-amber-400/60 hover:bg-amber-400/10"
+          }`}
+        >
+          <span>مصوّر بانتظار التسعير (0)</span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${
+              priceFilter === "pictured_zero"
+                ? "bg-shopay-black text-shopay-white"
+                : "bg-amber-400/20 text-shopay-black"
+            }`}
+          >
+            {picturedZeroCount}
+          </span>
+        </Link>
+
+        <Link
+          href={buildFilterUrl("all_zero")}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors border flex items-center gap-2 ${
+            priceFilter === "all_zero"
+              ? "bg-shopay-black text-shopay-white border-shopay-black shadow-sm"
+              : "bg-shopay-white text-shopay-black border-shopay-gray-light hover:border-shopay-black/40"
+          }`}
+        >
+          <span>كل الأصناف الصفرية (0)</span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${
+              priceFilter === "all_zero"
+                ? "bg-amber-400 text-shopay-black"
+                : "bg-shopay-gray-light text-shopay-black"
+            }`}
+          >
+            {allZeroCount}
+          </span>
+        </Link>
       </div>
 
       <div className="bg-shopay-white rounded-2xl border border-shopay-gray-light shadow-sm overflow-hidden">
@@ -81,6 +191,7 @@ export default async function AdminProductsPage({
             </select>
 
             {noImage && <input type="hidden" name="noImage" value="true" />}
+            {priceFilter && <input type="hidden" name="priceFilter" value={priceFilter} />}
 
             <button
               type="submit"
@@ -91,7 +202,7 @@ export default async function AdminProductsPage({
           </form>
 
           <div className="flex items-center gap-2">
-            <NoImageFilter q={q} noImage={noImage} />
+            <NoImageFilter q={q} noImage={noImage} categoryId={query.categoryId} priceFilter={priceFilter} />
           </div>
         </div>
         
@@ -101,6 +212,7 @@ export default async function AdminProductsPage({
           q={q} 
           noImage={noImage}
           selectedCategoryId={categoryId || null}
+          priceFilter={priceFilter || null}
         />
         
         <div className="p-4 border-t border-shopay-gray-light flex items-center justify-between text-sm text-shopay-black/70">

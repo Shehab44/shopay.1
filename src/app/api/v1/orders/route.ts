@@ -67,10 +67,10 @@ export async function POST(request: Request) {
     const productIds = Array.from(productQuantityMap.keys());
 
     // 3. Fail Closed Database Verification: Fetch authoritative products
+    //    Enforce Zero-Price Firewall: reject inactive products or products with price <= 0
     const dbProducts = await prisma.product.findMany({
       where: {
         id: { in: productIds },
-        isActive: true,
       },
     });
 
@@ -83,9 +83,24 @@ export async function POST(request: Request) {
 
     const dbProductMap = new Map(dbProducts.map((p) => [p.id, p]));
 
-    // Fail Closed Stock Verification
+    // Fail Closed Active, Price > 0, and Stock Verification
     for (const [productId, reqQty] of productQuantityMap.entries()) {
       const dbProduct = dbProductMap.get(productId)!;
+
+      if (!dbProduct.isActive) {
+        return NextResponse.json(
+          { error: `عذراً، المنتج "${dbProduct.nameAr}" غير مفعّل أو غير متوفر حالياً` },
+          { status: 400 }
+        );
+      }
+
+      if (!Number.isFinite(dbProduct.price) || dbProduct.price <= 0) {
+        return NextResponse.json(
+          { error: `عذراً، لا يمكن إتمام الطلب للمنتج "${dbProduct.nameAr}" لأن سعره غير محدد حالياً` },
+          { status: 400 }
+        );
+      }
+
       if (reqQty > dbProduct.stockQuantity) {
         return NextResponse.json(
           { 
@@ -162,6 +177,8 @@ export async function POST(request: Request) {
         const updateResult = await tx.product.updateMany({
           where: {
             id: productId,
+            isActive: true,
+            price: { gt: 0 },
             stockQuantity: { gte: qtyToDecrement },
           },
           data: {

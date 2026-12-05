@@ -17,6 +17,7 @@ export default async function Home() {
       orderBy: { publishedAt: 'desc' },
       where: {
         isActive: true,
+        price: { gt: 0 },
         publishedAt: { gte: sevenDaysAgo },
       }
     }),
@@ -24,13 +25,13 @@ export default async function Home() {
       take: 12,
       include: { category: true },
       orderBy: { id: 'asc' }, 
-      where: { isActive: true, stockQuantity: { gt: 0 } }
+      where: { isActive: true, stockQuantity: { gt: 0 }, price: { gt: 0 } }
     }),
     prisma.product.findMany({
       take: 12,
       include: { category: true },
       orderBy: { id: 'desc' }, 
-      where: { isActive: true, stockQuantity: { gt: 0 } }
+      where: { isActive: true, stockQuantity: { gt: 0 }, price: { gt: 0 } }
     }),
     prisma.category.findMany({
       orderBy: { displayOrder: 'asc' },

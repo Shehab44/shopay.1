@@ -19,7 +19,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     }
   });
 
-  if (!product || !product.isActive || product.stockQuantity <= 0) {
+  if (!product || !product.isActive || product.stockQuantity <= 0 || product.price <= 0) {
     notFound();
   }
 

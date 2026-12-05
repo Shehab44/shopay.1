@@ -44,6 +44,7 @@ export default async function SearchPage({
   const where: any = {
     isActive: true,
     stockQuantity: { gt: 0 },
+    price: { gt: 0 },
     AND: searchConditions
   };
 
@@ -52,9 +53,14 @@ export default async function SearchPage({
   }
 
   if (minPrice !== undefined || maxPrice !== undefined) {
-    where.price = {};
-    if (minPrice !== undefined) where.price.gte = minPrice;
-    if (maxPrice !== undefined) where.price.lte = maxPrice;
+    const priceFilter: Record<string, number> = { gt: 0 };
+    if (minPrice !== undefined && !isNaN(minPrice) && minPrice > 0) {
+      priceFilter.gte = minPrice;
+    }
+    if (maxPrice !== undefined && !isNaN(maxPrice)) {
+      priceFilter.lte = maxPrice;
+    }
+    where.price = priceFilter;
   }
 
   let orderBy: any = { id: 'desc' };

@@ -35,7 +35,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env
 .env*
+scripts/manara-bridge/.env
 !.env.example
+!scripts/manara-bridge/.env.example
 
 # vercel
 .vercel

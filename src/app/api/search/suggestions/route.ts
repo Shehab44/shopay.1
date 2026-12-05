@@ -25,6 +25,7 @@ export async function GET(request: Request) {
       where: {
         isActive: true,
         stockQuantity: { gt: 0 },
+        price: { gt: 0 },
         AND: searchConditions
       },
       select: {
