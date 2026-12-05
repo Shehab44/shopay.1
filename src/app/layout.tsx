@@ -11,8 +11,9 @@ const cairo = Cairo({
 });
 
 export const metadata: Metadata = {
-  title: "SHOPAY | بوابتك للتسوق",
-  description: "متجر شوباي لتجارة التجزئة والجملة",
+  title: "شركة النور | Al-Noor — متجر الجملة والمفرق",
+  description:
+    "المتجر الرسمي لشركة النور (Al-Noor) لتجارة المفرق والجملة — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
 };
 
 export default function RootLayout({
@@ -22,7 +23,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl" className={`${cairo.variable} h-full antialiased`} suppressHydrationWarning>
-      <body className="min-h-full font-sans text-shopay-black bg-shopay-white flex flex-col" suppressHydrationWarning>
+      <body className="min-h-full font-sans text-[#1C1917] bg-white flex flex-col" suppressHydrationWarning>
         <AuthProvider>
           {children}
           <Toaster dir="rtl" position="bottom-left" richColors />

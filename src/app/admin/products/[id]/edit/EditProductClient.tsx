@@ -58,7 +58,7 @@ export default function EditProductClient({
           type="text"
           value={formData.nameAr}
           onChange={(e) => setFormData({ ...formData, nameAr: e.target.value })}
-          className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-2 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+          className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-2 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
           required
         />
       </div>
@@ -68,7 +68,7 @@ export default function EditProductClient({
         <textarea
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-2 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)] min-h-[110px]"
+          className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-2 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)] min-h-[110px]"
           placeholder="وصف مختصر وواضح للمنتج..."
         ></textarea>
       </div>
@@ -86,7 +86,7 @@ export default function EditProductClient({
               onChange={(e) =>
                 setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })
               }
-              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-2 rounded-md text-sm text-left font-bold tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-2 rounded-md text-sm text-left font-bold tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
               required
             />
           </div>
@@ -99,7 +99,7 @@ export default function EditProductClient({
                 onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                 className="rounded accent-[var(--brand-primary)] w-4 h-4"
               />
-              <span className="text-xs font-semibold text-[#0F172A]">
+              <span className="text-xs font-semibold text-[#1C1917]">
                 منتج منشور في المتجر
               </span>
             </label>
@@ -122,7 +122,7 @@ export default function EditProductClient({
         </>
       )}
 
-      <div className="flex items-center gap-2 pt-3 border-t border-[#E2E8F0]">
+      <div className="flex items-center gap-2 pt-3 border-t border-[#EAE4DC]">
         <button
           type="submit"
           disabled={loading}
@@ -134,7 +134,7 @@ export default function EditProductClient({
         <button
           type="button"
           onClick={() => router.push('/admin/products')}
-          className="bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer"
+          className="bg-white border border-[#EAE4DC] hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer"
         >
           رجوع
         </button>

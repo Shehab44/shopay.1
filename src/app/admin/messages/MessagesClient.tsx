@@ -51,14 +51,14 @@ export default function MessagesClient({ initialMessages }: { initialMessages: C
     const core = normalizeLebaneseCore(phone);
     const digits = core ? `961${core}` : phone.replace(/\D/g, "");
     if (!digits) return null;
-    return `https://wa.me/${digits}?text=${encodeURIComponent(`مرحباً ${name}، نرد على استفسارك في متجر شركة النور (SHOPAY).`)}`;
+    return `https://wa.me/${digits}?text=${encodeURIComponent(`مرحباً ${name}، نرد على استفسارك في شركة النور (Al-Noor).`)}`;
   };
 
   return (
     <div className="space-y-4">
       <div
         role="tablist"
-        className="inline-flex items-center gap-1 p-1 bg-slate-100 border border-[#E2E8F0] rounded-md"
+        className="inline-flex items-center gap-1 p-1 bg-slate-100 border border-[#EAE4DC] rounded-md"
       >
         <button
           type="button"
@@ -74,7 +74,7 @@ export default function MessagesClient({ initialMessages }: { initialMessages: C
             className={`tabular-nums text-[11px] px-1.5 py-0.5 rounded-[4px] leading-none ${
               filter === "all"
                 ? "bg-white/20 text-white"
-                : "bg-white text-slate-600 border border-[#E2E8F0]"
+                : "bg-white text-slate-600 border border-[#EAE4DC]"
             }`}
           >
             {messages.length}
@@ -95,7 +95,7 @@ export default function MessagesClient({ initialMessages }: { initialMessages: C
             className={`tabular-nums text-[11px] px-1.5 py-0.5 rounded-[4px] leading-none ${
               filter === "unread"
                 ? "bg-white/20 text-white"
-                : "bg-white text-slate-600 border border-[#E2E8F0]"
+                : "bg-white text-slate-600 border border-[#EAE4DC]"
             }`}
           >
             {unreadCount}
@@ -103,26 +103,26 @@ export default function MessagesClient({ initialMessages }: { initialMessages: C
         </button>
       </div>
 
-      <div className="bg-white rounded-md border border-[#E2E8F0] overflow-hidden">
+      <div className="bg-white rounded-md border border-[#EAE4DC] overflow-hidden">
         {visibleMessages.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-500">
             لا توجد رسائل في هذا التصنيف حالياً.
           </div>
         ) : (
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#EAE4DC]">
             {visibleMessages.map((msg) => {
               const waHref = getWaHref(msg.phone, msg.fullName);
               return (
                 <div
                   key={msg.id}
                   className={`p-4 transition-colors ${
-                    msg.isRead ? "bg-white" : "bg-[#F8FAFC]"
+                    msg.isRead ? "bg-white" : "bg-[#FAF7F2]"
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-2.5">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-bold text-sm text-[#0F172A]">{msg.fullName}</h3>
+                        <h3 className="font-bold text-sm text-[#1C1917]">{msg.fullName}</h3>
                         {!msg.isRead && (
                           <span className="bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold px-1.5 py-0.5 rounded-[4px]">
                             جديدة
@@ -167,7 +167,7 @@ export default function MessagesClient({ initialMessages }: { initialMessages: C
                         onClick={() => toggleRead(msg)}
                         className={`px-2.5 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 ${
                           msg.isRead
-                            ? "bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50"
+                            ? "bg-white border border-[#EAE4DC] text-slate-700 hover:bg-slate-50"
                             : "bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)]"
                         }`}
                       >
@@ -177,7 +177,7 @@ export default function MessagesClient({ initialMessages }: { initialMessages: C
                     </div>
                   </div>
 
-                  <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+                  <div className="bg-[#FAF7F2] border border-[#EAE4DC] rounded-md p-3 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
                     {msg.message}
                   </div>
                 </div>

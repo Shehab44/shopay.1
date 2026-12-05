@@ -197,8 +197,8 @@ export default function UsersClient({
   return (
     <div className="space-y-4">
       {/* Add Staff Card */}
-      <div className="bg-white rounded-md border border-[#E2E8F0] p-4">
-        <h3 className="text-xs font-bold text-[#0F172A] mb-3.5 flex items-center gap-1.5 pb-2.5 border-b border-[#E2E8F0]">
+      <div className="bg-white rounded-md border border-[#EAE4DC] p-4">
+        <h3 className="text-xs font-bold text-[#1C1917] mb-3.5 flex items-center gap-1.5 pb-2.5 border-b border-[#EAE4DC]">
           <UserPlus className="w-4 h-4 text-[var(--brand-primary)]" />
           <span>إضافة موظف جديد (البريد الإلكتروني + كلمة مرور من 10 خانات على الأقل)</span>
         </h3>
@@ -217,7 +217,7 @@ export default function UsersClient({
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
               placeholder="مثال: أحمد المصوّر"
-              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
 
@@ -231,7 +231,7 @@ export default function UsersClient({
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               placeholder="staff@company.com"
-              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm text-left focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm text-left focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
 
@@ -248,7 +248,7 @@ export default function UsersClient({
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 placeholder="••••••••••"
-                className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 pl-9 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+                className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 pl-9 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
               />
               <button
                 type="button"
@@ -267,7 +267,7 @@ export default function UsersClient({
             <select
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value as StaffRole })}
-              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
             >
               {STAFF_ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -289,16 +289,16 @@ export default function UsersClient({
       </div>
 
       {/* Staff Table */}
-      <div className="bg-white rounded-md border border-[#E2E8F0] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-          <h3 className="text-xs font-bold text-[#0F172A] tabular-nums">
+      <div className="bg-white rounded-md border border-[#EAE4DC] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#EAE4DC] bg-[#FAF7F2]">
+          <h3 className="text-xs font-bold text-[#1C1917] tabular-nums">
             فريق العمل ({users.length})
           </h3>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-right border-collapse">
-            <thead className="bg-white text-slate-500 text-xs border-b border-[#E2E8F0]">
+            <thead className="bg-white text-slate-500 text-xs border-b border-[#EAE4DC]">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">الاسم</th>
                 <th className="px-4 py-2.5 font-semibold">البريد الإلكتروني</th>
@@ -307,17 +307,17 @@ export default function UsersClient({
                 <th className="px-4 py-2.5 font-semibold">الإجراءات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0] text-sm">
+            <tbody className="divide-y divide-[#EAE4DC] text-sm">
               {users.map((user) => {
                 const isSelf = user.id === currentUserId;
                 const isBusy = updatingId === user.id;
 
                 return (
                   <tr key={user.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-4 py-2.5 font-semibold text-[#0F172A] whitespace-nowrap text-[13px]">
+                    <td className="px-4 py-2.5 font-semibold text-[#1C1917] whitespace-nowrap text-[13px]">
                       <span>{user.fullName}</span>
                       {isSelf && (
-                        <span className="mr-2 text-[11px] bg-slate-100 border border-[#E2E8F0] text-slate-700 font-semibold px-1.5 py-0.5 rounded-[4px]">
+                        <span className="mr-2 text-[11px] bg-slate-100 border border-[#EAE4DC] text-slate-700 font-semibold px-1.5 py-0.5 rounded-[4px]">
                           أنت
                         </span>
                       )}
@@ -329,7 +329,7 @@ export default function UsersClient({
                           {user.email}
                         </span>
                       ) : (
-                        <span className="text-[11px] font-semibold bg-slate-100 border border-[#E2E8F0] text-slate-500 px-2 py-0.5 rounded-[4px]">
+                        <span className="text-[11px] font-semibold bg-slate-100 border border-[#EAE4DC] text-slate-500 px-2 py-0.5 rounded-[4px]">
                           بدون بريد
                         </span>
                       )}
@@ -339,7 +339,7 @@ export default function UsersClient({
                         value={user.role}
                         disabled={isSelf || isBusy}
                         onChange={(e) => handleRoleChange(user, e.target.value as StaffRole)}
-                        className="bg-white border border-[#E2E8F0] text-[#0F172A] px-2.5 py-1 rounded-md text-xs font-semibold focus:outline-none focus:border-[var(--brand-primary)] disabled:opacity-50"
+                        className="bg-white border border-[#EAE4DC] text-[#1C1917] px-2.5 py-1 rounded-md text-xs font-semibold focus:outline-none focus:border-[var(--brand-primary)] disabled:opacity-50"
                       >
                         {STAFF_ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -353,7 +353,7 @@ export default function UsersClient({
                         className={`px-2 py-0.5 rounded-[4px] text-[11px] font-semibold border ${
                           user.isActive
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : "bg-slate-100 text-slate-500 border-[#E2E8F0]"
+                            : "bg-slate-100 text-slate-500 border-[#EAE4DC]"
                         }`}
                       >
                         {user.isActive ? "نشط" : "معطّل"}
@@ -364,7 +364,7 @@ export default function UsersClient({
                         <button
                           type="button"
                           onClick={() => openEditModal(user)}
-                          className="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-[#E2E8F0] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] text-slate-700 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-[#EAE4DC] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] text-slate-700 transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Pencil className="w-3 h-3" />
                           <span>تعديل</span>
@@ -379,7 +379,7 @@ export default function UsersClient({
                             setShowNewPassword(false);
                             setShowConfirmNewPassword(false);
                           }}
-                          className="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-[#E2E8F0] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] text-slate-700 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-[#EAE4DC] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] text-slate-700 transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
                           <KeyRound className="w-3 h-3" />
                           <span>كلمة المرور</span>
@@ -391,7 +391,7 @@ export default function UsersClient({
                           onClick={() => handleToggleActive(user)}
                           className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                             user.isActive
-                              ? "bg-white border-[#E2E8F0] text-slate-600 hover:border-red-200 hover:text-red-600"
+                              ? "bg-white border-[#EAE4DC] text-slate-600 hover:border-red-200 hover:text-red-600"
                               : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white"
                           }`}
                         >
@@ -410,9 +410,9 @@ export default function UsersClient({
       {/* Change Password Modal */}
       {passwordModalUser && (
         <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md border border-[#E2E8F0] w-full max-w-md p-5">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-4">
-              <h3 className="font-bold text-sm text-[#0F172A] flex items-center gap-1.5">
+          <div className="bg-white rounded-md border border-[#EAE4DC] w-full max-w-md p-5">
+            <div className="flex items-center justify-between border-b border-[#EAE4DC] pb-2.5 mb-4">
+              <h3 className="font-bold text-sm text-[#1C1917] flex items-center gap-1.5">
                 <KeyRound className="w-4 h-4 text-[var(--brand-primary)]" />
                 <span>تغيير كلمة المرور</span>
               </h3>
@@ -426,7 +426,7 @@ export default function UsersClient({
             </div>
 
             <p className="text-xs text-slate-500 mb-3.5">
-              الحساب: <span className="font-bold text-[#0F172A]">{passwordModalUser.fullName}</span>{" "}
+              الحساب: <span className="font-bold text-[#1C1917]">{passwordModalUser.fullName}</span>{" "}
               {passwordModalUser.email && (
                 <span dir="ltr" className="font-mono text-[var(--brand-primary)]">({passwordModalUser.email})</span>
               )}
@@ -446,7 +446,7 @@ export default function UsersClient({
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="••••••••••"
-                    className="w-full bg-white border border-[#E2E8F0] px-3 pl-9 py-1.5 rounded-md text-sm text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+                    className="w-full bg-white border border-[#EAE4DC] px-3 pl-9 py-1.5 rounded-md text-sm text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
                   />
                   <button
                     type="button"
@@ -473,7 +473,7 @@ export default function UsersClient({
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
                     placeholder="أعد كتابة كلمة المرور"
-                    className="w-full bg-white border border-[#E2E8F0] px-3 pl-9 py-1.5 rounded-md text-sm text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+                    className="w-full bg-white border border-[#EAE4DC] px-3 pl-9 py-1.5 rounded-md text-sm text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
                   />
                   <button
                     type="button"
@@ -487,11 +487,11 @@ export default function UsersClient({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EAE4DC]">
                 <button
                   type="button"
                   onClick={() => setPasswordModalUser(null)}
-                  className="px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer"
+                  className="px-3 py-1.5 rounded-md border border-[#EAE4DC] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer"
                 >
                   إلغاء
                 </button>
@@ -512,9 +512,9 @@ export default function UsersClient({
       {/* Edit Staff Details Modal */}
       {editModalUser && (
         <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md border border-[#E2E8F0] w-full max-w-md p-5">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-4">
-              <h3 className="font-bold text-sm text-[#0F172A] flex items-center gap-1.5">
+          <div className="bg-white rounded-md border border-[#EAE4DC] w-full max-w-md p-5">
+            <div className="flex items-center justify-between border-b border-[#EAE4DC] pb-2.5 mb-4">
+              <h3 className="font-bold text-sm text-[#1C1917] flex items-center gap-1.5">
                 <Pencil className="w-4 h-4 text-[var(--brand-primary)]" />
                 <span>تعديل بيانات الموظف</span>
               </h3>
@@ -536,7 +536,7 @@ export default function UsersClient({
                   required
                   value={editForm.fullName}
                   onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
-                  className="w-full bg-white border border-[#E2E8F0] px-3 py-1.5 rounded-md text-sm text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+                  className="w-full bg-white border border-[#EAE4DC] px-3 py-1.5 rounded-md text-sm text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
 
@@ -549,15 +549,15 @@ export default function UsersClient({
                   required
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  className="w-full bg-white border border-[#E2E8F0] px-3 py-1.5 rounded-md text-sm text-left text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+                  className="w-full bg-white border border-[#EAE4DC] px-3 py-1.5 rounded-md text-sm text-left text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EAE4DC]">
                 <button
                   type="button"
                   onClick={() => setEditModalUser(null)}
-                  className="px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer"
+                  className="px-3 py-1.5 rounded-md border border-[#EAE4DC] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer"
                 >
                   إلغاء
                 </button>

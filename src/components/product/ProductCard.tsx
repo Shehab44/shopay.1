@@ -45,38 +45,44 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <Link href={`/product/${product.matCode}`} className="group block bg-white rounded-2xl p-4 transition-all duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-transparent hover:border-shopay-gray-light relative h-full flex flex-col">
-
+    <Link
+      href={`/product/${product.matCode}`}
+      className="group bg-white rounded-lg p-3.5 transition-all duration-200 border border-[#EAE4DC] hover:border-[#B87333]/70 hover:shadow-[0_6px_20px_rgba(28,25,23,0.06)] relative h-full flex flex-col"
+    >
       {/* Out-of-Stock Badge */}
       {isOutOfStock && (
-        <span className="absolute top-3 right-3 z-20 bg-shopay-black text-amber-400 text-xs font-extrabold px-3 py-1 rounded-full shadow-md">
+        <span className="absolute top-3 right-3 z-20 bg-[#1C1917] text-[#FAF7F2] text-[11px] font-bold px-2.5 py-1 rounded-md border border-[#B87333]/50">
           نفد من المخزون
         </span>
       )}
 
-      {/* Image */}
-      <div className="relative w-full aspect-square mb-4 overflow-hidden rounded-xl bg-shopay-gray-light flex items-center justify-center">
-        <div className={`w-full h-full transition-transform duration-500 group-hover:scale-110 ${isOutOfStock ? "opacity-75" : ""}`}>
+      {/* Framed Product Image Container — preserves aspect ratio without cropping borders */}
+      <div className="relative w-full aspect-square mb-3.5 overflow-hidden rounded-md bg-[#FAF7F2] border border-[#EAE4DC]/70 flex items-center justify-center">
+        <div
+          className={`relative w-full h-full transition-transform duration-300 group-hover:scale-[1.03] ${
+            isOutOfStock ? "opacity-75" : ""
+          }`}
+        >
           <ProductImage
             matCode={product.matCode}
             databaseImageUrl={product.mainImageUrl}
             alt={product.nameAr}
             fill
-            className="object-contain p-4"
+            className="object-contain p-2.5"
           />
         </div>
       </div>
 
       {/* Info */}
       <div className="flex flex-col flex-1 text-center">
-        <h3 className="font-bold text-shopay-black text-sm md:text-base leading-tight mb-2 line-clamp-2 transition-colors group-hover:text-shopay-purple">
+        <h3 className="font-bold text-[#1C1917] text-sm md:text-[15px] leading-snug mb-2 line-clamp-2 transition-colors group-hover:text-[#5C4033]">
           {product.nameAr}
         </h3>
-        <div className="mt-auto pt-2 flex items-center justify-center gap-1">
-          <span className="font-black text-shopay-black text-lg">
+        <div className="mt-auto pt-2 flex items-center justify-center gap-1 tabular-nums">
+          <span className="font-extrabold text-[#5C4033] text-lg">
             {product.price.toFixed(2)}
           </span>
-          <span className="font-bold text-shopay-black/50 text-sm">{CURRENCY_SYMBOL}</span>
+          <span className="font-bold text-[#57534E] text-sm">{CURRENCY_SYMBOL}</span>
         </div>
 
         {/* Out-of-stock WhatsApp Inquiry Button */}
@@ -84,23 +90,23 @@ export default function ProductCard({ product }: ProductCardProps) {
           <button
             type="button"
             onClick={handleWhatsAppInquiry}
-            className="mt-3 w-full py-2 px-3 rounded-xl bg-shopay-black text-amber-400 hover:bg-shopay-purple hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors z-10 cursor-pointer"
+            className="mt-3 w-full py-2 px-3 rounded-lg bg-[#1C1917] text-[#FAF7F2] hover:bg-[#5C4033] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors z-10 cursor-pointer"
           >
-            <MessageCircle className="w-4 h-4 shrink-0" />
+            <MessageCircle className="w-4 h-4 shrink-0 text-[#B87333]" />
             <span>استفسر عن التوفر عبر واتساب</span>
           </button>
         )}
       </div>
 
-      {/* Add to Cart Floating Button (Only when available) */}
+      {/* Add to Cart Button */}
       {!isOutOfStock && (
-        <button 
+        <button
           type="button"
           onClick={handleAddToCart}
           aria-label="أضف إلى السلة"
-          className="absolute bottom-4 left-4 w-10 h-10 bg-shopay-purple text-white rounded-full flex items-center justify-center shadow-md hover:scale-110 active:scale-95 transition-transform z-10 cursor-pointer"
+          className="absolute bottom-3.5 left-3.5 w-9 h-9 bg-[#5C4033] hover:bg-[#463026] text-white rounded-lg flex items-center justify-center active:scale-95 transition-all z-10 cursor-pointer"
         >
-          <Plus className="w-5 h-5" />
+          <Plus className="w-4 h-4" />
         </button>
       )}
     </Link>

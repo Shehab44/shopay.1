@@ -1,39 +1,35 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 
-export default function HomeClient({ 
+export default function HomeClient({
   banners,
   recentNewArrivals = [],
-  featuredProducts, 
+  featuredProducts,
   newProducts,
-  categories
-}: { 
-  banners: any[],
-  recentNewArrivals?: any[],
-  featuredProducts: any[], 
-  newProducts: any[],
-  categories: any[]
+  categories,
+}: {
+  banners: any[];
+  recentNewArrivals?: any[];
+  featuredProducts: any[];
+  newProducts: any[];
+  categories: any[];
 }) {
-  
-  // Custom color palette for categories adhering to Shopay identity
-  const gradients = [
-    "from-shopay-purple to-purple-900",
-    "from-amber-400 to-amber-600",
-    "from-shopay-black to-gray-800",
-    "from-purple-600 to-shopay-purple",
-    "from-amber-500 to-amber-700",
+  // Warm espresso, copper, and stone palette aligned to Al-Noor identity
+  const categoryTones = [
+    "from-[#5C4033] to-[#1C1917]",
+    "from-[#B87333] to-[#5C4033]",
+    "from-[#463026] to-[#1C1917]",
+    "from-[#7A5442] to-[#463026]",
+    "from-[#1C1917] to-[#5C4033]",
   ];
 
   // Merge products for a general grid, keeping available products before out-of-stock products
   const allProducts = [...featuredProducts, ...newProducts]
     .reduce((acc, current) => {
-      const x = acc.find((item: any) => item.id === current.id);
-      if (!x) {
-        return acc.concat([current]);
-      } else {
-        return acc;
-      }
+      const exists = acc.find((item: any) => item.id === current.id);
+      return exists ? acc : acc.concat([current]);
     }, [])
     .sort((a: any, b: any) => {
       const aAvail = a.stockQuantity > 0 || a.allowOutOfStockOrder ? 1 : 0;
@@ -42,22 +38,21 @@ export default function HomeClient({
     });
 
   return (
-    <div className="flex flex-col gap-10 md:gap-16 pb-16 pt-4 bg-shopay-gray-light/50 min-h-screen">
-      
+    <div className="flex flex-col gap-10 md:gap-14 pb-16 pt-5 min-h-screen">
       {/* 1. Main Banners Section */}
       {banners && banners.length > 0 && (
         <section className="container mx-auto px-4">
           <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2">
             {banners.map((banner, idx) => (
-              <Link 
-                key={banner.id} 
-                href={banner.linkUrl || "#"} 
-                className="w-full md:min-w-0 md:flex-1 shrink-0 snap-center block relative rounded-2xl md:rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+              <Link
+                key={banner.id}
+                href={banner.linkUrl || "#"}
+                className="w-full md:min-w-0 md:flex-1 shrink-0 snap-center block relative rounded-lg overflow-hidden border border-[#EAE4DC] bg-white"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img 
-                  src={banner.imageUrl} 
-                  alt={`Banner ${idx + 1}`} 
+                <img
+                  src={banner.imageUrl}
+                  alt={`عرض شركة النور ${idx + 1}`}
                   className="w-full h-48 md:h-[400px] object-cover"
                 />
               </Link>
@@ -66,18 +61,18 @@ export default function HomeClient({
         </section>
       )}
 
-      {/* 2. New Arrivals Section (Published in last 7 days only - auto-hides when empty) */}
+      {/* 2. New Arrivals Section (Published in last 7 days only) */}
       {recentNewArrivals && recentNewArrivals.length > 0 && (
         <section className="container mx-auto px-4">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-black text-shopay-black border-b-4 border-shopay-purple inline-block pb-2">
+            <h2 className="text-xl md:text-2xl font-extrabold text-[#1C1917] border-b-2 border-[#5C4033] inline-block pb-1.5">
               أصناف جديدة
             </h2>
-            <span className="text-xs font-bold bg-shopay-purple/10 text-shopay-purple px-3 py-1 rounded-full">
+            <span className="text-xs font-bold bg-[#FAF7F2] border border-[#EAE4DC] text-[#5C4033] px-3 py-1 rounded-md">
               وصلت خلال آخر 7 أيام
             </span>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
             {recentNewArrivals.map((product: any) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -85,39 +80,35 @@ export default function HomeClient({
         </section>
       )}
 
-      {/* 3. Categories Grid (Dynamic from DB) */}
+      {/* 3. Categories Grid */}
       <section className="container mx-auto px-4">
-        <h2 className="text-2xl font-black text-shopay-black mb-6 border-b-4 border-shopay-purple inline-block pb-2">
+        <h2 className="text-xl md:text-2xl font-extrabold text-[#1C1917] mb-6 border-b-2 border-[#5C4033] inline-block pb-1.5">
           تسوق حسب القسم
         </h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
           {categories.map((cat, idx) => {
-            const gradient = gradients[idx % gradients.length];
+            const tone = categoryTones[idx % categoryTones.length];
             return (
-              <Link 
-                key={cat.id} 
-                href={`/category/${cat.codePrefix}`} 
-                className="group relative block rounded-2xl md:rounded-3xl overflow-hidden aspect-[2/1] md:aspect-[2.5/1] shadow-sm hover:shadow-lg transition-all hover:-translate-y-1"
+              <Link
+                key={cat.id}
+                href={`/category/${cat.codePrefix}`}
+                className="group relative block rounded-lg overflow-hidden aspect-[2/1] md:aspect-[2.4/1] border border-[#EAE4DC] bg-white transition-all hover:border-[#B87333]"
               >
-                {/* Background Image if exists */}
                 {cat.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img 
-                    src={cat.imageUrl} 
-                    alt={cat.nameAr} 
+                  <img
+                    src={cat.imageUrl}
+                    alt={cat.nameAr}
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 ) : (
-                  <div className={`absolute inset-0 bg-gradient-to-r ${gradient} opacity-20 group-hover:opacity-30 transition-opacity`} />
+                  <div className={`absolute inset-0 bg-gradient-to-r ${tone} opacity-90`} />
                 )}
-                
-                {/* Colorful Gradient Overlay */}
-                <div className={`absolute inset-0 bg-gradient-to-t from-black/60 to-transparent mix-blend-multiply`} />
-                <div className={`absolute inset-0 bg-gradient-to-r ${gradient} opacity-60`} />
-                
-                {/* Text */}
+
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/75 via-[#1C1917]/35 to-transparent" />
+
                 <div className="absolute inset-0 flex items-center justify-center p-4">
-                  <h3 className="text-white font-black text-lg md:text-2xl text-center shadow-black/50 drop-shadow-md">
+                  <h3 className="text-white font-extrabold text-base md:text-xl text-center">
                     {cat.nameAr}
                   </h3>
                 </div>
@@ -127,20 +118,19 @@ export default function HomeClient({
         </div>
       </section>
 
-      {/* 3. Products Grid (No Horizontal Swipe) */}
+      {/* 4. Products Grid */}
       {allProducts.length > 0 && (
         <section className="container mx-auto px-4">
-          <h2 className="text-2xl font-black text-shopay-black mb-6 border-b-4 border-amber-400 inline-block pb-2">
+          <h2 className="text-xl md:text-2xl font-extrabold text-[#1C1917] mb-6 border-b-2 border-[#B87333] inline-block pb-1.5">
             تصفح المنتجات
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
             {allProducts.map((product: any) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>
       )}
-
     </div>
   );
 }

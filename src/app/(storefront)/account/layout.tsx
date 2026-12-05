@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import AccountSidebar from "@/components/account/AccountSidebar";
 
 export const metadata = {
-  title: "حسابي - SHOPAY",
+  title: "حسابي | شركة النور (Al-Noor)",
 };
 
 export default async function AccountLayout({

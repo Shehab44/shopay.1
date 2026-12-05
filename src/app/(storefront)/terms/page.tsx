@@ -2,39 +2,39 @@
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "الشروط والأحكام | SHOPAY",
+  title: "الشروط والأحكام | شركة النور (Al-Noor)",
   description:
-    "الشروط والأحكام المنظمة لاستخدام متجر SHOPAY (شركة النور — البقاع / عنجر، لبنان) وتثبيت الأسعار وتوافر المخزون.",
+    "الشروط والأحكام المنظمة لاستخدام متجر شركة النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
 };
 
 export default function TermsPage() {
   return (
-    <div className="bg-shopay-white min-h-screen py-12 md:py-20">
+    <div className="min-h-screen py-12 md:py-16">
       <div className="container mx-auto px-4 max-w-4xl">
         <div className="text-center mb-10">
-          <span className="inline-block bg-shopay-purple/10 text-shopay-purple text-xs font-extrabold px-3 py-1 rounded-full mb-3">
-            شركة النور — البقاع / عنجر، لبنان
+          <span className="inline-block bg-[#FAF7F2] border border-[#EAE4DC] text-[#5C4033] text-xs font-bold px-3 py-1 rounded-lg mb-3">
+            شركة النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس
           </span>
-          <h1 className="text-3xl md:text-5xl font-black text-shopay-black mb-4">
-            الشروط <span className="text-shopay-purple">والأحكام</span>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-[#1C1917] mb-3">
+            الشروط <span className="text-[#5C4033]">والأحكام</span>
           </h1>
-          <p className="text-shopay-black/60 max-w-2xl mx-auto">
-            باستخدامك لمتجر SHOPAY أو إتمام أي طلب عبره، فإنك توافق على الالتزام بالشروط والأحكام التالية المنظمة للعلاقة التجارية.
+          <p className="text-[#57534E] max-w-2xl mx-auto text-sm md:text-base">
+            باستخدامك لمتجر شركة النور (Al-Noor) أو إتمام أي طلب عبره، فإنك توافق على الالتزام بالشروط والأحكام التالية المنظمة للعلاقة التجارية.
           </p>
         </div>
 
-        <div className="bg-shopay-white border border-shopay-gray-light rounded-3xl p-6 md:p-10 shadow-sm text-shopay-black/80 space-y-8 leading-relaxed">
-          <section className="space-y-3">
-            <h2 className="text-xl md:text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2">
+        <div className="bg-white border border-[#EAE4DC] rounded-lg p-6 md:p-10 text-[#57534E] space-y-7 leading-relaxed text-sm md:text-base">
+          <section className="space-y-2.5">
+            <h2 className="text-lg md:text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2">
               1. نطاق الخدمة وهوية المتجر
             </h2>
             <p>
-              متجر <strong>SHOPAY</strong> هو المنصة الإلكترونية الرسمية لـ <strong>شركة النور</strong> (المقر الرئيسي: البقاع / عنجر، لبنان)، ويعمل في مجال تجارة الجملة والمفرق للأدوات المنزلية والكهربائية والطاقة ومستلزمات العائلة كافة ضمن الأراضي اللبنانية.
+              هذا الموقع هو المنصة الإلكترونية الرسمية لـ <strong>شركة النور (Al-Noor)</strong>، ومقرها الرئيسي في <strong>لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس</strong>، وتعمل في مجال تجارة الجملة والمفرق للأدوات المنزلية والكهربائية ومستلزمات العائلة كافة ضمن الأراضي اللبنانية.
             </p>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-xl md:text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2">
+          <section className="space-y-2.5">
+            <h2 className="text-lg md:text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2">
               2. التسعير وتثبيت الأسعار عند تأكيد الطلب
             </h2>
             <ul className="list-disc list-inside space-y-2 mr-2">
@@ -42,53 +42,53 @@ export default function TermsPage() {
               <li>
                 <strong>تثبيت السعر:</strong> يتم تثبيت سعر القطعة والإجمالي النهائي للطلب لحظة <strong>تأكيد الطلب وتسجيله</strong> في النظام، ولا يتأثر طلبك المؤكد بأي تغيير لاحق في الأسعار.
               </li>
-              <li>في حال وجود خطأ تقني واضح وغير منطقي في تسعير أحد المنتجات، تحتفظ إدارة المتجر بحق التواصل مع الزبون قبل الشحن لتصحيح السعر أو إلغاء الصنف المعني.</li>
+              <li>في حال وجود خطأ تقني واضح في تسعير أحد المنتجات، تحتفظ إدارة الشركة بحق التواصل مع الزبون قبل الشحن لتصحيح السعر أو إلغاء الصنف المعني.</li>
             </ul>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-xl md:text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2">
+          <section className="space-y-2.5">
+            <h2 className="text-lg md:text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2">
               3. توافر المخزون والكميات
             </h2>
             <ul className="list-disc list-inside space-y-2 mr-2">
-              <li>تتم مزامنة الكميات المتوفرة بشكل دوري ومباشر مع مستودعات شركة النور لضمان أعلى دقة ممكنة.</li>
+              <li>تُحدّث الكميات المتوفرة بشكل دوري ومباشر مع مستودعات شركة النور لضمان أعلى دقة ممكنة.</li>
               <li>في حالات نادرة من تزامن الطلبات على آخر قطعة متبقية في المستودع، يتم إبلاغ الزبون فوراً لتعديل الطلب أو استبدال الصنف أو إلغائه دون أي التزام مالي عليه.</li>
               <li>الأصناف التي تحمل شارة <strong>&quot;نفد من المخزون&quot;</strong> غير متاحة للطلب المباشر ويمكن الاستفسار عن موعد توفرها عبر واتساب.</li>
             </ul>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-xl md:text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2">
+          <section className="space-y-2.5">
+            <h2 className="text-lg md:text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2">
               4. دقة البيانات وتأكيد الطلبات
             </h2>
             <p>
-              يلتزم الزبون بإدخال بيانات صحيحة ومكتملة (الاسم، رقم الهاتف اللبناني الصحيح، المدينة، والعنوان التفصيلي) لتجنب تأخر أو فشل التوصيل. يحق لفريق المتجر التواصل هاتفياً أو عبر واتساب لتأكيد الطلبات قبل تسليمها لشركة الشحن.
+              يلتزم الزبون بإدخال بيانات صحيحة ومكتملة (الاسم، رقم الهاتف اللبناني الصحيح، المدينة، والعنوان التفصيلي) لتجنب تأخر أو فشل التوصيل. يحق لفريق شركة النور التواصل هاتفياً أو عبر واتساب لتأكيد الطلبات قبل تسليمها لشركة الشحن.
             </p>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-xl md:text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2">
+          <section className="space-y-2.5">
+            <h2 className="text-lg md:text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2">
               5. الشحن والإرجاع والخصوصية
             </h2>
             <p>
               تخضع عمليات الشحن والاستبدال وحماية البيانات لسياساتنا التفصيلية الموضحة في صفحات{" "}
-              <Link href="/shipping-policy" className="text-shopay-purple font-bold hover:underline">
+              <Link href="/shipping-policy" className="text-[#5C4033] font-bold hover:underline">
                 سياسة الشحن والتوصيل
               </Link>
               ،{" "}
-              <Link href="/return-policy" className="text-shopay-purple font-bold hover:underline">
+              <Link href="/return-policy" className="text-[#5C4033] font-bold hover:underline">
                 سياسة الاستبدال والإرجاع
               </Link>
               ، و{" "}
-              <Link href="/privacy-policy" className="text-shopay-purple font-bold hover:underline">
+              <Link href="/privacy-policy" className="text-[#5C4033] font-bold hover:underline">
                 سياسة الخصوصية
               </Link>
               .
             </p>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-xl md:text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2">
+          <section className="space-y-2.5">
+            <h2 className="text-lg md:text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2">
               6. تعديل الشروط
             </h2>
             <p>

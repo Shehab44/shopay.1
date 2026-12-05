@@ -212,7 +212,7 @@ export default async function AdminProductsPage({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div
           role="tablist"
-          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-[#E2E8F0] rounded-md"
+          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-[#EAE4DC] rounded-md"
         >
           {segments.map((seg) => {
             const isActive = activeTab === seg.id;
@@ -233,7 +233,7 @@ export default async function AdminProductsPage({
                   className={`tabular-nums text-[11px] px-1.5 py-0.5 rounded-[4px] leading-none ${
                     isActive
                       ? "bg-white/20 text-white"
-                      : "bg-white text-slate-600 border border-[#E2E8F0]"
+                      : "bg-white text-slate-600 border border-[#EAE4DC]"
                   }`}
                 >
                   {seg.count.toLocaleString("en-US")}
@@ -245,14 +245,14 @@ export default async function AdminProductsPage({
 
         <div className="text-xs text-slate-500 tabular-nums self-start lg:self-auto">
           المطابق للعرض:{" "}
-          <span className="font-bold text-[#0F172A]">{total.toLocaleString("en-US")}</span> صنف
+          <span className="font-bold text-[#1C1917]">{total.toLocaleString("en-US")}</span> صنف
         </div>
       </div>
 
       {/* Main High-Density Data Surface */}
-      <div className="bg-white rounded-md border border-[#E2E8F0] overflow-hidden">
+      <div className="bg-white rounded-md border border-[#EAE4DC] overflow-hidden">
         {/* Instant Barcode / MatCode / Name Search Bar */}
-        <div className="p-3 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+        <div className="p-3 border-b border-[#EAE4DC] bg-[#FAF7F2]">
           <form
             className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
             method="GET"
@@ -268,14 +268,14 @@ export default async function AdminProductsPage({
                 autoComplete="off"
                 placeholder="امسح الباركود أو ابحث بكود المادة أو الاسم العربي..."
                 defaultValue={q}
-                className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] pr-9 pl-3 py-1.5 rounded-md focus:outline-none focus:border-[var(--brand-primary)] text-sm"
+                className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] pr-9 pl-3 py-1.5 rounded-md focus:outline-none focus:border-[var(--brand-primary)] text-sm"
               />
             </div>
 
             <select
               name="categoryId"
               defaultValue={validCategoryId ? String(validCategoryId) : ""}
-              className="bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)] sm:w-52"
+              className="bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)] sm:w-52"
             >
               <option value="">جميع الأقسام</option>
               {categories.map((c) => (
@@ -295,7 +295,7 @@ export default async function AdminProductsPage({
             {(q || validCategoryId) && (
               <Link
                 href={`/admin/products?tab=${activeTab}`}
-                className="px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-white text-xs font-semibold text-slate-600 hover:text-slate-950 text-center"
+                className="px-3 py-1.5 rounded-md border border-[#EAE4DC] bg-white text-xs font-semibold text-slate-600 hover:text-slate-950 text-center"
               >
                 مسح
               </Link>

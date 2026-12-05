@@ -16,7 +16,8 @@ export default async function StorefrontLayout({
     <StoreSettingsProvider settings={settings}>
       <SplashScreen>
         {settings.announcementText && (
-          <div className="w-full bg-shopay-black text-amber-400 text-xs sm:text-sm font-bold py-2 px-4 text-center">
+          <div className="w-full bg-[#1C1917] text-[#FAF7F2] text-xs sm:text-sm font-semibold py-2 px-4 text-center border-b border-[#5C4033]/40">
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#B87333] ml-2 align-middle" />
             {settings.announcementText}
           </div>
         )}

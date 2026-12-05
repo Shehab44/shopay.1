@@ -1,54 +1,60 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "سياسة الخصوصية | SHOPAY",
-  description: "سياسة الخصوصية وحماية بيانات المستخدمين في متجر SHOPAY.",
+  title: "سياسة الخصوصية | شركة النور (Al-Noor)",
+  description:
+    "سياسة الخصوصية وحماية بيانات العملاء في متجر شركة النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
 };
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="bg-shopay-white min-h-screen py-12 md:py-20">
+    <div className="min-h-screen py-12 md:py-16">
       <div className="container mx-auto px-4 max-w-4xl">
-        <h1 className="text-3xl md:text-5xl font-bold text-shopay-black mb-8 text-center">
-          سياسة <span className="text-shopay-purple">الخصوصية</span>
-        </h1>
-        
-        <div className="prose prose-lg prose-purple max-w-none text-shopay-black/80 space-y-6">
+        <div className="text-center mb-10">
+          <span className="inline-block bg-[#FAF7F2] border border-[#EAE4DC] text-[#5C4033] text-xs font-bold px-3 py-1 rounded-lg mb-3">
+            شركة النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس
+          </span>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-[#1C1917] mb-3">
+            سياسة <span className="text-[#5C4033]">الخصوصية</span>
+          </h1>
+        </div>
+
+        <div className="bg-white border border-[#EAE4DC] rounded-lg p-6 md:p-10 text-[#57534E] space-y-6 leading-relaxed text-sm md:text-base">
           <p>
-            في <strong>SHOPAY</strong>، نلتزم بحماية خصوصيتك وضمان سرية بياناتك الشخصية. توضح هذه السياسة كيف نقوم بجمع، استخدام، وحماية معلوماتك عند استخدامك لموقعنا أو خدماتنا.
+            في <strong>شركة النور (Al-Noor)</strong>، نلتزم بحماية خصوصيتك وضمان سرية بياناتك الشخصية. توضح هذه السياسة كيف نقوم بجمع، استخدام، وحماية معلوماتك عند استخدامك لمتجرنا أو خدماتنا.
           </p>
 
-          <h2 className="text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2 mt-8">1. المعلومات التي نجمعها</h2>
+          <h2 className="text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2 pt-2">
+            1. المعلومات التي نجمعها
+          </h2>
           <p>قد نقوم بجمع المعلومات التالية عند تسجيلك أو قيامك بعملية شراء:</p>
-          <ul className="list-disc list-inside space-y-2 mr-4">
-            <li>الاسم الكامل ومعلومات الاتصال (مثل رقم الهاتف والبريد الإلكتروني).</li>
-            <li>عنوان الشحن والتوصيل.</li>
-            <li>معلومات الدفع (يتم معالجتها عبر بوابات دفع آمنة ولا يتم تخزين تفاصيل البطاقة على خوادمنا).</li>
-            <li>سجل الطلبات وتفضيلات التسوق.</li>
+          <ul className="list-disc list-inside space-y-2 mr-2">
+            <li>الاسم الكامل ومعلومات الاتصال (مثل رقم الهاتف اللبناني والبريد الإلكتروني).</li>
+            <li>عنوان الشحن والتوصيل بالتفصيل.</li>
+            <li>سجل الطلبات وتفضيلات التسوق داخل حسابك.</li>
           </ul>
 
-          <h2 className="text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2 mt-8">2. كيف نستخدم معلوماتك؟</h2>
-          <p>نستخدم بياناتك الشخصية للأغراض التالية:</p>
-          <ul className="list-disc list-inside space-y-2 mr-4">
-            <li>معالجة طلباتك وتوصيل المنتجات إليك.</li>
+          <h2 className="text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2 pt-2">
+            2. كيف نستخدم معلوماتك؟
+          </h2>
+          <ul className="list-disc list-inside space-y-2 mr-2">
+            <li>تأكيد الطلبات وتجهيزها وتوصيل المنتجات إلى عنوانك بدقة.</li>
             <li>التواصل معك بخصوص حالة الطلب أو للإجابة على استفساراتك.</li>
-            <li>تحسين تجربة المستخدم وتخصيص الموقع بما يتناسب مع اهتماماتك.</li>
-            <li>إرسال العروض الترويجية والتحديثات (يمكنك إلغاء الاشتراك في أي وقت).</li>
+            <li>تحسين تجربة التسوق وتطوير خدمات شركة النور.</li>
           </ul>
 
-          <h2 className="text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2 mt-8">3. حماية البيانات</h2>
+          <h2 className="text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2 pt-2">
+            3. حماية البيانات ومشاركتها
+          </h2>
           <p>
-            نحن نستخدم تقنيات التشفير المتقدمة (SSL) لحماية بياناتك الشخصية والمالية أثناء النقل. كما نتخذ إجراءات أمنية صارمة لمنع الوصول غير المصرح به أو فقدان البيانات.
+            نحن لا نبيع أو نؤجر معلوماتك الشخصية لأي جهة. تُشارك بيانات العنوان والهاتف فقط مع شركات التوصيل المعتمدة لإيصال طلبك، وتُحفظ كلمات المرور مشفّرة بالكامل.
           </p>
 
-          <h2 className="text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2 mt-8">4. مشاركة المعلومات مع أطراف ثالثة</h2>
+          <h2 className="text-xl font-bold text-[#1C1917] border-b border-[#EAE4DC] pb-2 pt-2">
+            4. حقوقك
+          </h2>
           <p>
-            نحن لا نبيع أو نؤجر معلوماتك الشخصية لأي جهة. قد نشارك بعض البيانات مع شركاء موثوقين فقط لغرض إتمام الخدمة (مثل شركات الشحن والتوصيل، أو بوابات الدفع الإلكتروني) تحت اتفاقيات سرية صارمة.
-          </p>
-
-          <h2 className="text-2xl font-bold text-shopay-black border-b border-shopay-gray-light pb-2 mt-8">5. حقوقك</h2>
-          <p>
-            يحق لك في أي وقت طلب الوصول إلى بياناتك الشخصية، أو تصحيحها، أو حذفها من أنظمتنا. يمكنك التواصل معنا عبر صفحة "اتصل بنا" لممارسة هذه الحقوق.
+            يحق لك في أي وقت طلب تعديل أو تحديث بياناتك الشخصية عبر حسابك أو التواصل مع إدارة شركة النور (لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس).
           </p>
         </div>
       </div>

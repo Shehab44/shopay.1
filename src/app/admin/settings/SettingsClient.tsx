@@ -41,8 +41,8 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
   return (
     <div className="max-w-3xl space-y-4">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="bg-white rounded-md border border-[#E2E8F0] p-4 space-y-3.5">
-          <h3 className="text-xs font-bold text-[#0F172A] pb-2.5 border-b border-[#E2E8F0]">
+        <div className="bg-white rounded-md border border-[#EAE4DC] p-4 space-y-3.5">
+          <h3 className="text-xs font-bold text-[#1C1917] pb-2.5 border-b border-[#EAE4DC]">
             الهوية والعنوان
           </h3>
 
@@ -53,7 +53,7 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
               required
               value={form.storeName}
               onChange={(e) => setForm({ ...form, storeName: e.target.value })}
-              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
 
@@ -64,13 +64,13 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
               required
               value={form.storeAddress}
               onChange={(e) => setForm({ ...form, storeAddress: e.target.value })}
-              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
         </div>
 
-        <div className="bg-white rounded-md border border-[#E2E8F0] p-4 space-y-3.5">
-          <h3 className="text-xs font-bold text-[#0F172A] pb-2.5 border-b border-[#E2E8F0]">
+        <div className="bg-white rounded-md border border-[#EAE4DC] p-4 space-y-3.5">
+          <h3 className="text-xs font-bold text-[#1C1917] pb-2.5 border-b border-[#EAE4DC]">
             التواصل والشريط الإعلاني
           </h3>
 
@@ -84,7 +84,7 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
               dir="ltr"
               value={form.whatsappNumber}
               onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
-              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm text-left font-mono tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm text-left font-mono tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
 
@@ -97,13 +97,13 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
               value={form.announcementText}
               onChange={(e) => setForm({ ...form, announcementText: e.target.value })}
               placeholder="توصيل سريع إلى كافة المناطق اللبنانية"
-              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
         </div>
 
-        <div className="bg-white rounded-md border border-[#E2E8F0] p-4 space-y-3.5">
-          <h3 className="text-xs font-bold text-[#0F172A] pb-2.5 border-b border-[#E2E8F0]">
+        <div className="bg-white rounded-md border border-[#EAE4DC] p-4 space-y-3.5">
+          <h3 className="text-xs font-bold text-[#1C1917] pb-2.5 border-b border-[#EAE4DC]">
             التسعير التلقائي ورسوم التوصيل
           </h3>
 
@@ -123,7 +123,7 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
                 onChange={(e) =>
                   setForm({ ...form, manaraMarkupPercent: parseFloat(e.target.value) || 0 })
                 }
-                className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm text-left font-bold tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
+                className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm text-left font-bold tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
 
@@ -141,7 +141,7 @@ export default function SettingsClient({ initialSettings }: { initialSettings: S
                 onChange={(e) =>
                   setForm({ ...form, defaultShippingFee: parseFloat(e.target.value) || 0 })
                 }
-                className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] px-3 py-1.5 rounded-md text-sm text-left font-bold tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
+                className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm text-left font-bold tabular-nums focus:outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
           </div>

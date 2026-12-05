@@ -63,8 +63,8 @@ function CustomerLoginForm() {
             <LogIn className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-black text-shopay-black">تسجيل دخول الزبائن</h1>
-          <p className="text-shopay-black/60 text-sm mt-1.5">
-            أهلاً بك مجدداً في متجر شركة النور — SHOPAY
+          <p className="text-[#57534E] text-sm mt-1.5">
+            أهلاً بك مجدداً في متجر شركة النور (Al-Noor)
           </p>
         </div>
 

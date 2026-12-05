@@ -52,11 +52,11 @@ export default function OrderStatusSelect({
 
   const getStatusStyle = (s: string) => {
     if (s === "pending") return "bg-amber-50 text-amber-800 border-amber-200";
-    if (s === "processing") return "bg-slate-100 text-slate-800 border-[#E2E8F0]";
+    if (s === "processing") return "bg-slate-100 text-slate-800 border-[#EAE4DC]";
     if (s === "shipped") return "bg-sky-50 text-sky-800 border-sky-200";
     if (s === "completed") return "bg-emerald-50 text-emerald-800 border-emerald-200";
     if (s === "cancelled") return "bg-red-50 text-red-700 border-red-200";
-    return "bg-slate-100 text-slate-700 border-[#E2E8F0]";
+    return "bg-slate-100 text-slate-700 border-[#EAE4DC]";
   };
 
   return (
@@ -66,11 +66,11 @@ export default function OrderStatusSelect({
       disabled={loading}
       className={`text-xs font-semibold rounded-md px-2.5 py-1 border focus:outline-none focus:border-[var(--brand-primary)] transition-colors cursor-pointer ${getStatusStyle(status)} ${loading ? "opacity-50" : ""}`}
     >
-      <option value="pending" className="bg-white text-[#0F172A]">جديد</option>
-      <option value="processing" className="bg-white text-[#0F172A]">قيد التجهيز</option>
-      <option value="shipped" className="bg-white text-[#0F172A]">مع التوصيل</option>
-      <option value="completed" className="bg-white text-[#0F172A]">مكتمل</option>
-      <option value="cancelled" className="bg-white text-[#0F172A]">ملغي</option>
+      <option value="pending" className="bg-white text-[#1C1917]">جديد</option>
+      <option value="processing" className="bg-white text-[#1C1917]">قيد التجهيز</option>
+      <option value="shipped" className="bg-white text-[#1C1917]">مع التوصيل</option>
+      <option value="completed" className="bg-white text-[#1C1917]">مكتمل</option>
+      <option value="cancelled" className="bg-white text-[#1C1917]">ملغي</option>
     </select>
   );
 }

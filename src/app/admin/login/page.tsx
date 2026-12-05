@@ -67,22 +67,26 @@ function AdminLoginForm() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-[#F8FAFC] px-4 py-10 font-sans"
+      className="min-h-screen flex items-center justify-center px-4 py-10 font-sans"
       dir="rtl"
     >
-      <div className="w-full max-w-sm bg-white rounded-md border border-[#E2E8F0] overflow-hidden">
-        <div className="px-6 py-5 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-6 h-6 rounded-md bg-[var(--brand-primary)] text-white font-extrabold text-xs flex items-center justify-center">
-              S
+      <div className="w-full max-w-sm bg-white rounded-lg border border-[#EAE4DC] overflow-hidden">
+        <div className="px-6 py-5 border-b border-[#EAE4DC] bg-[#FAF7F2]">
+          <div className="flex items-center gap-2.5 mb-1">
+            <span className="w-7 h-7 rounded-md bg-[var(--brand-primary)] text-white font-extrabold text-sm flex items-center justify-center">
+              ن
             </span>
-            <span className="text-sm font-extrabold text-[#0F172A]" dir="ltr">
-              SHOPAY
-            </span>
-            <span className="text-xs text-slate-500">— بوابة الإدارة</span>
+            <div>
+              <div className="text-sm font-extrabold text-[#1C1917] leading-none">
+                شركة النور
+              </div>
+              <div className="text-[10px] font-bold text-[#B87333] tracking-[0.18em] mt-0.5" dir="ltr">
+                AL-NOOR ADMIN
+              </div>
+            </div>
           </div>
-          <p className="text-xs text-slate-500">
-            الدخول محصور بالإدارة والموظفين عبر البريد الإلكتروني فقط.
+          <p className="text-xs text-[#57534E] mt-2">
+            الدخول محصور بالإدارة والموظفين عبر البريد الإلكتروني الرسمي فقط.
           </p>
         </div>
 
@@ -96,11 +100,11 @@ function AdminLoginForm() {
 
           <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
                 البريد الإلكتروني
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-[#57534E] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="email"
                   dir="ltr"
@@ -108,18 +112,18 @@ function AdminLoginForm() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@company.com"
-                  className="w-full pr-9 pl-3 py-2 rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] text-sm text-left focus:outline-none focus:border-[var(--brand-primary)]"
+                  placeholder="name@alnoor-lb.com"
+                  className="w-full pr-9 pl-3 py-2 rounded-md border border-[#EAE4DC] bg-white text-[#1C1917] text-sm text-left focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
                 كلمة المرور
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-[#57534E] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
@@ -127,14 +131,14 @@ function AdminLoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••"
-                  className="w-full pr-9 pl-9 py-2 rounded-md border border-[#E2E8F0] bg-white text-[#0F172A] text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+                  className="w-full pr-9 pl-9 py-2 rounded-md border border-[#EAE4DC] bg-white text-[#1C1917] text-sm focus:outline-none focus:border-[var(--brand-primary)]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                   title={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[var(--brand-primary)] cursor-pointer p-1"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#57534E] hover:text-[var(--brand-primary)] cursor-pointer p-1"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -151,7 +155,7 @@ function AdminLoginForm() {
             </button>
           </form>
 
-          <div className="mt-5 pt-4 border-t border-[#E2E8F0] text-center text-[11px] text-slate-500">
+          <div className="mt-5 pt-4 border-t border-[#EAE4DC] text-center text-[11px] text-[#57534E]">
             حظر تلقائي لمدة 15 دقيقة بعد 5 محاولات دخول فاشلة.
           </div>
         </div>
@@ -164,7 +168,7 @@ export default function AdminLoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+        <div className="min-h-screen flex items-center justify-center">
           <Loader2 className="w-6 h-6 animate-spin text-[var(--brand-primary)]" />
         </div>
       }

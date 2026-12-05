@@ -18,7 +18,7 @@ export interface PublicStoreSettings {
 }
 
 export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
-  storeName: 'شركة النور — SHOPAY',
+  storeName: 'شركة النور',
   storeAddress: 'لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس',
   whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '96181473454').replace(/[^\d]/g, ''),
   manaraMarkupPercent: Number.isFinite(Number(process.env.MANARA_MARKUP_PERCENT))

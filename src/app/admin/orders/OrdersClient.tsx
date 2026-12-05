@@ -85,7 +85,7 @@ export default function OrdersClient({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div
           role="tablist"
-          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-[#E2E8F0] rounded-md"
+          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-[#EAE4DC] rounded-md"
         >
           {STATUS_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -107,7 +107,7 @@ export default function OrdersClient({
                   className={`tabular-nums text-[11px] px-1.5 py-0.5 rounded-[4px] leading-none ${
                     isActive
                       ? "bg-white/20 text-white"
-                      : "bg-white text-slate-600 border border-[#E2E8F0]"
+                      : "bg-white text-slate-600 border border-[#EAE4DC]"
                   }`}
                 >
                   {counts[tab.id]}
@@ -118,13 +118,13 @@ export default function OrdersClient({
         </div>
 
         <div className="text-xs text-slate-500 tabular-nums">
-          الإجمالي المعروض: <span className="font-bold text-[#0F172A]">{filteredOrders.length}</span>
+          الإجمالي المعروض: <span className="font-bold text-[#1C1917]">{filteredOrders.length}</span>
         </div>
       </div>
 
       {/* Main Orders Surface */}
-      <div className="bg-white rounded-md border border-[#E2E8F0] overflow-hidden">
-        <div className="p-3 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+      <div className="bg-white rounded-md border border-[#EAE4DC] overflow-hidden">
+        <div className="p-3 border-b border-[#EAE4DC] bg-[#FAF7F2]">
           <div className="relative max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -132,14 +132,14 @@ export default function OrdersClient({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ابحث برقم الطلب، اسم الزبون، الهاتف، أو المدينة..."
-              className="w-full bg-white border border-[#E2E8F0] text-[#0F172A] pr-9 pl-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] pr-9 pl-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-right border-collapse">
-            <thead className="bg-white text-slate-500 text-xs border-b border-[#E2E8F0]">
+            <thead className="bg-white text-slate-500 text-xs border-b border-[#EAE4DC]">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">الطلب</th>
                 <th className="px-4 py-2.5 font-semibold">التاريخ</th>
@@ -150,13 +150,13 @@ export default function OrdersClient({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#E2E8F0] text-sm">
+            <tbody className="divide-y divide-[#EAE4DC] text-sm">
               {filteredOrders.map((order) => (
                 <tr key={order.id} className="hover:bg-slate-50/80 transition-colors">
                   <td className="px-4 py-2.5 whitespace-nowrap">
                     <Link
                       href={`/admin/orders/${order.id}`}
-                      className="font-mono font-bold text-[#0F172A] hover:text-[var(--brand-primary)] tabular-nums"
+                      className="font-mono font-bold text-[#1C1917] hover:text-[var(--brand-primary)] tabular-nums"
                     >
                       #{order.id}
                     </Link>
@@ -176,7 +176,7 @@ export default function OrdersClient({
                   </td>
 
                   <td className="px-4 py-2.5">
-                    <div className="font-semibold text-[#0F172A] text-[13px]">
+                    <div className="font-semibold text-[#1C1917] text-[13px]">
                       {order.customerName}
                     </div>
                     <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
@@ -190,7 +190,7 @@ export default function OrdersClient({
                   </td>
 
                   <td
-                    className="px-4 py-2.5 font-bold text-[#0F172A] whitespace-nowrap tabular-nums"
+                    className="px-4 py-2.5 font-bold text-[#1C1917] whitespace-nowrap tabular-nums"
                     dir="ltr"
                   >
                     {CURRENCY_SYMBOL}
@@ -222,7 +222,7 @@ export default function OrdersClient({
                       <Link
                         href={`/admin/orders/${order.id}`}
                         title="عرض التفاصيل"
-                        className="inline-flex items-center justify-center p-1.5 rounded-md border border-[#E2E8F0] bg-white text-slate-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors"
+                        className="inline-flex items-center justify-center p-1.5 rounded-md border border-[#EAE4DC] bg-white text-slate-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors"
                       >
                         <Eye className="w-3.5 h-3.5" />
                       </Link>

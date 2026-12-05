@@ -104,7 +104,7 @@ export default function CategoriesClient({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="text-xs text-slate-500 tabular-nums">
-          إجمالي الأقسام: <span className="font-bold text-[#0F172A]">{categories.length}</span> • نشط:{" "}
+          إجمالي الأقسام: <span className="font-bold text-[#1C1917]">{categories.length}</span> • نشط:{" "}
           <span className="font-bold text-emerald-700">{activeCount}</span> • مخفي:{" "}
           <span className="font-bold text-slate-700">{hiddenCount}</span>
         </div>
@@ -122,11 +122,11 @@ export default function CategoriesClient({
       {showCreateForm && (
         <form
           onSubmit={handleCreate}
-          className="bg-white rounded-md border border-[#E2E8F0] p-4 space-y-3.5"
+          className="bg-white rounded-md border border-[#EAE4DC] p-4 space-y-3.5"
         >
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-            <h3 className="text-xs font-bold text-[#0F172A]">إنشاء قسم جديد</h3>
-            <span className="text-[11px] bg-slate-100 border border-[#E2E8F0] text-slate-600 font-medium px-2 py-0.5 rounded-[4px]">
+          <div className="flex items-center justify-between border-b border-[#EAE4DC] pb-2.5">
+            <h3 className="text-xs font-bold text-[#1C1917]">إنشاء قسم جديد</h3>
+            <span className="text-[11px] bg-slate-100 border border-[#EAE4DC] text-slate-600 font-medium px-2 py-0.5 rounded-[4px]">
               codePrefix
             </span>
           </div>
@@ -142,7 +142,7 @@ export default function CategoriesClient({
                 value={newCategory.nameAr}
                 onChange={(e) => setNewCategory({ ...newCategory, nameAr: e.target.value })}
                 placeholder="مثال: أدوات منزلية"
-                className="w-full bg-white border border-[#E2E8F0] rounded-md px-3 py-1.5 text-sm text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+                className="w-full bg-white border border-[#EAE4DC] rounded-md px-3 py-1.5 text-sm text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
 
@@ -156,7 +156,7 @@ export default function CategoriesClient({
                 value={newCategory.nameEn}
                 onChange={(e) => setNewCategory({ ...newCategory, nameEn: e.target.value })}
                 placeholder="Home Appliances"
-                className="w-full bg-white border border-[#E2E8F0] rounded-md px-3 py-1.5 text-sm text-left text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+                className="w-full bg-white border border-[#EAE4DC] rounded-md px-3 py-1.5 text-sm text-left text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
 
@@ -171,7 +171,7 @@ export default function CategoriesClient({
                 value={newCategory.codePrefix}
                 onChange={(e) => setNewCategory({ ...newCategory, codePrefix: e.target.value })}
                 placeholder="15"
-                className="w-full bg-white border border-[#E2E8F0] rounded-md px-3 py-1.5 text-sm font-mono tabular-nums text-left text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+                className="w-full bg-white border border-[#EAE4DC] rounded-md px-3 py-1.5 text-sm font-mono tabular-nums text-left text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
 
@@ -183,12 +183,12 @@ export default function CategoriesClient({
                 type="number"
                 value={newCategory.displayOrder}
                 onChange={(e) => setNewCategory({ ...newCategory, displayOrder: e.target.value })}
-                className="w-full bg-white border border-[#E2E8F0] rounded-md px-3 py-1.5 text-sm font-mono tabular-nums text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+                className="w-full bg-white border border-[#EAE4DC] rounded-md px-3 py-1.5 text-sm font-mono tabular-nums text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#EAE4DC]">
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
@@ -203,7 +203,7 @@ export default function CategoriesClient({
               <button
                 type="button"
                 onClick={() => setShowCreateForm(false)}
-                className="px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer"
+                className="px-3 py-1.5 rounded-md border border-[#EAE4DC] bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer"
               >
                 إلغاء
               </button>
@@ -369,37 +369,37 @@ function CategoryCard({
   return (
     <div
       className={`bg-white rounded-md border p-4 flex flex-col gap-3 ${
-        category.isActive ? "border-[#E2E8F0]" : "border-amber-200 bg-slate-50/70"
+        category.isActive ? "border-[#EAE4DC]" : "border-amber-200 bg-slate-50/70"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-bold text-sm text-[#0F172A] truncate">{category.nameAr}</h3>
+            <h3 className="font-bold text-sm text-[#1C1917] truncate">{category.nameAr}</h3>
             <span
               className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-[4px] border ${
                 category.isActive
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-slate-100 text-slate-600 border-[#E2E8F0]"
+                  : "bg-slate-100 text-slate-600 border-[#EAE4DC]"
               }`}
             >
               {category.isActive ? "نشط" : "مخفي"}
             </span>
           </div>
           <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-1 tabular-nums">
-            <span className="font-mono bg-slate-100 border border-[#E2E8F0] text-slate-700 px-1.5 py-0.5 rounded-[4px]">
+            <span className="font-mono bg-slate-100 border border-[#EAE4DC] text-slate-700 px-1.5 py-0.5 rounded-[4px]">
               #{category.codePrefix}
             </span>
             <span>ترتيب {category.displayOrder}</span>
           </div>
         </div>
 
-        <span className="bg-slate-100 border border-[#E2E8F0] text-slate-700 font-semibold text-[11px] px-2 py-0.5 rounded-[4px] tabular-nums shrink-0">
+        <span className="bg-slate-100 border border-[#EAE4DC] text-slate-700 font-semibold text-[11px] px-2 py-0.5 rounded-[4px] tabular-nums shrink-0">
           {productCount.toLocaleString("en-US")} صنف
         </span>
       </div>
 
-      <div className="relative aspect-[2.2/1] bg-slate-50 rounded-md overflow-hidden flex items-center justify-center border border-[#E2E8F0]">
+      <div className="relative aspect-[2.2/1] bg-slate-50 rounded-md overflow-hidden flex items-center justify-center border border-[#EAE4DC]">
         {category.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={category.imageUrl} alt={category.nameAr} className="object-cover w-full h-full" />
@@ -417,14 +417,14 @@ function CategoryCard({
       </div>
 
       {isEditing && (
-        <form onSubmit={handleSaveEdit} className="bg-[#F8FAFC] rounded-md p-3 space-y-2 border border-[#E2E8F0]">
+        <form onSubmit={handleSaveEdit} className="bg-[#FAF7F2] rounded-md p-3 space-y-2 border border-[#EAE4DC]">
           <input
             type="text"
             required
             value={editValues.nameAr}
             onChange={(e) => setEditValues({ ...editValues, nameAr: e.target.value })}
             placeholder="الاسم العربي"
-            className="w-full bg-white border border-[#E2E8F0] rounded-md px-2.5 py-1.5 text-xs text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+            className="w-full bg-white border border-[#EAE4DC] rounded-md px-2.5 py-1.5 text-xs text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
           />
           <input
             type="text"
@@ -432,7 +432,7 @@ function CategoryCard({
             value={editValues.nameEn}
             onChange={(e) => setEditValues({ ...editValues, nameEn: e.target.value })}
             placeholder="English Name"
-            className="w-full bg-white border border-[#E2E8F0] rounded-md px-2.5 py-1.5 text-xs text-left text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+            className="w-full bg-white border border-[#EAE4DC] rounded-md px-2.5 py-1.5 text-xs text-left text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
           />
           <div className="grid grid-cols-2 gap-2">
             <input
@@ -441,20 +441,20 @@ function CategoryCard({
               dir="ltr"
               value={editValues.codePrefix}
               onChange={(e) => setEditValues({ ...editValues, codePrefix: e.target.value })}
-              className="w-full bg-white border border-[#E2E8F0] rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-left text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-left text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
             />
             <input
               type="number"
               value={editValues.displayOrder}
               onChange={(e) => setEditValues({ ...editValues, displayOrder: e.target.value })}
-              className="w-full bg-white border border-[#E2E8F0] rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-[#0F172A] focus:outline-none focus:border-[var(--brand-primary)]"
+              className="w-full bg-white border border-[#EAE4DC] rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-[#1C1917] focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>
           <div className="flex items-center justify-end gap-1.5 pt-1">
             <button
               type="button"
               onClick={() => setIsEditing(false)}
-              className="px-2.5 py-1 rounded-md bg-white border border-[#E2E8F0] text-xs font-semibold text-slate-600 cursor-pointer"
+              className="px-2.5 py-1 rounded-md bg-white border border-[#EAE4DC] text-xs font-semibold text-slate-600 cursor-pointer"
             >
               إلغاء
             </button>
@@ -494,7 +494,7 @@ function CategoryCard({
             });
             setIsEditing((v) => !v);
           }}
-          className="bg-white border border-[#E2E8F0] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold py-1.5 px-2.5 rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          className="bg-white border border-[#EAE4DC] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold py-1.5 px-2.5 rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Pencil className="w-3.5 h-3.5" />
           <span>{isEditing ? "إغلاق" : "تعديل"}</span>
@@ -504,7 +504,7 @@ function CategoryCard({
           type="button"
           onClick={handleToggleActive}
           disabled={isToggling}
-          className="bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-xs font-semibold py-1.5 px-2.5 rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="bg-white border border-[#EAE4DC] hover:bg-slate-50 text-slate-700 text-xs font-semibold py-1.5 px-2.5 rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           {isToggling ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -523,7 +523,7 @@ function CategoryCard({
           title={productCount > 0 ? `محمي لارتباطه بـ ${productCount} منتج` : "حذف القسم"}
           className={`text-xs font-semibold py-1.5 px-2.5 rounded-md border transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
             productCount > 0
-              ? "bg-slate-50 border-[#E2E8F0] text-slate-400 hover:text-red-600 hover:border-red-200"
+              ? "bg-slate-50 border-[#EAE4DC] text-slate-400 hover:text-red-600 hover:border-red-200"
               : "bg-white border-red-200 text-red-600 hover:bg-red-600 hover:text-white"
           }`}
         >

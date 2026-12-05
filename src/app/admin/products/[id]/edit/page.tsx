@@ -51,20 +51,20 @@ export default async function EditProductPage({
       <div className="flex items-center gap-2.5">
         <Link
           href="/admin/products"
-          className="p-1.5 rounded-md bg-white border border-[#E2E8F0] text-slate-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors"
+          className="p-1.5 rounded-md bg-white border border-[#EAE4DC] text-slate-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors"
           title="العودة للمنتجات"
         >
           <ArrowRight className="w-4 h-4" />
         </Link>
         <div>
-          <h2 className="text-base font-bold text-[#0F172A]">{product.nameAr}</h2>
+          <h2 className="text-base font-bold text-[#1C1917]">{product.nameAr}</h2>
           <p className="text-xs font-mono text-slate-500 tabular-nums">#{product.matCode}</p>
         </div>
       </div>
 
       {canUploadImages && (
-        <div className="bg-white p-4 rounded-md border border-[#E2E8F0]">
-          <h3 className="text-xs font-bold text-[#0F172A] mb-3 pb-2 border-b border-[#E2E8F0]">
+        <div className="bg-white p-4 rounded-md border border-[#EAE4DC]">
+          <h3 className="text-xs font-bold text-[#1C1917] mb-3 pb-2 border-b border-[#EAE4DC]">
             صور المنتج
           </h3>
           <ProductImageUpload
@@ -75,7 +75,7 @@ export default async function EditProductPage({
         </div>
       )}
 
-      <div className="bg-white p-4 rounded-md border border-[#E2E8F0]">
+      <div className="bg-white p-4 rounded-md border border-[#EAE4DC]">
         <EditProductClient product={product} userRole={userRole} />
       </div>
     </div>

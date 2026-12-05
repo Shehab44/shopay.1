@@ -55,7 +55,7 @@ export default function OrderQuickActions({
     const digits = core ? `961${core}` : order.customerPhone.replace(/\D/g, "");
     if (!digits) return null;
 
-    const msg = `مرحباً ${order.customerName || ""}، نتواصل معك من متجر شركة النور (SHOPAY) بخصوص طلبك رقم #${order.orderId} بقيمة ${CURRENCY_SYMBOL}${(order.total ?? 0).toFixed(2)}.`;
+    const msg = `مرحباً ${order.customerName || ""}، نتواصل معك من شركة النور (Al-Noor) بخصوص طلبك رقم #${order.orderId} بقيمة ${CURRENCY_SYMBOL}${(order.total ?? 0).toFixed(2)}.`;
     return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
   };
 
@@ -70,7 +70,7 @@ export default function OrderQuickActions({
         className={`inline-flex items-center gap-1.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
           copied
             ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-            : "bg-white border-[#E2E8F0] text-slate-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+            : "bg-white border-[#EAE4DC] text-slate-700 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
         } ${compact ? "px-2 py-1" : "px-3 py-1.5"}`}
       >
         {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}

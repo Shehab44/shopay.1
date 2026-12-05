@@ -2,99 +2,96 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "الأسئلة الشائعة | SHOPAY",
-  description: "إجابات على الأسئلة الشائعة حول الطلبات، الشحن، الإرجاع، وطرق الدفع في متجر SHOPAY.",
+  title: "الأسئلة الشائعة | شركة النور (Al-Noor)",
+  description:
+    "إجابات على الأسئلة الشائعة حول الطلبات، الشحن، الاستبدال والإرجاع، وطرق الدفع في متجر شركة النور.",
 };
 
 const faqData = [
   {
-    category: "الطلبات والشحن 📦",
+    category: "الطلبات والشحن",
     items: [
       {
-        q: "كم يستغرق شحن الطلب للوصول إلي؟",
-        a: "عادةً ما نقوم بتجهيز وشحن الطلبات خلال 24 ساعة. التوصيل داخل المدن الرئيسية يستغرق من 1 إلى 3 أيام عمل، بينما قد يستغرق التوصيل للمناطق النائية من 3 إلى 5 أيام عمل."
+        q: "كم يستغرق توصيل الطلب داخل لبنان؟",
+        a: "يتم تجهيز الطلبات يومياً من مستودعات شركة النور في البقاع / عنجر. التوصيل داخل البقاع يستغرق 24 إلى 48 ساعة، ولبيروت وجبل لبنان 1 إلى 3 أيام عمل، وللشمال والجنوب 2 إلى 4 أيام عمل.",
       },
       {
         q: "كيف يمكنني تتبع طلبي؟",
-        a: "بمجرد شحن طلبك، سنرسل لك رسالة نصية وبريداً إلكترونياً يحتوي على رقم التتبع ورابط لشركة الشحن، حيث يمكنك متابعة حالة طلبك خطوة بخطوة."
-      }
-    ]
+        a: "يمكنك تتبع حالة طلبك في أي وقت عبر صفحة «تتبع طلبك» بإدخال رقم الطلب ورقم الهاتف اللبناني، أو من داخل قسم «حسابي».",
+      },
+    ],
   },
   {
-    category: "سياسة الإرجاع 🔄",
+    category: "الاستبدال والإرجاع",
     items: [
       {
-        q: "هل يمكنني استرجاع المنتج إذا لم يعجبني؟",
-        a: "نعم، نحن نقدم سياسة إرجاع مرنة خلال 14 يوماً من تاريخ الاستلام، بشرط أن يكون المنتج بحالته الأصلية، غير مستخدم، وبغلافه الأصلي."
+        q: "ما هي شروط استبدال أو إرجاع منتج؟",
+        a: "يمكن طلب الاستبدال خلال 3 أيام للعيب المصنعي أو 7 أيام حسب الرغبة، بشرط أن يكون المنتج بحالته الأصلية غير مستخدم وضمن غلافه الأصلي مع إبراز رقم الطلب.",
       },
       {
-        q: "كيف أسترد أموالي بعد الإرجاع؟",
-        a: "بعد استلامنا للمنتج المرتجع وفحصه، يتم تحويل المبلغ إلى نفس وسيلة الدفع الأصلية خلال 3 إلى 7 أيام عمل، أو كرصيد في محفظتك بالمتجر (حسب رغبتك)."
-      }
-    ]
+        q: "ماذا أفعل عند وجود كسر أو نقص عند الاستلام؟",
+        a: "يرجى فحص الطرد عند الاستلام والتواصل معنا عبر واتساب خلال 24 ساعة مع صورة للمنتج ورقم الطلب لنقوم بمعالجة الأمر فوراً.",
+      },
+    ],
   },
   {
-    category: "الدفع 💳",
+    category: "الدفع وطلبات الجملة",
     items: [
       {
-        q: "ما هي طرق الدفع المتاحة في المتجر؟",
-        a: "نحن نقبل الدفع عبر البطاقات الائتمانية (فيزا، ماستركارد)، مدى، Apple Pay، بالإضافة إلى خدمة الدفع عند الاستلام لمناطق محددة."
+        q: "ما هي طريقة الدفع المعتمدة؟",
+        a: "الدفع نقداً عند الاستلام (Cash on Delivery) بالدولار الأمريكي عند تسليم الطلب من مندوب التوصيل.",
       },
       {
-        q: "هل بياناتي البنكية آمنة؟",
-        a: "بالتأكيد، جميع المعاملات المالية مشفرة بالكامل عبر بروتوكولات حماية عالية (SSL)، ولا نقوم بتخزين أرقام بطاقتك الائتمانية في خوادمنا أبداً."
-      }
-    ]
-  }
+        q: "هل تتوفر أسعار خاصة لطلبات الجملة؟",
+        a: "نعم، تواصل معنا مباشرة عبر واتساب أو صفحة تواصل معنا لتزويدك بلوائح وأسعار الجملة الخاصة بالمحلات والتجار.",
+      },
+    ],
+  },
 ];
 
 export default function FAQPage() {
   return (
-    <div className="bg-shopay-white min-h-screen py-12 md:py-20">
+    <div className="min-h-screen py-12 md:py-16">
       <div className="container mx-auto px-4 max-w-4xl">
-        
-        {/* Hero Section */}
-        <div className="text-center mb-16">
-          <h1 className="text-3xl md:text-5xl font-bold text-shopay-black mb-4">
-            الأسئلة <span className="text-shopay-gradient">الشائعة</span>
+        <div className="text-center mb-12">
+          <h1 className="text-3xl md:text-4xl font-extrabold text-[#1C1917] mb-3">
+            الأسئلة <span className="text-[#5C4033]">الشائعة</span>
           </h1>
-          <p className="text-shopay-black/70 text-lg max-w-2xl mx-auto">
-            جمعنا لك إجابات وافية على الأسئلة الأكثر شيوعاً لتسهيل تجربتك في التسوق.
+          <p className="text-[#57534E] text-base max-w-2xl mx-auto">
+            إجابات واضحة على أكثر الأسئلة شيوعاً حول التسوق والشحن والضمان لدى شركة النور.
           </p>
         </div>
 
-        {/* FAQ Categories */}
-        <div className="space-y-12">
+        <div className="space-y-6">
           {faqData.map((section, idx) => (
-            <section key={idx}>
-              <h2 className="text-2xl font-bold text-shopay-black mb-6 flex items-center border-b border-shopay-gray-light pb-4">
+            <section
+              key={idx}
+              className="bg-white border border-[#EAE4DC] rounded-lg p-6"
+            >
+              <h2 className="text-lg font-bold text-[#1C1917] mb-4 border-b border-[#EAE4DC] pb-3">
                 {section.category}
               </h2>
               <div>
                 {section.items.map((item, itemIdx) => (
-                  <Accordion 
-                    key={itemIdx} 
-                    question={item.q} 
-                    answer={item.a} 
-                  />
+                  <Accordion key={itemIdx} question={item.q} answer={item.a} />
                 ))}
               </div>
             </section>
           ))}
         </div>
 
-        {/* Contact Support Prompt */}
-        <div className="mt-16 bg-shopay-gray-light/10 border border-shopay-gray-light rounded-2xl p-8 text-center">
-          <h3 className="text-xl font-bold text-shopay-black mb-3">لم تجد إجابة لسؤالك؟</h3>
-          <p className="text-shopay-black/70 mb-6">فريق خدمة العملاء متواجد دائماً للرد على استفساراتك.</p>
-          <a 
-            href="/contact" 
-            className="inline-block bg-shopay-purple hover:bg-shopay-black text-white px-8 py-3 rounded-xl font-bold transition-colors duration-300 shadow-sm hover:shadow-md"
+        <div className="mt-10 bg-white border border-[#EAE4DC] rounded-lg p-7 text-center">
+          <h3 className="text-lg font-bold text-[#1C1917] mb-2">لم تجد إجابة لسؤالك؟</h3>
+          <p className="text-sm text-[#57534E] mb-5">
+            فريق خدمة العملاء في شركة النور جاهز للرد على استفساراتك.
+          </p>
+          <a
+            href="/contact"
+            className="inline-block bg-[#5C4033] hover:bg-[#463026] text-white px-7 py-2.5 rounded-lg font-bold text-sm transition-colors"
           >
             تواصل معنا
           </a>
         </div>
-
       </div>
     </div>
   );

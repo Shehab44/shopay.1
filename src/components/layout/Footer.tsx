@@ -4,82 +4,130 @@ import FooterActions from './FooterActions';
 import type { PublicStoreSettings } from '@/lib/store-settings';
 
 export default function Footer({ settings }: { settings?: PublicStoreSettings }) {
-  const storeName = settings?.storeName || 'شركة النور — SHOPAY';
+  const storeName = settings?.storeName || 'شركة النور';
   const storeAddress =
     settings?.storeAddress || 'لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس';
   const whatsappNumber = settings?.whatsappNumber || '96181473454';
 
   return (
-    <footer className="bg-shopay-black text-shopay-white pt-12 pb-6 mt-auto">
+    <footer className="bg-[#1C1917] text-white pt-12 pb-6 mt-auto border-t border-[#5C4033]/30">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-          
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
           {/* Brand Info */}
           <div>
-            <div className="mb-4">
-              <span className="text-3xl font-bold text-shopay-gradient bg-shopay-white px-2 rounded font-sans" dir="ltr">SHOPAY</span>
+            <div className="mb-4 inline-flex flex-col">
+              <span className="text-2xl font-extrabold text-white tracking-tight leading-none">
+                {storeName}
+              </span>
+              <span
+                className="text-[11px] font-bold text-[#B87333] tracking-[0.22em] uppercase mt-1"
+                dir="ltr"
+              >
+                AL-NOOR
+              </span>
             </div>
-            <p className="text-shopay-gray-light/80 text-sm leading-relaxed mb-6">
-              {storeName} — بوابتك للتسوق الموثوق. خيارك الأول لشراء المنتجات بأسعار المفرق والجملة بأفضل جودة وأسرع توصيل في لبنان.
+            <p className="text-[#EAE4DC]/80 text-sm leading-relaxed mb-6">
+              {storeName} (Al-Noor) — خيارك الموثوق لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار المفرق والجملة وتوصيل سريع في كافة المناطق اللبنانية.
             </p>
             <FooterActions whatsappNumber={whatsappNumber} storeName={storeName} />
           </div>
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-lg font-bold mb-4 border-b border-shopay-white/10 pb-2">روابط سريعة</h3>
-            <ul className="space-y-3">
-              <li><Link href="/about" className="text-shopay-gray-light/80 hover:text-shopay-white text-sm transition-colors">من نحن</Link></li>
-              <li><Link href="/track-order" className="text-shopay-gray-light/80 hover:text-amber-400 text-sm font-semibold transition-colors">تتبع طلبك</Link></li>
-              <li><Link href="/faq" className="text-shopay-gray-light/80 hover:text-shopay-white text-sm transition-colors">الأسئلة الشائعة</Link></li>
-              <li><Link href="/contact" className="text-shopay-gray-light/80 hover:text-shopay-white text-sm transition-colors">اتصل بنا</Link></li>
+            <h3 className="text-base font-bold mb-4 border-b border-white/10 pb-2 text-white">
+              روابط سريعة
+            </h3>
+            <ul className="space-y-2.5">
+              <li>
+                <Link href="/about" className="text-[#EAE4DC]/80 hover:text-[#B87333] text-sm transition-colors">
+                  من نحن
+                </Link>
+              </li>
+              <li>
+                <Link href="/track-order" className="text-[#EAE4DC]/80 hover:text-[#B87333] text-sm font-semibold transition-colors">
+                  تتبع طلبك
+                </Link>
+              </li>
+              <li>
+                <Link href="/faq" className="text-[#EAE4DC]/80 hover:text-[#B87333] text-sm transition-colors">
+                  الأسئلة الشائعة
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="text-[#EAE4DC]/80 hover:text-[#B87333] text-sm transition-colors">
+                  تواصل معنا
+                </Link>
+              </li>
             </ul>
           </div>
 
           {/* Customer Service */}
           <div>
-            <h3 className="text-lg font-bold mb-4 border-b border-shopay-white/10 pb-2">خدمة العملاء والسياسات</h3>
-            <ul className="space-y-3">
-              <li><Link href="/account" className="text-shopay-gray-light/80 hover:text-shopay-white text-sm transition-colors">حسابي</Link></li>
-              <li><Link href="/shipping-policy" className="text-shopay-gray-light/80 hover:text-shopay-white text-sm transition-colors">سياسة الشحن والتوصيل</Link></li>
-              <li><Link href="/return-policy" className="text-shopay-gray-light/80 hover:text-shopay-white text-sm transition-colors">سياسة الاستبدال والإرجاع</Link></li>
-              <li><Link href="/terms" className="text-shopay-gray-light/80 hover:text-shopay-white text-sm transition-colors">الشروط والأحكام</Link></li>
-              <li><Link href="/privacy-policy" className="text-shopay-gray-light/80 hover:text-shopay-white text-sm transition-colors">سياسة الخصوصية</Link></li>
+            <h3 className="text-base font-bold mb-4 border-b border-white/10 pb-2 text-white">
+              خدمة العملاء والسياسات
+            </h3>
+            <ul className="space-y-2.5">
+              <li>
+                <Link href="/account" className="text-[#EAE4DC]/80 hover:text-[#B87333] text-sm transition-colors">
+                  حسابي
+                </Link>
+              </li>
+              <li>
+                <Link href="/shipping-policy" className="text-[#EAE4DC]/80 hover:text-[#B87333] text-sm transition-colors">
+                  سياسة الشحن والتوصيل
+                </Link>
+              </li>
+              <li>
+                <Link href="/return-policy" className="text-[#EAE4DC]/80 hover:text-[#B87333] text-sm transition-colors">
+                  سياسة الاستبدال والإرجاع
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="text-[#EAE4DC]/80 hover:text-[#B87333] text-sm transition-colors">
+                  الشروط والأحكام
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy-policy" className="text-[#EAE4DC]/80 hover:text-[#B87333] text-sm transition-colors">
+                  سياسة الخصوصية
+                </Link>
+              </li>
             </ul>
           </div>
 
           {/* Contact Info */}
           <div>
-            <h3 className="text-lg font-bold mb-4 border-b border-shopay-white/10 pb-2">تواصل معنا</h3>
-            <ul className="space-y-4">
-              <li className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-shopay-purple shrink-0 mt-0.5" />
-                <span className="text-shopay-gray-light/80 text-sm leading-relaxed">{storeAddress}</span>
+            <h3 className="text-base font-bold mb-4 border-b border-white/10 pb-2 text-white">
+              تواصل معنا
+            </h3>
+            <ul className="space-y-3.5">
+              <li className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-[#B87333] shrink-0 mt-1" />
+                <span className="text-[#EAE4DC]/85 text-sm leading-relaxed">{storeAddress}</span>
               </li>
-              <li className="flex items-center gap-3">
-                <Phone className="w-5 h-5 text-shopay-purple shrink-0" />
+              <li className="flex items-center gap-2.5">
+                <Phone className="w-4 h-4 text-[#B87333] shrink-0" />
                 <a
                   href={`https://wa.me/${whatsappNumber}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-shopay-gray-light/80 hover:text-amber-400 text-sm transition-colors"
+                  className="text-[#EAE4DC]/85 hover:text-[#B87333] text-sm transition-colors tabular-nums"
                   dir="ltr"
                 >
                   +{whatsappNumber}
                 </a>
               </li>
-              <li className="flex items-center gap-3">
-                <Mail className="w-5 h-5 text-shopay-purple shrink-0" />
-                <span className="text-shopay-gray-light/80 text-sm">support@shopay.com</span>
+              <li className="flex items-center gap-2.5">
+                <Mail className="w-4 h-4 text-[#B87333] shrink-0" />
+                <span className="text-[#EAE4DC]/85 text-sm">info@alnoor-lb.com</span>
               </li>
             </ul>
           </div>
-
         </div>
 
-        <div className="border-t border-shopay-white/10 pt-6 text-center">
-          <p className="text-shopay-gray-light/60 text-sm">
-            &copy; {new Date().getFullYear()} {storeName}. جميع الحقوق محفوظة.
+        <div className="border-t border-white/10 pt-5 text-center">
+          <p className="text-[#EAE4DC]/60 text-xs">
+            &copy; {new Date().getFullYear()} {storeName} (Al-Noor). جميع الحقوق محفوظة.
           </p>
         </div>
       </div>

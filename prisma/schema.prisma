@@ -190,7 +190,7 @@ model ContactMessage {
 
 model StoreSetting {
   id                  Int      @id @default(1)
-  storeName           String   @default("شركة النور — SHOPAY") @map("store_name")
+  storeName           String   @default("شركة النور") @map("store_name")
   storeAddress        String   @default("لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس") @map("store_address")
   whatsappNumber      String   @default("96181473454") @map("whatsapp_number")
   manaraMarkupPercent Float    @default(30) @map("manara_markup_percent")

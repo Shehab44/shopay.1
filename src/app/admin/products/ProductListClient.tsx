@@ -51,7 +51,7 @@ function CopyableCode({ value, emptyLabel = "—" }: { value?: string | null; em
         className={`p-1 rounded-[4px] border transition-colors cursor-pointer ${
           copied
             ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-            : "border-transparent text-slate-400 hover:border-[#E2E8F0] hover:bg-slate-100 hover:text-slate-700"
+            : "border-transparent text-slate-400 hover:border-[#EAE4DC] hover:bg-slate-100 hover:text-slate-700"
         }`}
       >
         {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
@@ -213,7 +213,7 @@ function StudioImageDropzone({
           isDragging
             ? "border-2 border-[var(--brand-primary)] bg-[var(--brand-primary-subtle)]"
             : imageUrl
-            ? "border border-[#E2E8F0] bg-white hover:border-[var(--brand-primary)]"
+            ? "border border-[#EAE4DC] bg-white hover:border-[var(--brand-primary)]"
             : "border border-dashed border-slate-300 bg-slate-50 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-primary-subtle)]"
         }`}
       >
@@ -336,7 +336,7 @@ function InlineNameCell({
               setIsEditing(false);
             }
           }}
-          className="w-full bg-white border border-[var(--brand-primary)] rounded-md px-2.5 py-1 text-sm font-medium text-[#0F172A] focus:outline-none"
+          className="w-full bg-white border border-[var(--brand-primary)] rounded-md px-2.5 py-1 text-sm font-medium text-[#1C1917] focus:outline-none"
         />
         {saving && <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--brand-primary)] shrink-0" />}
       </div>
@@ -351,7 +351,7 @@ function InlineNameCell({
         title="اضغط لتعديل الاسم (Enter للحفظ)"
         className="group text-right inline-flex items-center gap-1.5 px-1.5 py-0.5 -mr-1.5 rounded-[4px] hover:bg-slate-100 transition-colors cursor-pointer min-w-0"
       >
-        <span className="font-semibold text-[#0F172A] text-[13px] leading-snug truncate">
+        <span className="font-semibold text-[#1C1917] text-[13px] leading-snug truncate">
           {product.nameAr}
         </span>
         <Pencil className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
@@ -464,7 +464,7 @@ function InlinePricingInputCell({
           className={`w-28 pl-6 pr-2.5 py-1.5 rounded-md border text-sm font-bold tabular-nums text-left focus:outline-none focus:border-[var(--brand-primary)] transition-colors ${
             validDraft <= 0
               ? "border-amber-300 bg-amber-50/50 text-amber-900"
-              : "border-[#E2E8F0] bg-white text-[#0F172A] hover:border-slate-300"
+              : "border-[#EAE4DC] bg-white text-[#1C1917] hover:border-slate-300"
           }`}
         />
       </div>
@@ -591,7 +591,7 @@ export default function ProductListClient({
     return (
       <div className="overflow-x-auto">
         <table className="w-full text-right border-collapse">
-          <thead className="bg-[#F8FAFC] text-slate-500 text-xs border-b border-[#E2E8F0]">
+          <thead className="bg-[#FAF7F2] text-slate-500 text-xs border-b border-[#EAE4DC]">
             <tr>
               <th className="px-4 py-2.5 font-semibold w-24">الصورة (نقر / سحب / Ctrl+V)</th>
               <th className="px-4 py-2.5 font-semibold">الاسم العربي (تعديل مباشر)</th>
@@ -600,7 +600,7 @@ export default function ProductListClient({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[#E2E8F0] text-sm">
+          <tbody className="divide-y divide-[#EAE4DC] text-sm">
             {products.map((product) => (
               <tr
                 key={product.id}
@@ -661,7 +661,7 @@ export default function ProductListClient({
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-right border-collapse">
-        <thead className="bg-[#F8FAFC] text-slate-500 text-xs border-b border-[#E2E8F0]">
+        <thead className="bg-[#FAF7F2] text-slate-500 text-xs border-b border-[#EAE4DC]">
           <tr>
             <th className="px-4 py-2.5 font-semibold">الصنف والكود والباركود</th>
             <th className="px-4 py-2.5 font-semibold w-36">سعر رأس المال</th>
@@ -670,7 +670,7 @@ export default function ProductListClient({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-[#E2E8F0] text-sm">
+        <tbody className="divide-y divide-[#EAE4DC] text-sm">
           {products.map((product) => {
             const costPrice = Number(product.costPrice ?? 0);
             const stockQty = Number(product.stockQuantity ?? 0);
@@ -680,7 +680,7 @@ export default function ProductListClient({
                 {/* Col 1: Thumbnail + Name + matCode + barcode */}
                 <td className="px-4 py-2.5">
                   <div className="flex items-center gap-3 min-w-[260px]">
-                    <div className="w-11 h-11 rounded-md border border-[#E2E8F0] bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-md border border-[#EAE4DC] bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
                       {product.mainImageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -736,7 +736,7 @@ export default function ProductListClient({
                     className={`inline-flex items-center px-2 py-0.5 rounded-[4px] border text-xs font-semibold tabular-nums ${
                       stockQty > 0
                         ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                        : "bg-slate-100 border-[#E2E8F0] text-slate-500"
+                        : "bg-slate-100 border-[#EAE4DC] text-slate-500"
                     }`}
                   >
                     {stockQty.toLocaleString("en-US")}

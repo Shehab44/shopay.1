@@ -20,7 +20,7 @@ function getStatusBadge(status: string) {
   switch (status) {
     case "pending": return "bg-yellow-100 text-yellow-800";
     case "processing": return "bg-blue-100 text-blue-800";
-    case "shipped": return "bg-purple-100 text-purple-800";
+    case "shipped": return "bg-[#FAF7F2] text-[#5C4033] border border-[#EAE4DC]";
     case "delivered": return "bg-green-100 text-green-800";
     case "cancelled": return "bg-red-100 text-red-800";
     default: return "bg-gray-100 text-shopay-black";
@@ -53,7 +53,7 @@ export default async function AccountDashboardPage() {
       {/* Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <div className="bg-shopay-gradient text-shopay-white p-6 rounded-2xl shadow-md">
-          <h3 className="font-bold mb-1 opacity-90">مرحباً بك في SHOPAY</h3>
+          <h3 className="font-bold mb-1 opacity-90">مرحباً بك في شركة النور</h3>
           <p className="text-sm opacity-80 mb-4">هذه لوحة تحكم حسابك حيث يمكنك إدارة طلباتك ومعلوماتك الشخصية بكل سهولة.</p>
           <div className="text-2xl font-bold truncate">{session.user.name || "عزيزي العميل"}</div>
         </div>

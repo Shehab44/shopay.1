@@ -1,53 +1,92 @@
 @import "tailwindcss";
 
 :root {
-  --shopay-black: #141018;
-  --shopay-purple: #5B2A6E;
-  --shopay-purple-light: #7A3B8C;
-  --shopay-white: #ffffff;
-  --shopay-gray-light: #f5f5f7;
+  /* Al-Noor Official Brand Palette */
+  --brand-primary: #5C4033;
+  --brand-primary-hover: #463026;
+  --brand-primary-subtle: rgba(92, 64, 51, 0.08);
+  --brand-accent: #B87333;
+  --brand-accent-hover: #9A5F28;
+  --brand-ink: #1C1917;
+  --brand-ink-muted: #57534E;
+  --brand-border: #EAE4DC;
+  --brand-surface: #FFFFFF;
+  --brand-image-bg: #FAF7F2;
 
-  /* Unified Enterprise Admin Tokens */
-  --brand-primary: var(--shopay-purple);
-  --brand-primary-hover: #472057;
-  --brand-primary-subtle: rgba(91, 42, 110, 0.08);
-  --admin-border: #E2E8F0;
-  --admin-canvas: #F8FAFC;
-  --admin-surface: #FFFFFF;
+  /* Backward-compatible semantic aliases (mapped strictly to Al-Noor Espresso/Copper palette) */
+  --shopay-black: var(--brand-ink);
+  --shopay-purple: var(--brand-primary);
+  --shopay-purple-light: var(--brand-accent);
+  --shopay-white: var(--brand-surface);
+  --shopay-gray-light: var(--brand-image-bg);
 
-  --background: var(--shopay-white);
-  --foreground: var(--shopay-black);
+  /* Admin tokens aligned to Al-Noor Enterprise Palette */
+  --admin-border: var(--brand-border);
+  --admin-canvas: var(--brand-surface);
+  --admin-surface: var(--brand-surface);
+
+  --background: var(--brand-surface);
+  --foreground: var(--brand-ink);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-shopay-black: var(--shopay-black);
-  --color-shopay-purple: var(--shopay-purple);
-  --color-shopay-purple-light: var(--shopay-purple-light);
-  --color-shopay-white: var(--shopay-white);
-  --color-shopay-gray-light: var(--shopay-gray-light);
   --color-brand-primary: var(--brand-primary);
   --color-brand-primary-hover: var(--brand-primary-hover);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-hover: var(--brand-accent-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-ink-muted: var(--brand-ink-muted);
+  --color-brand-border: var(--brand-border);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-image-bg: var(--brand-image-bg);
   --color-admin-border: var(--admin-border);
+
+  --color-shopay-black: var(--brand-ink);
+  --color-shopay-purple: var(--brand-primary);
+  --color-shopay-purple-light: var(--brand-accent);
+  --color-shopay-white: var(--brand-surface);
+  --color-shopay-gray-light: var(--brand-image-bg);
 
   --font-sans: var(--font-cairo), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  position: relative;
+  isolation: isolate;
+  background-color: #FFFFFF;
+  color: var(--brand-ink);
   font-family: var(--font-sans);
 }
 
+/* Official Al-Noor Line-Art Watermark Layer */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("/images/alnoor-pattern.webp"), url("/images/alnoor-pattern.jpg");
+  background-size: 420px auto;
+  background-repeat: repeat;
+  filter: grayscale(100%) contrast(135%);
+  mix-blend-mode: multiply;
+  opacity: 0.045;
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
 @utility bg-shopay-gradient {
-  background-image: linear-gradient(160deg, var(--shopay-black), var(--shopay-purple));
+  background-color: var(--brand-primary);
+  background-image: linear-gradient(155deg, var(--brand-ink), var(--brand-primary));
 }
 
 @utility text-shopay-gradient {
-  background-image: linear-gradient(160deg, var(--shopay-black), var(--shopay-purple));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--brand-primary);
 }
 
 @utility no-scrollbar {
@@ -85,6 +124,6 @@ body {
 
 @media (min-width: 1280px) {
   .container {
-    max-width: 1200px; /* Cap it at 1200px instead of 1280px to avoid huge layouts */
+    max-width: 1200px;
   }
 }

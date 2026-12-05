@@ -77,12 +77,12 @@ export default function BannersClient({ initialBanners }: { initialBanners: any[
         </label>
       </div>
 
-      <div className="bg-white rounded-md border border-[#E2E8F0] p-4">
+      <div className="bg-white rounded-md border border-[#EAE4DC] p-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {banners.map((banner) => (
             <div
               key={banner.id}
-              className="relative group rounded-md overflow-hidden border border-[#E2E8F0] bg-slate-50"
+              className="relative group rounded-md overflow-hidden border border-[#EAE4DC] bg-slate-50"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
