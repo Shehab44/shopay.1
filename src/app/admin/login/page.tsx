@@ -6,6 +6,7 @@ import { signIn, getSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Mail, Lock, Loader2, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { getDefaultAdminRoute, isStaffRole, normalizeRole } from "@/lib/roles";
+import BrandLogo from "@/components/BrandLogo";
 
 function AdminLoginForm() {
   const router = useRouter();
@@ -72,18 +73,8 @@ function AdminLoginForm() {
     >
       <div className="w-full max-w-sm bg-white rounded-lg border border-[#EAE4DC] overflow-hidden">
         <div className="px-6 py-5 border-b border-[#EAE4DC] bg-[#FAF7F2]">
-          <div className="flex items-center gap-2.5 mb-1">
-            <span className="w-7 h-7 rounded-md bg-[var(--brand-primary)] text-white font-extrabold text-sm flex items-center justify-center">
-              ن
-            </span>
-            <div>
-              <div className="text-sm font-extrabold text-[#1C1917] leading-none">
-                شركة النور
-              </div>
-              <div className="text-[10px] font-bold text-[#B87333] tracking-[0.18em] mt-0.5" dir="ltr">
-                AL-NOOR ADMIN
-              </div>
-            </div>
+          <div className="mb-1">
+            <BrandLogo size="md" theme="light" />
           </div>
           <p className="text-xs text-[#57534E] mt-2">
             الدخول محصور بالإدارة والموظفين عبر البريد الإلكتروني الرسمي فقط.

@@ -18,7 +18,7 @@ export default function NotFound() {
         </h1>
 
         <p className="text-[#57534E] leading-relaxed mb-7 text-sm">
-          عذراً، الرابط الذي تحاول الوصول إليه غير متوفر أو تم نقل الصنف أو تعديله. يمكنك العودة إلى الصفحة الرئيسية أو البحث مباشرة في متجر شركة النور.
+          عذراً، الرابط الذي تحاول الوصول إليه غير متوفر أو تم نقل الصنف أو تعديله. يمكنك العودة إلى الصفحة الرئيسية أو البحث مباشرة في متجر النور.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">

@@ -4,6 +4,7 @@ import MobileMenu from './MobileMenu';
 import prisma from '@/lib/db';
 import CartIcon from './CartIcon';
 import SearchBar from './SearchBar';
+import BrandLogo from '@/components/BrandLogo';
 
 export default async function Header() {
   const categories = await prisma.category.findMany({
@@ -15,19 +16,11 @@ export default async function Header() {
     <header className="sticky top-0 z-40 w-full bg-white border-b border-[#EAE4DC] relative">
       <div className="container mx-auto px-4 py-3.5 flex flex-col gap-3.5">
         <div className="flex items-center justify-between gap-4 lg:gap-8">
-          {/* Al-Noor Brand Logo */}
+          {/* ALNOOR STORE Brand Logo */}
           <div className="flex items-center gap-3.5 shrink-0">
             <MobileMenu categories={categories} />
-            <Link href="/" className="flex flex-col items-start justify-center group">
-              <span className="text-2xl sm:text-[26px] font-extrabold text-[#5C4033] tracking-tight leading-none group-hover:text-[#463026] transition-colors">
-                شركة النور
-              </span>
-              <span
-                className="text-[10px] font-bold text-[#B87333] tracking-[0.22em] uppercase mt-1 leading-none"
-                dir="ltr"
-              >
-                AL-NOOR
-              </span>
+            <Link href="/" className="inline-flex items-center group">
+              <BrandLogo size="md" theme="light" />
             </Link>
           </div>
 

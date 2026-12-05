@@ -18,7 +18,7 @@ export interface PublicStoreSettings {
 }
 
 export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
-  storeName: 'شركة النور',
+  storeName: 'متجر النور',
   storeAddress: 'لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس',
   whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '96181473454').replace(/[^\d]/g, ''),
   manaraMarkupPercent: Number.isFinite(Number(process.env.MANARA_MARKUP_PERCENT))
@@ -38,8 +38,15 @@ export async function getStoreSettings(): Promise<StoreSettingsData> {
       return { ...DEFAULT_STORE_SETTINGS };
     }
 
+    const normalizedStoreName =
+      !record.storeName ||
+      record.storeName === 'شركة النور' ||
+      record.storeName === 'شركة النور — SHOPAY'
+        ? DEFAULT_STORE_SETTINGS.storeName
+        : record.storeName;
+
     return {
-      storeName: record.storeName || DEFAULT_STORE_SETTINGS.storeName,
+      storeName: normalizedStoreName,
       storeAddress: record.storeAddress || DEFAULT_STORE_SETTINGS.storeAddress,
       whatsappNumber: (record.whatsappNumber || DEFAULT_STORE_SETTINGS.whatsappNumber).replace(/[^\d]/g, ''),
       manaraMarkupPercent: Number.isFinite(record.manaraMarkupPercent)

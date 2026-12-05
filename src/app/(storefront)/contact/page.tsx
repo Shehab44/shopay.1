@@ -6,9 +6,9 @@ import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "تواصل معنا | شركة النور (Al-Noor)",
+  title: "تواصل معنا | متجر النور (ALNOOR STORE)",
   description:
-    "تواصل مع فريق خدمة العملاء في شركة النور (Al-Noor) — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+    "تواصل مع فريق خدمة العملاء في متجر النور (ALNOOR STORE) — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
 };
 
 export default async function ContactPage() {

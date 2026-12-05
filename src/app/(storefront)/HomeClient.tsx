@@ -16,7 +16,7 @@ export default function HomeClient({
   newProducts: any[];
   categories: any[];
 }) {
-  // Warm espresso, copper, and stone palette aligned to Al-Noor identity
+  // Warm espresso, copper, and stone palette aligned to ALNOOR STORE identity
   const categoryTones = [
     "from-[#5C4033] to-[#1C1917]",
     "from-[#B87333] to-[#5C4033]",
@@ -52,7 +52,7 @@ export default function HomeClient({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={banner.imageUrl}
-                  alt={`عرض شركة النور ${idx + 1}`}
+                  alt={`عرض متجر النور ${idx + 1}`}
                   className="w-full h-48 md:h-[400px] object-cover"
                 />
               </Link>

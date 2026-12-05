@@ -51,7 +51,7 @@ export default function MessagesClient({ initialMessages }: { initialMessages: C
     const core = normalizeLebaneseCore(phone);
     const digits = core ? `961${core}` : phone.replace(/\D/g, "");
     if (!digits) return null;
-    return `https://wa.me/${digits}?text=${encodeURIComponent(`مرحباً ${name}، نرد على استفسارك في شركة النور (Al-Noor).`)}`;
+    return `https://wa.me/${digits}?text=${encodeURIComponent(`مرحباً ${name}، نرد على استفسارك في متجر النور (ALNOOR STORE).`)}`;
   };
 
   return (

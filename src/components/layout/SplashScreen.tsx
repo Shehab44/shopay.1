@@ -78,7 +78,7 @@ export default function SplashScreen({ children }: { children: React.ReactNode }
             aria-hidden="true"
             dir="rtl"
           >
-            {/* Matching Al-Noor Watermark Layer (opacity: 0.045) */}
+            {/* Matching ALNOOR STORE Watermark Layer (opacity: 0.045) */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{

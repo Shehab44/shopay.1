@@ -31,7 +31,7 @@ function getStatusDisplay(status: string) {
     case "completed":
       return {
         label: "تم التسليم / مكتمل",
-        desc: "تم تجهيز وتسليم طلبك بنجاح. شكراً لتسوقك من شركة النور!",
+        desc: "تم تجهيز وتسليم طلبك بنجاح. شكراً لتسوقك من متجر النور!",
         badgeClass: "bg-shopay-purple text-shopay-white",
         icon: <CheckCircle2 className="w-6 h-6 text-shopay-purple" />,
       };

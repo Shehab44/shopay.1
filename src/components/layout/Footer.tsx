@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { Phone, Mail, MapPin } from 'lucide-react';
 import FooterActions from './FooterActions';
+import BrandLogo from '@/components/BrandLogo';
 import type { PublicStoreSettings } from '@/lib/store-settings';
 
 export default function Footer({ settings }: { settings?: PublicStoreSettings }) {
-  const storeName = settings?.storeName || 'شركة النور';
+  const storeName = settings?.storeName || 'متجر النور';
   const storeAddress =
     settings?.storeAddress || 'لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس';
   const whatsappNumber = settings?.whatsappNumber || '96181473454';
@@ -15,19 +16,11 @@ export default function Footer({ settings }: { settings?: PublicStoreSettings })
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
           {/* Brand Info */}
           <div>
-            <div className="mb-4 inline-flex flex-col">
-              <span className="text-2xl font-extrabold text-white tracking-tight leading-none">
-                {storeName}
-              </span>
-              <span
-                className="text-[11px] font-bold text-[#B87333] tracking-[0.22em] uppercase mt-1"
-                dir="ltr"
-              >
-                AL-NOOR
-              </span>
-            </div>
+            <Link href="/" className="mb-4 inline-flex items-center group">
+              <BrandLogo size="md" theme="dark" arabicTitle={storeName} />
+            </Link>
             <p className="text-[#EAE4DC]/80 text-sm leading-relaxed mb-6">
-              {storeName} (Al-Noor) — خيارك الموثوق لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار المفرق والجملة وتوصيل سريع في كافة المناطق اللبنانية.
+              {storeName} (ALNOOR STORE) — خيارك الموثوق لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار المفرق والجملة وتوصيل سريع في كافة المناطق اللبنانية.
             </p>
             <FooterActions whatsappNumber={whatsappNumber} storeName={storeName} />
           </div>
@@ -127,7 +120,7 @@ export default function Footer({ settings }: { settings?: PublicStoreSettings })
 
         <div className="border-t border-white/10 pt-5 text-center">
           <p className="text-[#EAE4DC]/60 text-xs">
-            &copy; {new Date().getFullYear()} {storeName} (Al-Noor). جميع الحقوق محفوظة.
+            &copy; {new Date().getFullYear()} {storeName} (ALNOOR STORE). جميع الحقوق محفوظة.
           </p>
         </div>
       </div>

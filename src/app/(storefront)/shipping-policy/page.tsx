@@ -3,9 +3,9 @@ import Link from "next/link";
 import { Truck, Clock, Banknote, MapPin } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "سياسة الشحن والتوصيل | شركة النور (Al-Noor)",
+  title: "سياسة الشحن والتوصيل | متجر النور (ALNOOR STORE)",
   description:
-    "تفاصيل الشحن والتوصيل إلى جميع المناطق اللبنانية والدفع عند الاستلام (COD) في متجر شركة النور.",
+    "تفاصيل الشحن والتوصيل إلى جميع المناطق اللبنانية والدفع عند الاستلام (COD) في متجر النور.",
 };
 
 export default function ShippingPolicyPage() {
@@ -14,7 +14,7 @@ export default function ShippingPolicyPage() {
       <div className="container mx-auto px-4 max-w-4xl">
         <div className="text-center mb-10">
           <span className="inline-block bg-[#FAF7F2] border border-[#EAE4DC] text-[#5C4033] text-xs font-bold px-3 py-1 rounded-lg mb-3">
-            شركة النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس
+            متجر النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس
           </span>
           <h1 className="text-3xl md:text-4xl font-extrabold text-[#1C1917] mb-3">
             سياسة <span className="text-[#5C4033]">الشحن والتوصيل</span>
@@ -49,7 +49,7 @@ export default function ShippingPolicyPage() {
               <span>1. نطاق التوصيل عبر شركات الديليفري</span>
             </h2>
             <p>
-              يتم تجهيز الطلبات يومياً من مستودعات <strong>شركة النور (لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس)</strong> وتسليمها إلى شركات الديليفري المعتمدة لتصل إلى باب منزلك أو متجرك في جميع المناطق اللبنانية: البقاع، بيروت، جبل لبنان، الشمال، الجنوب، والنبطية.
+              يتم تجهيز الطلبات يومياً من مستودعات <strong>متجر النور (لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس)</strong> وتسليمها إلى شركات الديليفري المعتمدة لتصل إلى باب منزلك أو متجرك في جميع المناطق اللبنانية: البقاع، بيروت، جبل لبنان، الشمال، الجنوب، والنبطية.
             </p>
           </section>
 

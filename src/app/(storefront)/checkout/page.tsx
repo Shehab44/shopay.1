@@ -109,7 +109,7 @@ export default function CheckoutPage() {
       if (viaWhatsapp) {
         const cleanDigits = (whatsappNumber || "").replace(/[^\d]/g, "");
         const lines: string[] = [
-          `*طلب جديد من ${storeName || "شركة النور"}*`,
+          `*طلب جديد من ${storeName || "متجر النور"}*`,
           ...(data.orderId ? [`رقم الطلب: #${data.orderId}`] : []),
           `الاسم: ${formData.name}`,
           `الهاتف: ${formData.phone}`,
@@ -221,7 +221,7 @@ export default function CheckoutPage() {
           </div>
         )}
         <p className="text-shopay-black/60 mb-8 max-w-md text-base leading-relaxed">
-          شكراً لتسوقك من {storeName || "شركة النور (Al-Noor)"}. سيقوم فريقنا بالتواصل معك قريباً لتأكيد الطلب وتحديد موعد التوصيل.
+          شكراً لتسوقك من {storeName || "متجر النور (ALNOOR STORE)"}. سيقوم فريقنا بالتواصل معك قريباً لتأكيد الطلب وتحديد موعد التوصيل.
         </p>
         <div className="flex flex-col sm:flex-row items-center gap-4">
           <Link

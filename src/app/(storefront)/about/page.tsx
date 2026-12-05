@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { MapPin } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "من نحن | شركة النور (Al-Noor)",
+  title: "من نحن | متجر النور (ALNOOR STORE)",
   description:
-    "تعرف على قصة شركة النور (Al-Noor) لتجارة الجملة والمفرق في لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+    "تعرف على قصة متجر النور (ALNOOR STORE) لتجارة الجملة والمفرق في لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
 };
 
 export default function AboutPage() {
@@ -20,13 +20,13 @@ export default function AboutPage() {
             من <span className="text-[#5C4033]">نحن</span>
           </h1>
           <p className="text-[#57534E] max-w-2xl mx-auto text-base leading-relaxed">
-            مرحباً بكم في المتجر الإلكتروني الرسمي لـ <strong>شركة النور (Al-Noor)</strong>، وجهتكم الموثوقة لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار المفرق والجملة.
+            مرحباً بكم في <strong>متجر النور (ALNOOR STORE)</strong>، وجهتكم الموثوقة لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار المفرق والجملة.
           </p>
         </div>
 
         <div className="bg-white border border-[#EAE4DC] rounded-lg p-6 md:p-10 space-y-8 text-[#57534E] leading-relaxed">
           <p className="text-base text-[#1C1917]">
-            انطلقت <strong>شركة النور</strong> من مقرها الرئيسي في <strong>لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس</strong> برؤية واضحة تهدف إلى توفير تشكيلة واسعة وموثوقة من المنتجات عالية الجودة التي تلبي كافة احتياجات البيوت والمتاجر في جميع المناطق اللبنانية بأسعار عادلة وخدمة سريعة.
+            انطلق <strong>متجر النور</strong> من مقره الرئيسي في <strong>لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس</strong> برؤية واضحة تهدف إلى توفير تشكيلة واسعة وموثوقة من المنتجات عالية الجودة التي تلبي كافة احتياجات البيوت والمتاجر في جميع المناطق اللبنانية بأسعار عادلة وخدمة سريعة.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -52,7 +52,7 @@ export default function AboutPage() {
 
           <div className="pt-2">
             <h2 className="text-xl font-bold text-[#1C1917] mb-3 border-b border-[#EAE4DC] pb-2">
-              لماذا تختار شركة النور؟
+              لماذا تختار متجر النور؟
             </h2>
             <ul className="list-disc list-inside space-y-2 text-sm text-[#57534E]">
               <li>تشكيلة واسعة تضم آلاف الأصناف المختارة بعناية من مستودعاتنا المباشرة.</li>

@@ -2,9 +2,9 @@
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "سياسة الاستبدال والإرجاع | شركة النور (Al-Noor)",
+  title: "سياسة الاستبدال والإرجاع | متجر النور (ALNOOR STORE)",
   description:
-    "سياسة الاستبدال والإرجاع المعتمدة في شركة النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس لطلبات المفرق والجملة.",
+    "سياسة الاستبدال والإرجاع المعتمدة في متجر النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس لطلبات المفرق والجملة.",
 };
 
 export default function ReturnPolicyPage() {
@@ -13,13 +13,13 @@ export default function ReturnPolicyPage() {
       <div className="container mx-auto px-4 max-w-4xl">
         <div className="text-center mb-10">
           <span className="inline-block bg-[#FAF7F2] border border-[#EAE4DC] text-[#5C4033] text-xs font-bold px-3 py-1 rounded-lg mb-3">
-            شركة النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس
+            متجر النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس
           </span>
           <h1 className="text-3xl md:text-4xl font-extrabold text-[#1C1917] mb-3">
             سياسة <span className="text-[#5C4033]">الاستبدال والإرجاع</span>
           </h1>
           <p className="text-[#57534E] max-w-2xl mx-auto text-sm md:text-base">
-            نحرص في شركة النور (Al-Noor) على رضا عملائنا في تجارة المفرق والجملة، ونضمن لك سياسة واضحة وعادلة للاستبدال والإرجاع.
+            نحرص في متجر النور (ALNOOR STORE) على رضا عملائنا في تجارة المفرق والجملة، ونضمن لك سياسة واضحة وعادلة للاستبدال والإرجاع.
           </p>
         </div>
 
@@ -39,7 +39,7 @@ export default function ReturnPolicyPage() {
             </h2>
             <ul className="list-disc list-inside space-y-2 mr-2">
               <li>
-                <strong>العيب المصنعي أو الخطأ في التجهيز:</strong> يحق لك طلب الاستبدال أو الإرجاع خلال <strong>3 أيام عمل</strong> من تاريخ الاستلام، وتتحمل شركة النور كامل كلفة الشحن البديل عند ثبوت الخطأ أو العيب المصنعي.
+                <strong>العيب المصنعي أو الخطأ في التجهيز:</strong> يحق لك طلب الاستبدال أو الإرجاع خلال <strong>3 أيام عمل</strong> من تاريخ الاستلام، ويتحمل متجر النور كامل كلفة الشحن البديل عند ثبوت الخطأ أو العيب المصنعي.
               </li>
               <li>
                 <strong>الاستبدال بناءً على رغبة الزبون:</strong> يُقبل خلال <strong>7 أيام</strong> من تاريخ الاستلام بشرط توفر الصنف البديل وتحمل الزبون كلفة التوصيل لدى شركة الديليفري.
@@ -55,7 +55,7 @@ export default function ReturnPolicyPage() {
             <ul className="list-disc list-inside space-y-2 mr-2">
               <li>أن يكون المنتج بحالته الأصلية تماماً وغير مستخدم ولم يتعرض للتركيب أو التجربة الفعلية.</li>
               <li>إرجاع المنتج ضمن علبته وكرتونته الأصلية مع كامل الملحقات والكتيّبات والملصقات والباركود دون تلف.</li>
-              <li>إبراز رقم الطلب أو الفاتورة الصادرة عن شركة النور.</li>
+              <li>إبراز رقم الطلب أو الفاتورة الصادرة عن متجر النور.</li>
             </ul>
           </section>
 

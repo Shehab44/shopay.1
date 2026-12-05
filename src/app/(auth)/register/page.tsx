@@ -148,7 +148,7 @@ function CustomerRegisterForm() {
               required
             />
             <p className="text-xs text-shopay-black/50 mt-1">
-              يُستخدم لتسجيل الدخول وتأكيد التوصيل مع فريق شركة النور.
+              يُستخدم لتسجيل الدخول وتأكيد التوصيل مع فريق متجر النور.
             </p>
           </div>
 

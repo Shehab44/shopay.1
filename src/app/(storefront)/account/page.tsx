@@ -53,7 +53,7 @@ export default async function AccountDashboardPage() {
       {/* Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <div className="bg-shopay-gradient text-shopay-white p-6 rounded-2xl shadow-md">
-          <h3 className="font-bold mb-1 opacity-90">مرحباً بك في شركة النور</h3>
+          <h3 className="font-bold mb-1 opacity-90">مرحباً بك في متجر النور</h3>
           <p className="text-sm opacity-80 mb-4">هذه لوحة تحكم حسابك حيث يمكنك إدارة طلباتك ومعلوماتك الشخصية بكل سهولة.</p>
           <div className="text-2xl font-bold truncate">{session.user.name || "عزيزي العميل"}</div>
         </div>

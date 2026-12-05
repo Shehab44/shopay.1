@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Al-Noor Official Brand Palette */
+  /* ALNOOR STORE Official Brand Palette */
   --brand-primary: #5C4033;
   --brand-primary-hover: #463026;
   --brand-primary-subtle: rgba(92, 64, 51, 0.08);
@@ -13,14 +13,14 @@
   --brand-surface: #FFFFFF;
   --brand-image-bg: #FAF7F2;
 
-  /* Backward-compatible semantic aliases (mapped strictly to Al-Noor Espresso/Copper palette) */
+  /* Backward-compatible semantic aliases (mapped strictly to ALNOOR STORE Espresso/Copper palette) */
   --shopay-black: var(--brand-ink);
   --shopay-purple: var(--brand-primary);
   --shopay-purple-light: var(--brand-accent);
   --shopay-white: var(--brand-surface);
   --shopay-gray-light: var(--brand-image-bg);
 
-  /* Admin tokens aligned to Al-Noor Enterprise Palette */
+  /* Admin tokens aligned to ALNOOR STORE Enterprise Palette */
   --admin-border: var(--brand-border);
   --admin-canvas: var(--brand-surface);
   --admin-surface: var(--brand-surface);
@@ -60,7 +60,7 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Official Al-Noor Line-Art Watermark Layer */
+/* Official ALNOOR STORE Line-Art Watermark Layer */
 body::before {
   content: "";
   position: fixed;

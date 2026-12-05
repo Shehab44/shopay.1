@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Menu, X, User, Heart, Truck } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function MobileMenu({ categories }: { categories: any[] }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -38,12 +39,9 @@ export default function MobileMenu({ categories }: { categories: any[] }) {
         }`}
       >
         <div className="p-4 flex items-center justify-between border-b border-[#EAE4DC]">
-          <div className="flex flex-col leading-none">
-            <span className="text-lg font-extrabold text-[#5C4033]">شركة النور</span>
-            <span className="text-[10px] font-bold text-[#B87333] tracking-[0.2em] mt-0.5" dir="ltr">
-              AL-NOOR
-            </span>
-          </div>
+          <Link onClick={() => setIsOpen(false)} href="/" className="inline-flex items-center group">
+            <BrandLogo size="sm" theme="light" />
+          </Link>
           <button onClick={() => setIsOpen(false)} className="text-[#1C1917] hover:text-[#5C4033]">
             <X className="w-5 h-5" />
           </button>

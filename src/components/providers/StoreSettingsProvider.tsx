@@ -4,7 +4,7 @@ import { createContext, useContext } from "react";
 import type { PublicStoreSettings } from "@/lib/store-settings";
 
 const DEFAULT_PUBLIC_SETTINGS: PublicStoreSettings = {
-  storeName: "شركة النور",
+  storeName: "متجر النور",
   storeAddress: "لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس",
   whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "96181473454").replace(/[^\d]/g, ""),
   defaultShippingFee: 3,

@@ -11,7 +11,7 @@ export default function FooterActions({
 }) {
   const settings = useStoreSettings();
   const activeWhatsapp = (whatsappNumber || settings.whatsappNumber || "").replace(/[^\d]/g, "");
-  const activeStoreName = storeName || settings.storeName || "شركة النور";
+  const activeStoreName = storeName || settings.storeName || "متجر النور";
 
   const handleShare = (e: React.MouseEvent) => {
     e.preventDefault();

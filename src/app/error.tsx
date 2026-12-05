@@ -27,7 +27,7 @@ export default function GlobalError({
         </h1>
 
         <p className="text-[#57534E] leading-relaxed mb-7 text-sm">
-          نعتذر عن هذا الخلل المؤقت أثناء تحميل الصفحة. يمكنك إعادة المحاولة الآن أو العودة إلى الرئيسية لمتابعة التسوق في شركة النور.
+          نعتذر عن هذا الخلل المؤقت أثناء تحميل الصفحة. يمكنك إعادة المحاولة الآن أو العودة إلى الرئيسية لمتابعة التسوق في متجر النور.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">

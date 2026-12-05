@@ -11,9 +11,13 @@ const cairo = Cairo({
 });
 
 export const metadata: Metadata = {
-  title: "شركة النور | Al-Noor — متجر الجملة والمفرق",
+  title: "متجر النور | ALNOOR STORE — تجارة الجملة والمفرق",
   description:
-    "المتجر الرسمي لشركة النور (Al-Noor) لتجارة المفرق والجملة — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+    "متجر النور (ALNOOR STORE) الرسمي لتجارة المفرق والجملة — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({

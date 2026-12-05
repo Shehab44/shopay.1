@@ -26,6 +26,7 @@ import {
   isStaffRole,
   normalizeRole,
 } from "@/lib/roles";
+import BrandLogo from "@/components/BrandLogo";
 
 interface AdminShellProps {
   children: React.ReactNode;
@@ -67,7 +68,7 @@ function getPageTitle(pathname: string, role: StaffRole | null): string {
   if (pathname.startsWith("/admin/banners")) return "البانرات";
   if (pathname.startsWith("/admin/users")) return "الموظفون والصلاحيات";
   if (pathname.startsWith("/admin/settings")) return "إعدادات المتجر";
-  return "إدارة شركة النور";
+  return "إدارة متجر النور";
 }
 
 export default function AdminShell({
@@ -112,7 +113,7 @@ export default function AdminShell({
         />
       )}
 
-      {/* Flat High-Density Al-Noor Enterprise Sidebar */}
+      {/* Flat High-Density ALNOOR STORE Enterprise Sidebar */}
       <aside
         className={`fixed inset-y-0 right-0 z-50 w-56 bg-white border-l border-[#EAE4DC] flex flex-col shrink-0 transition-transform duration-150 lg:relative lg:translate-x-0 ${
           isSidebarOpen ? "translate-x-0" : "translate-x-full"
@@ -122,17 +123,9 @@ export default function AdminShell({
           <Link
             href={currentRole === "PHOTOGRAPHER" ? "/admin/products" : "/admin"}
             onClick={() => setIsSidebarOpen(false)}
-            className="flex items-center gap-2.5"
+            className="flex items-center group"
           >
-            <span className="w-7 h-7 rounded-md bg-[var(--brand-primary)] text-white font-extrabold text-sm flex items-center justify-center">
-              ن
-            </span>
-            <div className="leading-tight">
-              <div className="text-sm font-extrabold text-[#1C1917]">شركة النور</div>
-              <div className="text-[10px] font-bold text-[#B87333] tracking-[0.16em]" dir="ltr">
-                AL-NOOR
-              </div>
-            </div>
+            <BrandLogo size="sm" theme="light" />
           </Link>
 
           <button

@@ -55,7 +55,7 @@ export default function OrderQuickActions({
     const digits = core ? `961${core}` : order.customerPhone.replace(/\D/g, "");
     if (!digits) return null;
 
-    const msg = `مرحباً ${order.customerName || ""}، نتواصل معك من شركة النور (Al-Noor) بخصوص طلبك رقم #${order.orderId} بقيمة ${CURRENCY_SYMBOL}${(order.total ?? 0).toFixed(2)}.`;
+    const msg = `مرحباً ${order.customerName || ""}، نتواصل معك من متجر النور (ALNOOR STORE) بخصوص طلبك رقم #${order.orderId} بقيمة ${CURRENCY_SYMBOL}${(order.total ?? 0).toFixed(2)}.`;
     return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
   };
 

@@ -56,7 +56,7 @@ export default function ContactForm() {
         <CheckCircle className="w-16 h-16 text-shopay-purple mb-4" />
         <h3 className="text-2xl font-bold text-shopay-black mb-2">شكراً لتواصلك معنا</h3>
         <p className="text-shopay-black/70 leading-relaxed mb-6">
-          تم استلام رسالتك بنجاح وحفظها لدى فريق خدمة العملاء في شركة النور. سنتواصل معك في أقرب وقت ممكن.
+          تم استلام رسالتك بنجاح وحفظها لدى فريق خدمة العملاء في متجر النور. سنتواصل معك في أقرب وقت ممكن.
         </p>
         <button
           type="button"
