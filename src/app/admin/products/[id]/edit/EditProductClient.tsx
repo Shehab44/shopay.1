@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateProduct } from '../../actions';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import type { StaffRole } from '@/lib/roles';
 
 export default function EditProductClient({
@@ -39,98 +39,104 @@ export default function EditProductClient({
           };
 
       await updateProduct(product.id, payload);
-      toast.success('تم تحديث المنتج بنجاح');
+      toast.success('تم حفظ التغييرات بنجاح');
       router.push('/admin/products');
     } catch (err: any) {
-      toast.error(err?.message || 'حدث خطأ أثناء التحديث');
+      toast.error(err?.message || 'حدث خطأ أثناء الحفظ');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
-      {!canEditBusinessFields && (
-        <div className="p-3 rounded-xl bg-shopay-purple/10 border border-shopay-purple/20 text-xs font-semibold text-shopay-purple">
-          وضع المصوّر: يمكنك تعديل اسم المنتج والوصف فقط. تعديل السعر أو حالة التوفر متاح للمدير والمحاسب.
-        </div>
-      )}
-
+    <form onSubmit={handleSubmit} className="space-y-5 max-w-2xl">
       <div>
-        <label className="block text-sm font-semibold text-shopay-black mb-2">اسم المنتج (عربي)</label>
-        <input 
-          type="text" 
+        <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+          اسم المنتج (عربي)
+        </label>
+        <input
+          type="text"
           value={formData.nameAr}
-          onChange={(e) => setFormData({...formData, nameAr: e.target.value})}
-          className="w-full bg-shopay-gray-light text-shopay-black px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+          onChange={(e) => setFormData({ ...formData, nameAr: e.target.value })}
+          className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2.5 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
           required
         />
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-shopay-black mb-2">الوصف</label>
-        <textarea 
+        <label className="block text-xs font-semibold text-gray-700 mb-1.5">الوصف</label>
+        <textarea
           value={formData.description}
-          onChange={(e) => setFormData({...formData, description: e.target.value})}
-          className="w-full bg-shopay-gray-light text-shopay-black px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 min-h-[120px]"
-          placeholder="اكتب وصف المنتج هنا لتشجيع العميل على الشراء..."
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2.5 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15 min-h-[120px]"
+          placeholder="اكتب وصفاً مختصراً وواضحاً للمنتج..."
         ></textarea>
       </div>
 
       {canEditBusinessFields && (
         <>
           <div>
-            <label className="block text-sm font-semibold text-shopay-black mb-2">السعر</label>
-            <input 
-              type="number" 
+            <label className="block text-xs font-semibold text-gray-700 mb-1.5">السعر ($)</label>
+            <input
+              type="number"
               step="0.01"
+              min="0"
+              dir="ltr"
               value={formData.price}
-              onChange={(e) => setFormData({...formData, price: parseFloat(e.target.value) || 0})}
-              className="w-full bg-shopay-gray-light text-shopay-black px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+              onChange={(e) =>
+                setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })
+              }
+              className="w-full bg-white border border-gray-200 text-shopay-black px-3.5 py-2.5 rounded-lg text-sm text-left font-bold focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
               required
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <input 
-              type="checkbox" 
-              checked={formData.isActive}
-              onChange={(e) => setFormData({...formData, isActive: e.target.checked})}
-              className="rounded text-shopay-purple focus:ring-shopay-purple w-5 h-5"
-            />
-            <label className="text-sm font-semibold text-shopay-black">منتج نشط (يظهر في المتجر)</label>
-          </div>
+          <div className="space-y-3 pt-1">
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isActive}
+                onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                className="rounded accent-shopay-purple w-4 h-4"
+              />
+              <span className="text-sm font-medium text-shopay-black">
+                منتج منشور (يظهر في واجهة المتجر)
+              </span>
+            </label>
 
-          <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-400/10 border border-amber-400/40">
-            <input 
-              id="allowOutOfStockOrder"
-              type="checkbox" 
-              checked={formData.allowOutOfStockOrder}
-              onChange={(e) => setFormData({...formData, allowOutOfStockOrder: e.target.checked})}
-              className="rounded text-shopay-purple focus:ring-shopay-purple w-5 h-5 mt-0.5"
-            />
-            <label htmlFor="allowOutOfStockOrder" className="text-sm font-semibold text-shopay-black cursor-pointer">
-              السماح بالطلب عند نفاد الكمية (متوفر في مستودع خارجي رغم أن الكمية بالمنارة 0)
+            <label className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50/70 border border-amber-200/80 cursor-pointer">
+              <input
+                id="allowOutOfStockOrder"
+                type="checkbox"
+                checked={formData.allowOutOfStockOrder}
+                onChange={(e) =>
+                  setFormData({ ...formData, allowOutOfStockOrder: e.target.checked })
+                }
+                className="rounded accent-shopay-purple w-4 h-4 mt-0.5"
+              />
+              <span className="text-xs font-semibold text-amber-900 leading-relaxed">
+                السماح بالطلب عند نفاد الكمية (متوفر في مستودع خارجي رغم أن الكمية بالمنارة 0)
+              </span>
             </label>
           </div>
         </>
       )}
 
-      <div className="flex gap-4 pt-4 border-t border-shopay-gray-light">
-        <button 
-          type="submit" 
+      <div className="flex items-center gap-3 pt-4 border-t border-gray-100">
+        <button
+          type="submit"
           disabled={loading}
-          className="bg-shopay-purple text-shopay-white px-6 py-2 rounded-lg font-bold hover:bg-shopay-black transition-colors flex items-center gap-2"
+          className="bg-shopay-purple hover:bg-shopay-black text-white px-5 py-2.5 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60"
         >
-          {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-          حفظ التغييرات
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          <span>حفظ التغييرات</span>
         </button>
-        <button 
-          type="button" 
+        <button
+          type="button"
           onClick={() => router.push('/admin/products')}
-          className="bg-shopay-gray-light text-shopay-black px-6 py-2 rounded-lg font-bold hover:bg-black/5 transition-colors"
+          className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
         >
-          إلغاء
+          رجوع
         </button>
       </div>
     </form>

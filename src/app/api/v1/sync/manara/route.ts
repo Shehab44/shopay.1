@@ -164,6 +164,7 @@ export async function POST(request: Request) {
     let createdCount = 0;
     let updatedCount = 0;
     let priceLockedSkippedCount = 0;
+    let nameLockedSkippedCount = 0;
     let zeroPriceSkipped = 0;
 
     await prisma.$transaction(
@@ -175,6 +176,7 @@ export async function POST(request: Request) {
               id: true,
               matCode: true,
               isPriceLocked: true,
+              isNameLocked: true,
             },
           }),
           tx.category.findMany({
@@ -221,7 +223,7 @@ export async function POST(request: Request) {
 
           if (existing) {
             const updateData: {
-              nameAr: string;
+              nameAr?: string;
               barcode: string | null;
               unit: string | null;
               stockQuantity: number;
@@ -229,7 +231,6 @@ export async function POST(request: Request) {
               lastSyncedAt: Date;
               price?: number;
             } = {
-              nameAr: item.nameAr,
               barcode: item.barcode,
               unit: item.unit,
               stockQuantity: item.stockQuantity,
@@ -237,7 +238,14 @@ export async function POST(request: Request) {
               lastSyncedAt: syncTime,
             };
 
-            // Protect against zero prices and locked manual prices
+            // Respect silent manual name protection
+            if (existing.isNameLocked === false) {
+              updateData.nameAr = item.nameAr;
+            } else {
+              nameLockedSkippedCount++;
+            }
+
+            // Respect zero-price shield and silent manual price protection
             if (!isZeroPrice) {
               if (existing.isPriceLocked === false) {
                 updateData.price = finalPrice;
@@ -264,6 +272,7 @@ export async function POST(request: Request) {
                 manaraBasePrice: item.basePrice,
                 price: finalPrice,
                 isPriceLocked: false,
+                isNameLocked: false,
                 isActive: false,
                 publishedAt: null,
                 lastSyncedAt: syncTime,
@@ -281,6 +290,7 @@ export async function POST(request: Request) {
     );
 
     revalidatePath('/');
+    revalidatePath('/admin');
 
     return NextResponse.json({
       success: true,
@@ -292,6 +302,7 @@ export async function POST(request: Request) {
         created: createdCount,
         updated: updatedCount,
         priceLockedSkipped: priceLockedSkippedCount,
+        nameLockedSkipped: nameLockedSkippedCount,
         zeroPriceSkipped,
       },
     });

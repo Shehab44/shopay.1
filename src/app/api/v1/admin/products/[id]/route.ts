@@ -7,6 +7,7 @@ const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'price',
   'costPrice',
   'isPriceLocked',
+  'isNameLocked',
   'allowOutOfStockOrder',
   'isActive',
   'stockQuantity',
@@ -23,7 +24,7 @@ export async function GET(
 
   try {
     const { id } = await params;
-    const productId = parseInt(id);
+    const productId = parseInt(id, 10);
     if (isNaN(productId)) {
       return NextResponse.json({ error: 'معرف منتج غير صالح' }, { status: 400 });
     }
@@ -53,7 +54,7 @@ export async function PUT(
 
   try {
     const { id } = await params;
-    const productId = parseInt(id);
+    const productId = parseInt(id, 10);
     if (isNaN(productId)) {
       return NextResponse.json({ error: 'معرف منتج غير صالح' }, { status: 400 });
     }
@@ -84,7 +85,20 @@ export async function PUT(
       }
 
       const photoUpdateData: import('@prisma/client').Prisma.ProductUpdateInput = {};
-      if (body.nameAr !== undefined) photoUpdateData.nameAr = String(body.nameAr).trim();
+      if (body.nameAr !== undefined) {
+        const cleanName = String(body.nameAr).trim();
+        if (!cleanName) {
+          return NextResponse.json({ error: 'اسم المنتج لا يمكن أن يكون فارغاً' }, { status: 400 });
+        }
+        photoUpdateData.nameAr = cleanName;
+        // Silently protect manually edited name from future Manara sync overwrites
+        if (cleanName !== product.nameAr) {
+          photoUpdateData.isNameLocked = true;
+        }
+      }
+      if (body.nameEn !== undefined) {
+        photoUpdateData.isNameLocked = true;
+      }
       if (body.description !== undefined) photoUpdateData.description = body.description;
 
       const updated = await prisma.product.update({
@@ -102,13 +116,27 @@ export async function PUT(
     // ADMIN and ACCOUNTANT update flow
     const updateData: import('@prisma/client').Prisma.ProductUpdateInput = {};
 
-    if (body.nameAr !== undefined) updateData.nameAr = body.nameAr;
+    if (body.nameAr !== undefined) {
+      const cleanName = String(body.nameAr).trim();
+      if (!cleanName) {
+        return NextResponse.json({ error: 'اسم المنتج لا يمكن أن يكون فارغاً' }, { status: 400 });
+      }
+      updateData.nameAr = cleanName;
+      // Silently protect manually edited name from future Manara sync overwrites
+      if (cleanName !== product.nameAr) {
+        updateData.isNameLocked = true;
+      }
+    }
+    if (body.nameEn !== undefined) {
+      updateData.isNameLocked = true;
+    }
+
     if (body.description !== undefined) updateData.description = body.description;
     if (body.isActive !== undefined) updateData.isActive = Boolean(body.isActive);
     if (body.allowOutOfStockOrder !== undefined) {
       updateData.allowOutOfStockOrder = Boolean(body.allowOutOfStockOrder);
     }
-    if (body.stockQuantity !== undefined) updateData.stockQuantity = parseInt(body.stockQuantity);
+    if (body.stockQuantity !== undefined) updateData.stockQuantity = parseInt(body.stockQuantity, 10);
 
     let autoPublished = false;
     if (body.price !== undefined) {
@@ -119,7 +147,7 @@ export async function PUT(
       updateData.price = parsedPrice;
 
       if (parsedPrice > 0) {
-        // Automatically lock price when manually set above 0
+        // Silently lock price in the background when manually edited above 0
         updateData.isPriceLocked = true;
 
         // Auto-publish if product already has an image and is still an unpublished draft
@@ -134,16 +162,13 @@ export async function PUT(
         }
       }
     }
-    if (body.isPriceLocked !== undefined) {
-      updateData.isPriceLocked = Boolean(body.isPriceLocked);
-    }
 
     // 1. Validate and update categoryId if provided
     if (body.categoryId !== undefined) {
       if (body.categoryId === null || body.categoryId === '') {
         updateData.category = { disconnect: true };
       } else {
-        const catId = parseInt(body.categoryId);
+        const catId = parseInt(body.categoryId, 10);
         if (isNaN(catId)) {
           return NextResponse.json({ error: 'معرف القسم غير صالح' }, { status: 400 });
         }
@@ -193,12 +218,13 @@ export async function DELETE(
 
   try {
     const { id } = await params;
-    const productId = parseInt(id);
+    const productId = parseInt(id, 10);
     if (isNaN(productId)) {
       return NextResponse.json({ error: 'معرف منتج غير صالح' }, { status: 400 });
     }
 
     await prisma.product.delete({ where: { id: productId } });
+    revalidatePath('/admin/products');
     return NextResponse.json({ success: true, message: 'تم حذف المنتج بنجاح' });
   } catch (error: unknown) {
     console.error('Admin delete product error:', error instanceof Error ? error.message : String(error));

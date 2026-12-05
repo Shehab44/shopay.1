@@ -3,12 +3,18 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { Edit } from "lucide-react";
+import {
+  Camera,
+  Check,
+  Edit3,
+  Loader2,
+  Image as ImageIcon,
+  Pencil,
+} from "lucide-react";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
-import ProductImageUpload from "./ProductImageUpload";
-import { getMoreProducts } from "./actions";
-import Modal from "@/components/ui/Modal";
+import { getMoreProducts, type AdminProductTab } from "./actions";
 import { toast } from "sonner";
+import type { StaffRole } from "@/lib/roles";
 
 interface Category {
   id: number;
@@ -16,171 +22,498 @@ interface Category {
   nameAr: string;
 }
 
-function InlineCategoryEditor({
+/**
+ * Instant click-to-upload/replace thumbnail directly inside the product table row.
+ */
+function InlineQuickImageCell({
+  productId,
+  nameAr,
+  currentImageUrl,
+  canUpload,
+  onUploaded,
+}: {
+  productId: number;
+  nameAr: string;
+  currentImageUrl: string | null;
+  canUpload: boolean;
+  onUploaded: (newUrl: string) => void;
+}) {
+  const [imageUrl, setImageUrl] = useState<string | null>(currentImageUrl);
+  const [uploading, setUploading] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setImageUrl(currentImageUrl);
+  }, [currentImageUrl]);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      toast.error("يرجى اختيار صورة بصيغة JPG أو PNG أو WebP");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("حجم الصورة يتجاوز الحد الأقصى (5MB)");
+      e.target.value = "";
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch(`/api/v1/admin/products/${productId}/image`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "فشل رفع الصورة");
+      }
+
+      setImageUrl(data.imageUrl);
+      onUploaded(data.imageUrl);
+      setJustSaved(true);
+      toast.success("تم رفع الصورة وحفظها");
+      setTimeout(() => setJustSaved(false), 2000);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "فشل رفع الصورة");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  if (!canUpload) {
+    return (
+      <div className="w-12 h-12 rounded-lg border border-gray-200 bg-gray-50 overflow-hidden flex items-center justify-center shrink-0">
+        {imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageUrl} alt={nameAr} className="w-full h-full object-cover" />
+        ) : (
+          <ImageIcon className="w-4 h-4 text-gray-300" />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative inline-flex items-center">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={handleFileChange}
+        disabled={uploading}
+      />
+      <button
+        type="button"
+        onClick={() => fileRef.current?.click()}
+        disabled={uploading}
+        title={imageUrl ? "اضغط لتغيير الصورة" : "اضغط لرفع صورة الصنف"}
+        className={`group relative w-14 h-14 rounded-xl overflow-hidden flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+          imageUrl
+            ? "border border-gray-200 bg-white hover:border-shopay-purple"
+            : "border-2 border-dashed border-gray-300 bg-gray-50 hover:border-shopay-purple hover:bg-shopay-purple/[0.04]"
+        }`}
+      >
+        {imageUrl ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl} alt={nameAr} className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-shopay-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white gap-0.5">
+              <Camera className="w-4 h-4" />
+              <span className="text-[10px] font-bold">تغيير</span>
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-col items-center justify-center text-gray-400 group-hover:text-shopay-purple gap-0.5">
+            <Camera className="w-4 h-4" />
+            <span className="text-[10px] font-semibold">رفع</span>
+          </div>
+        )}
+
+        {uploading && (
+          <div className="absolute inset-0 bg-white/85 flex items-center justify-center">
+            <Loader2 className="w-5 h-5 text-shopay-purple animate-spin" />
+          </div>
+        )}
+      </button>
+
+      {justSaved && (
+        <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+          <Check className="w-3 h-3" />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Inline Price Editor (ADMIN & ACCOUNTANT): click price -> edit -> Enter saves instantly & silently locks price.
+ */
+function InlinePriceCell({
+  product,
+  onUpdated,
+}: {
+  product: any;
+  onUpdated: (updated: any) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState<string>(String(product.price ?? 0));
+  const [saving, setSaving] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraft(String(product.price ?? 0));
+    }
+  }, [product.price, isEditing]);
+
+  useEffect(() => {
+    if (isEditing) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [isEditing]);
+
+  const commit = async () => {
+    const parsed = parseFloat(draft);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      toast.error("يرجى إدخال سعر رقمي صحيح");
+      setDraft(String(product.price ?? 0));
+      setIsEditing(false);
+      return;
+    }
+
+    if (parsed === Number(product.price ?? 0)) {
+      setIsEditing(false);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/v1/admin/products/${product.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ price: parsed }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "تعذّر حفظ السعر");
+      }
+
+      onUpdated(data.product);
+      setIsEditing(false);
+      setSavedFlash(true);
+      if (data.autoPublished) {
+        toast.success("تم حفظ السعر ونشر المنتج تلقائياً في المتجر");
+      }
+      setTimeout(() => setSavedFlash(false), 2200);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "فشل حفظ السعر");
+      setDraft(String(product.price ?? 0));
+      setIsEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (isEditing) {
+    return (
+      <div className="inline-flex items-center gap-1.5" dir="ltr">
+        <span className="text-xs font-bold text-gray-400">{CURRENCY_SYMBOL}</span>
+        <input
+          ref={inputRef}
+          type="number"
+          step="0.01"
+          min="0"
+          value={draft}
+          disabled={saving}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              commit();
+            } else if (e.key === "Escape") {
+              setDraft(String(product.price ?? 0));
+              setIsEditing(false);
+            }
+          }}
+          className="w-24 bg-white border border-shopay-purple rounded-lg px-2 py-1 text-sm font-bold text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/20"
+        />
+        {saving && <Loader2 className="w-3.5 h-3.5 animate-spin text-shopay-purple" />}
+      </div>
+    );
+  }
+
+  const currentPrice = Number(product.price ?? 0);
+
+  return (
+    <div className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => setIsEditing(true)}
+        title="اضغط لتعديل السعر مباشرة (Enter للحفظ)"
+        className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors cursor-pointer text-sm font-bold ${
+          currentPrice <= 0
+            ? "bg-amber-50 border-amber-200 text-amber-800 hover:border-shopay-purple"
+            : "bg-transparent border-transparent hover:bg-gray-100 hover:border-gray-200 text-shopay-black"
+        }`}
+        dir="ltr"
+      >
+        <span>
+          {CURRENCY_SYMBOL}
+          {currentPrice.toFixed(2)}
+        </span>
+        <Pencil className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+      </button>
+
+      {savedFlash && (
+        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+          <Check className="w-3 h-3" />
+          <span>حُفظ</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Inline Arabic Name Editor (PHOTOGRAPHER & ADMIN/ACCOUNTANT): click name -> edit -> Enter saves & silently locks name.
+ */
+function InlineNameCell({
+  product,
+  onUpdated,
+}: {
+  product: any;
+  onUpdated: (updated: any) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState<string>(product.nameAr || "");
+  const [saving, setSaving] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraft(product.nameAr || "");
+    }
+  }, [product.nameAr, isEditing]);
+
+  useEffect(() => {
+    if (isEditing) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [isEditing]);
+
+  const commit = async () => {
+    const clean = draft.trim();
+    if (!clean) {
+      toast.error("اسم المنتج لا يمكن أن يكون فارغاً");
+      setDraft(product.nameAr || "");
+      setIsEditing(false);
+      return;
+    }
+
+    if (clean === product.nameAr) {
+      setIsEditing(false);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/v1/admin/products/${product.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nameAr: clean }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "تعذّر حفظ الاسم");
+      }
+
+      onUpdated(data.product);
+      setIsEditing(false);
+      setSavedFlash(true);
+      setTimeout(() => setSavedFlash(false), 2200);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "فشل حفظ الاسم");
+      setDraft(product.nameAr || "");
+      setIsEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (isEditing) {
+    return (
+      <div className="flex items-center gap-1.5 min-w-[220px]">
+        <input
+          ref={inputRef}
+          type="text"
+          value={draft}
+          disabled={saving}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              commit();
+            } else if (e.key === "Escape") {
+              setDraft(product.nameAr || "");
+              setIsEditing(false);
+            }
+          }}
+          className="w-full bg-white border border-shopay-purple rounded-lg px-2.5 py-1.5 text-sm font-semibold text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/20"
+        />
+        {saving && <Loader2 className="w-4 h-4 animate-spin text-shopay-purple shrink-0" />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2 max-w-[320px]">
+      <button
+        type="button"
+        onClick={() => setIsEditing(true)}
+        title="اضغط لتعديل الاسم مباشرة (Enter للحفظ)"
+        className="group text-right inline-flex items-center gap-1.5 px-2 py-1 -mr-2 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer min-w-0"
+      >
+        <span className="font-semibold text-shopay-black text-sm leading-snug truncate">
+          {product.nameAr}
+        </span>
+        <Pencil className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+      </button>
+
+      {savedFlash && (
+        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
+          <Check className="w-3 h-3" />
+          <span>حُفظ</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Compact Category Select for ADMIN/ACCOUNTANT
+ */
+function InlineCategoryCell({
   product,
   categories,
   onUpdated,
 }: {
   product: any;
   categories: Category[];
-  onUpdated: (updatedproduct: any) => void;
+  onUpdated: (updated: any) => void;
 }) {
-  const [selectedCatId, setSelectedCatId] = useState<string>(
-    product.categoryId ? product.categoryId.toString() : ""
-  );
-  const [subCategory, setSubCategory] = useState<string>(
-    product.subCategoryLabel || ""
-  );
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "error">("idle");
+  const [saving, setSaving] = useState(false);
 
-  const currentCatId = product.categoryId ? product.categoryId.toString() : "";
-  const currentSubCat = product.subCategoryLabel || "";
-  const hasChanges = selectedCatId !== currentCatId || subCategory !== currentSubCat;
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    setSaveStatus("idle");
+  const handleChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = e.target.value;
+    setSaving(true);
     try {
       const res = await fetch(`/api/v1/admin/products/${product.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          categoryId: selectedCatId ? parseInt(selectedCatId) : null,
-          subCategoryLabel: subCategory.trim() ? subCategory.trim() : null,
+          categoryId: val ? parseInt(val, 10) : null,
         }),
       });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "فشل التحديث");
-      }
-
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "فشل تحديث القسم");
       onUpdated(data.product);
-      setSaveStatus("saved");
-      setTimeout(() => setSaveStatus("idle"), 2000);
-    } catch (e: any) {
-      console.error("Save product category error:", e);
-      setSaveStatus("error");
-      setTimeout(() => setSaveStatus("idle"), 3000);
+      toast.success("تم تحديث القسم");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "فشل تحديث القسم");
     } finally {
-      setIsSaving(false);
+      setSaving(false);
     }
   };
 
   return (
-    <div className="flex flex-col gap-1.5 min-w-[200px] max-w-[240px]">
-      <select
-        value={selectedCatId}
-        onChange={(e) => setSelectedCatId(e.target.value)}
-        className="text-xs bg-shopay-gray-light border border-shopay-gray-light text-shopay-black rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-shopay-purple"
-      >
-        <option value="">-- بدون قسم --</option>
-        {categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            [{c.codePrefix}] {c.nameAr}
-          </option>
-        ))}
-      </select>
-
-      <div className="flex items-center gap-1.5">
-        <input
-          type="text"
-          value={subCategory}
-          onChange={(e) => setSubCategory(e.target.value)}
-          placeholder="التفرع (اختياري)..."
-          className="text-xs bg-shopay-gray-light border border-shopay-gray-light text-shopay-black rounded px-2 py-1 flex-1 focus:outline-none focus:ring-1 focus:ring-shopay-purple"
-        />
-        <button
-          onClick={handleSave}
-          disabled={isSaving || !hasChanges}
-          className={`text-xs px-2.5 py-1 rounded font-semibold transition cursor-pointer flex items-center justify-center min-w-[48px] ${
-            saveStatus === "saved"
-              ? "bg-green-600 text-white"
-              : saveStatus === "error"
-              ? "bg-red-600 text-white"
-              : hasChanges
-              ? "bg-shopay-purple text-white hover:bg-shopay-purple/90"
-              : "bg-gray-200 text-gray-400 cursor-not-allowed"
-          }`}
-          title="حفظ القسم والتفرع"
-        >
-          {isSaving ? "..." : saveStatus === "saved" ? "تم ✓" : saveStatus === "error" ? "خطأ" : "حفظ"}
-        </button>
-      </div>
-    </div>
+    <select
+      value={product.categoryId ? String(product.categoryId) : ""}
+      disabled={saving}
+      onChange={handleChange}
+      className="max-w-[165px] text-xs font-medium bg-white border border-gray-200 hover:border-gray-300 text-gray-700 rounded-lg px-2 py-1.5 focus:outline-none focus:border-shopay-purple disabled:opacity-50"
+    >
+      <option value="">بدون قسم</option>
+      {categories.map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.nameAr}
+        </option>
+      ))}
+    </select>
   );
 }
 
-export default function ProductListClient({ 
-  initialProducts, 
+export default function ProductListClient({
+  initialProducts,
   categories = [],
-  q, 
-  noImage,
+  q,
+  activeTab,
   selectedCategoryId,
-  priceFilter,
-  photoFilter,
   userRole = "ADMIN",
-}: { 
+}: {
   initialProducts: any[];
   categories?: Category[];
   q: string;
-  noImage: boolean;
+  activeTab: AdminProductTab;
   selectedCategoryId?: number | null;
-  priceFilter?: string | null;
-  photoFilter?: string | null;
-  userRole?: "ADMIN" | "PHOTOGRAPHER" | "ACCOUNTANT";
+  userRole?: StaffRole;
 }) {
+  const isPhotographer = userRole === "PHOTOGRAPHER";
   const canUploadImages = userRole === "ADMIN" || userRole === "PHOTOGRAPHER";
-  const canEditBusinessFields = userRole === "ADMIN" || userRole === "ACCOUNTANT";
+
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialProducts.length === 30);
-  const [prevInitialProducts, setPrevInitialProducts] = useState(initialProducts);
+  const [prevInitial, setPrevInitial] = useState(initialProducts);
+  const [isLoading, setIsLoading] = useState(false);
+  const [togglingStatusId, setTogglingStatusId] = useState<number | null>(null);
   const loaderRef = useRef<HTMLDivElement>(null);
 
-  if (initialProducts !== prevInitialProducts) {
-    setPrevInitialProducts(initialProducts);
+  if (initialProducts !== prevInitial) {
+    setPrevInitial(initialProducts);
     setProducts(initialProducts);
     setPage(1);
     setHasMore(initialProducts.length === 30);
   }
 
-  const [isLoading, setIsLoading] = useState(false);
-
-  // Status Modal States
-  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
-  const [selectedProductForStatus, setSelectedProductForStatus] = useState<any>(null);
-  const [isTogglingStatus, setIsTogglingStatus] = useState(false);
-
-  const handleToggleStatusClick = (product: any) => {
-    setSelectedProductForStatus(product);
-    setIsStatusModalOpen(true);
+  const handleProductUpdated = (updatedProduct: any) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === updatedProduct.id ? { ...p, ...updatedProduct } : p))
+    );
   };
 
-  const confirmToggleStatus = async () => {
-    if (!selectedProductForStatus) return;
-    setIsTogglingStatus(true);
+  const handleToggleActive = async (product: any) => {
+    setTogglingStatusId(product.id);
     try {
-      const res = await fetch(`/api/v1/admin/products/${(selectedProductForStatus as any).id}`, {
+      const res = await fetch(`/api/v1/admin/products/${product.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          isActive: !(selectedProductForStatus as any).isActive
-        }),
+        body: JSON.stringify({ isActive: !product.isActive }),
       });
-
-      if (!res.ok) throw new Error("فشل تغيير الحالة");
       const data = await res.json();
-      
+      if (!res.ok) throw new Error(data.error || "فشل تغيير الحالة");
       handleProductUpdated(data.product);
-      toast.success("تم تغيير حالة المنتج بنجاح");
-      setIsStatusModalOpen(false);
-    } catch {
-      toast.error("حدث خطأ أثناء تغيير الحالة");
+      toast.success(data.product.isActive ? "تم نشر المنتج" : "تم إخفاء المنتج");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "فشل تغيير الحالة");
     } finally {
-      setIsTogglingStatus(false);
+      setTogglingStatusId(null);
     }
   };
 
@@ -190,21 +523,19 @@ export default function ProductListClient({
     try {
       const nextPage = page + 1;
       const newProducts = await getMoreProducts(
-        q, 
-        noImage, 
-        (nextPage - 1) * 30, 
+        q,
+        activeTab,
+        (nextPage - 1) * 30,
         30,
-        selectedCategoryId,
-        priceFilter,
-        photoFilter
+        selectedCategoryId
       );
-      
+
       if (newProducts.length === 0) {
         setHasMore(false);
       } else {
-        setProducts(prev => {
-          const uniqueNewProducts = newProducts.filter(np => !prev.some(p => p.id === np.id));
-          return [...prev, ...uniqueNewProducts];
+        setProducts((prev) => {
+          const unique = newProducts.filter((np: any) => !prev.some((p) => p.id === np.id));
+          return [...prev, ...unique];
         });
         setPage(nextPage);
         if (newProducts.length < 30) setHasMore(false);
@@ -212,154 +543,147 @@ export default function ProductListClient({
     } finally {
       setIsLoading(false);
     }
-  }, [isLoading, page, q, noImage, selectedCategoryId, priceFilter, photoFilter]);
+  }, [isLoading, page, q, activeTab, selectedCategoryId]);
 
   useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      const target = entries[0];
-      if (target.isIntersecting && hasMore && !isLoading) {
-        loadMore();
-      }
-    }, { threshold: 0.1 });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasMore && !isLoading) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 }
+    );
 
-    const currentLoader = loaderRef.current;
-    if (currentLoader) observer.observe(currentLoader);
-    
+    const current = loaderRef.current;
+    if (current) observer.observe(current);
     return () => {
-      if (currentLoader) observer.unobserve(currentLoader);
+      if (current) observer.unobserve(current);
     };
   }, [hasMore, isLoading, loadMore]);
 
-  const handleProductUpdated = (updatedproduct: any) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === updatedproduct.id ? { ...p, ...updatedproduct } : p))
-    );
-  };
-
   return (
-    <>
-      <div className="overflow-x-auto">
-        <table className="w-full text-right">
-          <thead className="bg-shopay-gray-light/50 text-shopay-black/70 text-sm">
-            <tr>
-              <th className="px-6 py-3 font-semibold">المنتج</th>
-              <th className="px-6 py-3 font-semibold">رمز المادة</th>
-              <th className="px-6 py-3 font-semibold">القسم والتفرع (تعديل مباشر)</th>
-              <th className="px-6 py-3 font-semibold">السعر</th>
-              <th className="px-6 py-3 font-semibold">الصورة</th>
-              <th className="px-6 py-3 font-semibold">الحالة</th>
-              <th className="px-6 py-3 font-semibold">إجراءات</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-shopay-gray-light">
-            {products.map(product => (
-              <tr key={product.id} className="hover:bg-shopay-gray-light/30">
-                <td className="px-6 py-4 font-semibold text-shopay-black max-w-[280px]">
-                  <span>{product.nameAr}</span>
-                </td>
-                <td className="px-6 py-4 text-shopay-black/70 font-mono text-sm">
-                  <span>{product.matCode}</span>
-                </td>
-                <td className="px-6 py-4">
-                  {canEditBusinessFields ? (
-                    <InlineCategoryEditor 
-                      product={product}
-                      categories={categories}
-                      onUpdated={handleProductUpdated}
-                    />
-                  ) : (
-                    <span className="text-xs text-shopay-black/70">
-                      {product.category?.nameAr || "بدون قسم"}
-                    </span>
-                  )}
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex flex-col gap-1 text-sm">
-                    <div>
-                      <span className="font-semibold text-shopay-purple">{CURRENCY_SYMBOL}{product.price.toFixed(2)}</span>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  {canUploadImages ? (
-                    <ProductImageUpload 
-                      productId={product.id}
-                      matCode={product.matCode}
-                      currentImageUrl={product.mainImageUrl}
-                    />
-                  ) : product.mainImageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={product.mainImageUrl}
-                      alt={product.nameAr}
-                      className="w-12 h-12 rounded-lg object-cover border border-shopay-gray-light"
-                    />
-                  ) : (
-                    <span className="text-xs text-shopay-black/40">بدون صورة</span>
-                  )}
-                </td>
-                <td className="px-6 py-4">
-                  {canEditBusinessFields ? (
-                    <button 
-                      onClick={() => handleToggleStatusClick(product)}
-                      className={`px-2 py-1 rounded text-xs font-bold hover:opacity-80 transition-opacity ${product.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+    <div className="overflow-x-auto">
+      <table className="w-full text-right">
+        <thead className="bg-gray-50/80 text-gray-500 text-xs border-b border-gray-100">
+          <tr>
+            <th className="px-4 py-3 font-semibold w-20">الصورة</th>
+            <th className="px-4 py-3 font-semibold">
+              {isPhotographer ? "اسم الصنف (تعديل مباشر)" : "المنتج"}
+            </th>
+            <th className="px-4 py-3 font-semibold">القسم</th>
+            <th className="px-4 py-3 font-semibold">المخزون</th>
+            {!isPhotographer && (
+              <>
+                <th className="px-4 py-3 font-semibold">السعر (تعديل مباشر)</th>
+                <th className="px-4 py-3 font-semibold">الحالة</th>
+                <th className="px-4 py-3 font-semibold text-left">تعديل</th>
+              </>
+            )}
+          </tr>
+        </thead>
+
+        <tbody className="divide-y divide-gray-100 text-sm">
+          {products.map((product) => (
+            <tr key={product.id} className="hover:bg-gray-50/70 transition-colors">
+              {/* Image Cell */}
+              <td className="px-4 py-3">
+                <InlineQuickImageCell
+                  productId={product.id}
+                  nameAr={product.nameAr}
+                  currentImageUrl={product.mainImageUrl}
+                  canUpload={canUploadImages}
+                  onUploaded={(newUrl) =>
+                    handleProductUpdated({ id: product.id, mainImageUrl: newUrl })
+                  }
+                />
+              </td>
+
+              {/* Name & MatCode Cell */}
+              <td className="px-4 py-3">
+                <InlineNameCell product={product} onUpdated={handleProductUpdated} />
+                <div className="text-[11px] font-mono text-gray-400 mt-0.5">
+                  #{product.matCode}
+                </div>
+              </td>
+
+              {/* Category Cell */}
+              <td className="px-4 py-3">
+                {isPhotographer ? (
+                  <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2.5 py-1 rounded-md">
+                    {product.category?.nameAr || "بدون قسم"}
+                  </span>
+                ) : (
+                  <InlineCategoryCell
+                    product={product}
+                    categories={categories}
+                    onUpdated={handleProductUpdated}
+                  />
+                )}
+              </td>
+
+              {/* Stock Cell */}
+              <td className="px-4 py-3 whitespace-nowrap">
+                {product.stockQuantity > 0 ? (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                    متوفر ({product.stockQuantity})
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">
+                    نافد (0)
+                  </span>
+                )}
+              </td>
+
+              {/* Business Columns — strictly hidden from PHOTOGRAPHER */}
+              {!isPhotographer && (
+                <>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <InlinePriceCell product={product} onUpdated={handleProductUpdated} />
+                  </td>
+
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <button
+                      type="button"
+                      disabled={togglingStatusId === product.id}
+                      onClick={() => handleToggleActive(product)}
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50 ${
+                        product.isActive
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                          : "bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200"
+                      }`}
                     >
-                      {product.isActive ? "نشط" : "معطل"}
+                      {product.isActive ? "منشور" : "مخفي"}
                     </button>
-                  ) : (
-                    <span className={`px-2 py-1 rounded text-xs font-bold ${product.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                      {product.isActive ? "نشط" : "معطل"}
-                    </span>
-                  )}
-                </td>
-                <td className="px-6 py-4">
-                  <Link href={`/admin/products/${product.id}/edit`} className="text-shopay-black/50 hover:text-shopay-purple inline-block">
-                    <Edit className="w-5 h-5" />
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        
-        {products.length === 0 && (
-          <div className="text-center py-12 text-shopay-black/50">
-            لم يتم العثور على منتجات تطابق بحثك.
-          </div>
-        )}
+                  </td>
 
-        {hasMore && (
-          <div ref={loaderRef} className="py-8 flex justify-center">
-            <div className="w-6 h-6 border-2 border-shopay-purple border-t-transparent rounded-full animate-spin"></div>
-          </div>
-        )}
-      </div>
+                  <td className="px-4 py-3 text-left whitespace-nowrap">
+                    <Link
+                      href={`/admin/products/${product.id}/edit`}
+                      title="تفاصيل الصنف والصور المتعددة"
+                      className="inline-flex items-center justify-center p-2 rounded-lg text-gray-500 hover:text-shopay-purple hover:bg-shopay-purple/10 transition-colors"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </Link>
+                  </td>
+                </>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
-      <Modal 
-        isOpen={isStatusModalOpen} 
-        onClose={() => !isTogglingStatus && setIsStatusModalOpen(false)}
-        title="تأكيد تغيير الحالة"
-      >
-        <div className="text-shopay-black text-sm mb-6">
-          هل أنت متأكد من تغيير حالة ظهور هذا المنتج للمستخدمين؟
+      {products.length === 0 && (
+        <div className="py-14 text-center text-sm text-gray-500">
+          لا توجد منتجات مطابقة في هذا التبويب حالياً.
         </div>
-        <div className="flex gap-4">
-          <button
-            onClick={confirmToggleStatus}
-            disabled={isTogglingStatus}
-            className="bg-shopay-purple hover:bg-shopay-purple/90 text-white px-4 py-2 rounded-lg font-bold flex-1 flex items-center justify-center gap-2"
-          >
-            {isTogglingStatus ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : "تأكيد"}
-          </button>
-          <button
-            onClick={() => setIsStatusModalOpen(false)}
-            disabled={isTogglingStatus}
-            className="bg-shopay-gray-light text-shopay-black px-4 py-2 rounded-lg font-bold hover:bg-black/5 flex-1"
-          >
-            إلغاء
-          </button>
+      )}
+
+      {hasMore && (
+        <div ref={loaderRef} className="py-6 flex justify-center">
+          <Loader2 className="w-5 h-5 text-shopay-purple animate-spin" />
         </div>
-      </Modal>
-    </>
+      )}
+    </div>
   );
 }

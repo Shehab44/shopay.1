@@ -30,6 +30,7 @@ const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'price',
   'costPrice',
   'isPriceLocked',
+  'isNameLocked',
   'allowOutOfStockOrder',
   'isActive',
   'stockQuantity',
@@ -37,14 +38,19 @@ const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'subCategoryLabel',
 ] as const;
 
+export type AdminProductTab =
+  | 'all'
+  | 'published'
+  | 'needs_review'
+  | 'pending_photo'
+  | 'photographed';
+
 export async function getMoreProducts(
   q: string,
-  noImage: boolean,
+  tab: AdminProductTab,
   skip: number,
   take: number = 30,
-  categoryId?: number | null,
-  priceFilter?: string | null,
-  photoFilter?: string | null
+  categoryId?: number | null
 ) {
   const auth = await requireStaff();
   if (auth instanceof NextResponse) {
@@ -60,25 +66,30 @@ export async function getMoreProducts(
       ],
     });
   }
-  if (noImage) {
-    andConditions.push(NO_IMAGE_CONDITION);
-  }
   if (categoryId) {
     andConditions.push({ categoryId });
   }
-  if (photoFilter === 'ready_to_shoot') {
-    andConditions.push(NO_IMAGE_CONDITION);
-    andConditions.push({ stockQuantity: { gt: 0 } });
+
+  // Enforce role-appropriate tab queries
+  const effectiveTab: AdminProductTab =
+    auth.role === 'PHOTOGRAPHER'
+      ? tab === 'photographed'
+        ? 'photographed'
+        : 'pending_photo'
+      : tab;
+
+  if (effectiveTab === 'published') {
+    andConditions.push({ isActive: true });
     andConditions.push({ price: { gt: 0 } });
-  } else if (photoFilter === 'in_stock_no_image') {
+    andConditions.push(HAS_IMAGE_CONDITION);
+  } else if (effectiveTab === 'needs_review') {
+    andConditions.push({ stockQuantity: { gt: 0 } });
+    andConditions.push({ isPriceLocked: false });
+  } else if (effectiveTab === 'pending_photo') {
     andConditions.push(NO_IMAGE_CONDITION);
     andConditions.push({ stockQuantity: { gt: 0 } });
-  }
-  if (priceFilter === 'pictured_zero') {
-    andConditions.push({ price: { lte: 0 } });
+  } else if (effectiveTab === 'photographed') {
     andConditions.push(HAS_IMAGE_CONDITION);
-  } else if (priceFilter === 'all_zero') {
-    andConditions.push({ price: { lte: 0 } });
   }
 
   const where: Prisma.ProductWhereInput =
@@ -91,6 +102,19 @@ export async function getMoreProducts(
     take,
     orderBy: { id: 'desc' },
   });
+
+  if (auth.role === 'PHOTOGRAPHER') {
+    return products.map((p) => ({
+      id: p.id,
+      matCode: p.matCode,
+      nameAr: p.nameAr,
+      mainImageUrl: p.mainImageUrl,
+      stockQuantity: p.stockQuantity,
+      categoryId: p.categoryId,
+      category: p.category,
+      isActive: p.isActive,
+    }));
+  }
 
   return products;
 }
@@ -119,7 +143,14 @@ export async function updateProduct(id: number, data: any) {
     }
 
     const photoUpdate: Record<string, any> = {};
-    if (data.nameAr !== undefined) photoUpdate.nameAr = String(data.nameAr).trim();
+    if (data.nameAr !== undefined) {
+      const cleanName = String(data.nameAr).trim();
+      if (!cleanName) throw new Error('اسم المنتج لا يمكن أن يكون فارغاً');
+      photoUpdate.nameAr = cleanName;
+      if (cleanName !== existing.nameAr) {
+        photoUpdate.isNameLocked = true;
+      }
+    }
     if (data.description !== undefined) photoUpdate.description = data.description;
 
     const updated = await prisma.product.update({
@@ -135,13 +166,20 @@ export async function updateProduct(id: number, data: any) {
   }
 
   const updateData: Record<string, any> = {};
-  if (data.nameAr !== undefined) updateData.nameAr = data.nameAr;
+  if (data.nameAr !== undefined) {
+    const cleanName = String(data.nameAr).trim();
+    if (!cleanName) throw new Error('اسم المنتج لا يمكن أن يكون فارغاً');
+    updateData.nameAr = cleanName;
+    if (cleanName !== existing.nameAr) {
+      updateData.isNameLocked = true;
+    }
+  }
   if (data.description !== undefined) updateData.description = data.description;
   if (data.isActive !== undefined) updateData.isActive = Boolean(data.isActive);
   if (data.allowOutOfStockOrder !== undefined) {
     updateData.allowOutOfStockOrder = Boolean(data.allowOutOfStockOrder);
   }
-  if (data.categoryId !== undefined) updateData.categoryId = data.categoryId ? parseInt(data.categoryId) : null;
+  if (data.categoryId !== undefined) updateData.categoryId = data.categoryId ? parseInt(data.categoryId, 10) : null;
   if (data.subCategoryLabel !== undefined) updateData.subCategoryLabel = data.subCategoryLabel ? data.subCategoryLabel.trim() : null;
 
   if (data.price !== undefined) {
@@ -152,6 +190,7 @@ export async function updateProduct(id: number, data: any) {
     updateData.price = parsedPrice;
 
     if (parsedPrice > 0) {
+      // Silently lock manually edited price
       updateData.isPriceLocked = true;
 
       const hasImage =
@@ -163,10 +202,6 @@ export async function updateProduct(id: number, data: any) {
         updateData.publishedAt = new Date();
       }
     }
-  }
-
-  if (data.isPriceLocked !== undefined) {
-    updateData.isPriceLocked = Boolean(data.isPriceLocked);
   }
 
   const updated = await prisma.product.update({

@@ -45,6 +45,7 @@ model Product {
   unit             String?
   manaraBasePrice  Float       @default(0) @map("manara_base_price")
   isPriceLocked    Boolean     @default(false) @map("is_price_locked")
+  isNameLocked     Boolean     @default(false) @map("is_name_locked")
   publishedAt      DateTime?   @map("published_at")
   lastSyncedAt     DateTime?   @map("last_synced_at")
   stockQuantity        Int         @default(0) @map("stock_quantity")

@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { requireRoles } from '@/lib/auth-guard';
+
+const ALLOWED_STATUSES = [
+  'pending',
+  'processing',
+  'shipped',
+  'completed',
+  'cancelled',
+] as const;
 
 export async function PATCH(
   request: Request,
@@ -14,27 +23,23 @@ export async function PATCH(
     const body = await request.json();
     const { status } = body;
 
-    if (!['pending', 'completed', 'cancelled'].includes(status)) {
+    if (!ALLOWED_STATUSES.includes(status)) {
       return NextResponse.json({ error: 'حالة غير صالحة' }, { status: 400 });
     }
 
-    const orderId = parseInt(id);
+    const orderId = parseInt(id, 10);
     if (isNaN(orderId)) {
       return NextResponse.json({ error: 'رقم طلب غير صالح' }, { status: 400 });
     }
-
-    /* 
-     * ⚠️ تحذير أمني مستقبلي (IDOR Prevention):
-     * هذا المسار آمن حالياً لأنه محمي بصلاحيات الإدارة (requireAdmin).
-     * عند بناء مسار مماثل للعميل مستقبلاً (Customer API)، يجب التحقق أن:
-     * order.userId === session.user.id
-     * لمنع المهاجمين من تعديل أو قراءة طلبات لا تخصهم (Insecure Direct Object Reference).
-     */
 
     const updatedOrder = await prisma.order.update({
       where: { id: orderId },
       data: { status },
     });
+
+    revalidatePath('/admin');
+    revalidatePath('/admin/orders');
+    revalidatePath(`/admin/orders/${orderId}`);
 
     return NextResponse.json({ success: true, order: updatedOrder });
   } catch (error: unknown) {

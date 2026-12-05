@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserPlus, Shield, Loader2, KeyRound, Pencil, X, Save, Mail, Eye, EyeOff } from "lucide-react";
+import { UserPlus, Loader2, KeyRound, Pencil, X, Save, Mail, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { ROLE_LABELS_AR, STAFF_ROLES, StaffRole } from "@/lib/roles";
 
@@ -26,7 +26,6 @@ export default function UsersClient({
   const [isCreating, setIsCreating] = useState(false);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
-  // Create form state (Email + Name + Password >= 10 chars + Role; NO phone required)
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -35,7 +34,6 @@ export default function UsersClient({
   });
   const [showCreatePassword, setShowCreatePassword] = useState(false);
 
-  // Password Change Modal state
   const [passwordModalUser, setPasswordModalUser] = useState<StaffUser | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -43,7 +41,6 @@ export default function UsersClient({
   const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  // Edit Profile Modal state (Name & Email)
   const [editModalUser, setEditModalUser] = useState<StaffUser | null>(null);
   const [editForm, setEditForm] = useState({ fullName: "", email: "" });
   const [savingEdit, setSavingEdit] = useState(false);
@@ -74,6 +71,7 @@ export default function UsersClient({
 
       setUsers((prev) => [data.user, ...prev]);
       setForm({ fullName: "", email: "", password: "", role: "PHOTOGRAPHER" });
+      setShowCreatePassword(false);
       toast.success("تم إنشاء حساب الموظف بنجاح");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "حدث خطأ أثناء إنشاء الحساب");
@@ -155,7 +153,7 @@ export default function UsersClient({
         throw new Error(data.error || "فشل تغيير كلمة المرور");
       }
 
-      toast.success(`تم تغيير كلمة المرور لحساب "${passwordModalUser.fullName}" بنجاح`);
+      toast.success(`تم تغيير كلمة المرور لحساب "${passwordModalUser.fullName}"`);
       setPasswordModalUser(null);
       setNewPassword("");
       setConfirmNewPassword("");
@@ -200,7 +198,7 @@ export default function UsersClient({
             : u
         )
       );
-      toast.success(`تم تحديث بيانات "${data.user.fullName}" بنجاح`);
+      toast.success(`تم تحديث بيانات "${data.user.fullName}"`);
       setEditModalUser(null);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "فشل تحديث البيانات");
@@ -210,29 +208,24 @@ export default function UsersClient({
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-black text-shopay-black flex items-center gap-2">
-            <Shield className="w-6 h-6 text-shopay-purple" />
-            <span>إدارة الموظفين والصلاحيات</span>
-          </h2>
-          <p className="text-sm text-shopay-black/60 mt-1">
-            إنشاء وتعديل حسابات الموظفين عبر البريد الإلكتروني فقط (دون الحاجة لرقم هاتف) مع كلمة مرور قوية من 10 خانات على الأقل.
-          </p>
-        </div>
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-xl font-bold text-shopay-black">الموظفون والصلاحيات</h2>
+        <p className="text-xs text-gray-500 mt-0.5">
+          إدارة حسابات الفريق عبر البريد الإلكتروني الرسمي مع كلمة مرور من 10 خانات على الأقل.
+        </p>
       </div>
 
-      {/* Add Staff Form */}
-      <div className="bg-shopay-white rounded-2xl border border-shopay-gray-light shadow-sm p-6">
-        <h3 className="text-lg font-bold text-shopay-black mb-4 flex items-center gap-2">
-          <UserPlus className="w-5 h-5 text-shopay-purple" />
+      {/* Add Staff Card */}
+      <div className="bg-white rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5">
+        <h3 className="text-sm font-bold text-shopay-black mb-4 flex items-center gap-2 pb-3 border-b border-gray-100">
+          <UserPlus className="w-4 h-4 text-shopay-purple" />
           <span>إضافة موظف جديد</span>
         </h3>
 
-        <form onSubmit={handleCreate} autoComplete="off" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+        <form onSubmit={handleCreate} autoComplete="off" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end">
           <div>
-            <label className="block text-xs font-bold text-shopay-black/70 mb-1.5">الاسم الكامل</label>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">الاسم الكامل</label>
             <input
               type="text"
               autoComplete="off"
@@ -240,14 +233,12 @@ export default function UsersClient({
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
               placeholder="مثال: أحمد المصوّر"
-              className="w-full bg-shopay-gray-light text-shopay-black px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+              className="w-full bg-white border border-gray-200 text-shopay-black px-3 py-2 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-shopay-black/70 mb-1.5">
-              البريد الإلكتروني (لتسجيل الدخول)
-            </label>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">البريد الإلكتروني</label>
             <input
               type="email"
               dir="ltr"
@@ -255,13 +246,13 @@ export default function UsersClient({
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="staff@alnoor-shopay.com"
-              className="w-full bg-shopay-gray-light text-shopay-black px-3 py-2.5 rounded-lg text-sm text-left focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+              placeholder="staff@company.com"
+              className="w-full bg-white border border-gray-200 text-shopay-black px-3 py-2 rounded-lg text-sm text-left focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-shopay-black/70 mb-1.5">
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
               كلمة المرور (10 خانات+)
             </label>
             <div className="relative">
@@ -273,14 +264,14 @@ export default function UsersClient({
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 placeholder="••••••••••"
-                className="w-full bg-shopay-gray-light text-shopay-black px-3 pl-10 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+                className="w-full bg-white border border-gray-200 text-shopay-black px-3 pl-10 py-2 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
               />
               <button
                 type="button"
                 onClick={() => setShowCreatePassword((prev) => !prev)}
                 aria-label={showCreatePassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                 title={showCreatePassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-shopay-black/50 hover:text-shopay-purple transition-colors cursor-pointer p-1"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-shopay-purple transition-colors cursor-pointer p-1"
               >
                 {showCreatePassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -288,15 +279,15 @@ export default function UsersClient({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-shopay-black/70 mb-1.5">الدور والصلاحية</label>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">الدور</label>
             <select
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value as StaffRole })}
-              className="w-full bg-shopay-gray-light text-shopay-black px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+              className="w-full bg-white border border-gray-200 text-shopay-black px-3 py-2 rounded-lg text-sm focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
             >
               {STAFF_ROLES.map((r) => (
                 <option key={r} value={r}>
-                  {ROLE_LABELS_AR[r]} ({r})
+                  {ROLE_LABELS_AR[r]}
                 </option>
               ))}
             </select>
@@ -305,7 +296,7 @@ export default function UsersClient({
           <button
             type="submit"
             disabled={isCreating}
-            className="bg-shopay-purple hover:bg-shopay-black text-shopay-white px-5 py-2.5 rounded-lg text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="bg-shopay-purple hover:bg-shopay-black text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 h-[38px]"
           >
             {isCreating && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>إنشاء الحساب</span>
@@ -314,55 +305,55 @@ export default function UsersClient({
       </div>
 
       {/* Staff List Table */}
-      <div className="bg-shopay-white rounded-2xl border border-shopay-gray-light shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-shopay-gray-light flex items-center justify-between">
-          <h3 className="font-bold text-shopay-black">قائمة الموظفين ({users.length})</h3>
+      <div className="bg-white rounded-xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
+          <h3 className="text-sm font-bold text-shopay-black">فريق العمل ({users.length})</h3>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-right">
-            <thead className="bg-shopay-gray-light/50 text-shopay-black/70 text-sm">
+            <thead className="bg-gray-50/80 text-gray-500 text-xs border-b border-gray-100">
               <tr>
-                <th className="px-6 py-3 font-semibold">الاسم</th>
-                <th className="px-6 py-3 font-semibold">البريد الإلكتروني</th>
-                <th className="px-6 py-3 font-semibold">الدور</th>
-                <th className="px-6 py-3 font-semibold">الحالة</th>
-                <th className="px-6 py-3 font-semibold">الإجراءات</th>
+                <th className="px-5 py-3 font-semibold">الاسم</th>
+                <th className="px-5 py-3 font-semibold">البريد الإلكتروني</th>
+                <th className="px-5 py-3 font-semibold">الدور</th>
+                <th className="px-5 py-3 font-semibold">الحالة</th>
+                <th className="px-5 py-3 font-semibold">الإجراءات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-shopay-gray-light text-sm">
+            <tbody className="divide-y divide-gray-100 text-sm">
               {users.map((user) => {
                 const isSelf = user.id === currentUserId;
                 const isBusy = updatingId === user.id;
 
                 return (
-                  <tr key={user.id} className="hover:bg-shopay-gray-light/30">
-                    <td className="px-6 py-4 font-bold text-shopay-black">
+                  <tr key={user.id} className="hover:bg-gray-50/70 transition-colors">
+                    <td className="px-5 py-3.5 font-semibold text-shopay-black whitespace-nowrap">
                       <span>{user.fullName}</span>
                       {isSelf && (
-                        <span className="mr-2 text-xs bg-amber-400 text-shopay-black font-extrabold px-2 py-0.5 rounded-full">
+                        <span className="mr-2 text-[11px] bg-shopay-purple/10 text-shopay-purple font-bold px-2 py-0.5 rounded-full">
                           أنت
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-3.5 whitespace-nowrap">
                       {user.email ? (
-                        <span dir="ltr" className="font-mono text-shopay-black/80 inline-flex items-center gap-1.5">
-                          <Mail className="w-3.5 h-3.5 text-shopay-purple" />
+                        <span dir="ltr" className="font-mono text-xs text-gray-700 inline-flex items-center gap-1.5">
+                          <Mail className="w-3.5 h-3.5 text-gray-400" />
                           {user.email}
                         </span>
                       ) : (
-                        <span className="text-xs font-bold bg-amber-400/20 text-shopay-black px-2.5 py-1 rounded-full">
-                          بدون بريد إلكتروني (لا يمكنه الدخول)
+                        <span className="text-[11px] font-semibold bg-gray-100 text-gray-500 px-2.5 py-0.5 rounded-full">
+                          بدون بريد إلكتروني
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-3.5">
                       <select
                         value={user.role}
                         disabled={isSelf || isBusy}
                         onChange={(e) => handleRoleChange(user, e.target.value as StaffRole)}
-                        className="bg-shopay-gray-light text-shopay-black px-3 py-1.5 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-shopay-purple/50 disabled:opacity-60"
+                        className="bg-white border border-gray-200 text-shopay-black px-2.5 py-1 rounded-lg text-xs font-semibold focus:outline-none focus:border-shopay-purple disabled:opacity-50"
                       >
                         {STAFF_ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -371,23 +362,23 @@ export default function UsersClient({
                         ))}
                       </select>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-3.5">
                       <span
-                        className={`px-3 py-1 rounded-full text-xs font-bold ${
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                           user.isActive
-                            ? "bg-shopay-purple/10 text-shopay-purple"
-                            : "bg-shopay-black/10 text-shopay-black/60"
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : "bg-gray-100 text-gray-500 border-gray-200"
                         }`}
                       >
                         {user.isActive ? "نشط" : "معطّل"}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 flex-wrap">
+                    <td className="px-5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(user)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-shopay-gray-light hover:bg-amber-400/30 text-shopay-black transition-colors inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 hover:border-shopay-purple hover:text-shopay-purple text-gray-700 transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                           <span>تعديل</span>
@@ -402,23 +393,23 @@ export default function UsersClient({
                             setShowNewPassword(false);
                             setShowConfirmNewPassword(false);
                           }}
-                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-shopay-purple/10 hover:bg-shopay-purple text-shopay-purple hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-shopay-purple/10 hover:bg-shopay-purple text-shopay-purple hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
                           <KeyRound className="w-3.5 h-3.5" />
-                          <span>تغيير كلمة المرور</span>
+                          <span>كلمة المرور</span>
                         </button>
 
                         <button
                           type="button"
                           disabled={isSelf || isBusy}
                           onClick={() => handleToggleActive(user)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                             user.isActive
-                              ? "bg-shopay-black text-amber-400 hover:bg-shopay-black/80"
-                              : "bg-shopay-purple text-shopay-white hover:bg-shopay-purple/90"
+                              ? "bg-white border-gray-200 text-gray-600 hover:border-red-200 hover:text-red-600"
+                              : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white"
                           }`}
                         >
-                          {isBusy ? "..." : user.isActive ? "تعطيل الحساب" : "تفعيل الحساب"}
+                          {isBusy ? "..." : user.isActive ? "تعطيل" : "تفعيل"}
                         </button>
                       </div>
                     </td>
@@ -432,23 +423,23 @@ export default function UsersClient({
 
       {/* Change Password Modal */}
       {passwordModalUser && (
-        <div className="fixed inset-0 z-50 bg-shopay-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-shopay-gray-light w-full max-w-md p-6">
-            <div className="flex items-center justify-between border-b border-shopay-gray-light pb-3 mb-4">
-              <h3 className="font-black text-lg text-shopay-black flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-shopay-purple" />
+        <div className="fixed inset-0 z-50 bg-shopay-black/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-gray-200 w-full max-w-md p-6">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+              <h3 className="font-bold text-base text-shopay-black flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-shopay-purple" />
                 <span>تغيير كلمة المرور</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setPasswordModalUser(null)}
-                className="p-1.5 rounded-lg hover:bg-shopay-gray-light text-shopay-black/60 cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-shopay-black/70 mb-4">
+            <p className="text-xs text-gray-500 mb-4">
               الحساب: <span className="font-bold text-shopay-black">{passwordModalUser.fullName}</span>{" "}
               {passwordModalUser.email && (
                 <span dir="ltr" className="font-mono text-shopay-purple">({passwordModalUser.email})</span>
@@ -457,7 +448,7 @@ export default function UsersClient({
 
             <form onSubmit={handleSavePassword} autoComplete="off" className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-shopay-black mb-1.5">
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
                   كلمة المرور الجديدة (10 خانات على الأقل)
                 </label>
                 <div className="relative">
@@ -469,14 +460,14 @@ export default function UsersClient({
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="••••••••••"
-                    className="w-full bg-shopay-gray-light px-3.5 pl-11 py-2.5 rounded-xl text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+                    className="w-full bg-white border border-gray-200 px-3.5 pl-11 py-2 rounded-lg text-sm text-shopay-black focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword((prev) => !prev)}
                     aria-label={showNewPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                     title={showNewPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-shopay-black/50 hover:text-shopay-purple transition-colors cursor-pointer p-1"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-shopay-purple transition-colors cursor-pointer p-1"
                   >
                     {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -484,7 +475,7 @@ export default function UsersClient({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-shopay-black mb-1.5">
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
                   تأكيد كلمة المرور الجديدة
                 </label>
                 <div className="relative">
@@ -496,35 +487,35 @@ export default function UsersClient({
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
                     placeholder="أعد كتابة كلمة المرور"
-                    className="w-full bg-shopay-gray-light px-3.5 pl-11 py-2.5 rounded-xl text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+                    className="w-full bg-white border border-gray-200 px-3.5 pl-11 py-2 rounded-lg text-sm text-shopay-black focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmNewPassword((prev) => !prev)}
                     aria-label={showConfirmNewPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                     title={showConfirmNewPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-shopay-black/50 hover:text-shopay-purple transition-colors cursor-pointer p-1"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-shopay-purple transition-colors cursor-pointer p-1"
                   >
                     {showConfirmNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setPasswordModalUser(null)}
-                  className="px-4 py-2 rounded-xl bg-shopay-gray-light text-shopay-black font-bold text-sm cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={savingPassword}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-shopay-purple hover:bg-shopay-black text-white font-bold text-sm disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-shopay-purple hover:bg-shopay-black text-white font-semibold text-xs disabled:opacity-60 cursor-pointer"
                 >
-                  {savingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  <span>حفظ كلمة المرور</span>
+                  {savingPassword ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  <span>حفظ</span>
                 </button>
               </div>
             </form>
@@ -534,37 +525,37 @@ export default function UsersClient({
 
       {/* Edit Staff Details Modal */}
       {editModalUser && (
-        <div className="fixed inset-0 z-50 bg-shopay-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl border border-shopay-gray-light w-full max-w-md p-6">
-            <div className="flex items-center justify-between border-b border-shopay-gray-light pb-3 mb-4">
-              <h3 className="font-black text-lg text-shopay-black flex items-center gap-2">
-                <Pencil className="w-5 h-5 text-shopay-purple" />
+        <div className="fixed inset-0 z-50 bg-shopay-black/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-gray-200 w-full max-w-md p-6">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+              <h3 className="font-bold text-base text-shopay-black flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-shopay-purple" />
                 <span>تعديل بيانات الموظف</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setEditModalUser(null)}
-                className="p-1.5 rounded-lg hover:bg-shopay-gray-light text-shopay-black/60 cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSaveEdit} autoComplete="off" className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-shopay-black mb-1.5">الاسم الكامل</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">الاسم الكامل</label>
                 <input
                   type="text"
                   autoComplete="off"
                   required
                   value={editForm.fullName}
                   onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
-                  className="w-full bg-shopay-gray-light px-3.5 py-2.5 rounded-xl text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+                  className="w-full bg-white border border-gray-200 px-3.5 py-2 rounded-lg text-sm text-shopay-black focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-shopay-black mb-1.5">البريد الإلكتروني</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">البريد الإلكتروني</label>
                 <input
                   type="email"
                   dir="ltr"
@@ -572,25 +563,25 @@ export default function UsersClient({
                   required
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  className="w-full bg-shopay-gray-light px-3.5 py-2.5 rounded-xl text-sm text-left text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/50"
+                  className="w-full bg-white border border-gray-200 px-3.5 py-2 rounded-lg text-sm text-left text-shopay-black focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setEditModalUser(null)}
-                  className="px-4 py-2 rounded-xl bg-shopay-gray-light text-shopay-black font-bold text-sm cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-shopay-purple hover:bg-shopay-black text-white font-bold text-sm disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-shopay-purple hover:bg-shopay-black text-white font-semibold text-xs disabled:opacity-60 cursor-pointer"
                 >
-                  {savingEdit ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  <span>حفظ التعديلات</span>
+                  {savingEdit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  <span>حفظ</span>
                 </button>
               </div>
             </form>

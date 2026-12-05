@@ -10,7 +10,6 @@ import {
   EyeOff,
   Trash2,
   Save,
-  FolderTree,
   Package,
   ShieldAlert,
   Pencil,
@@ -105,81 +104,42 @@ export default function CategoriesClient({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header & Stats */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-shopay-black flex items-center gap-2.5">
-            <FolderTree className="w-7 h-7 text-shopay-purple" />
-            <span>إدارة الأقسام الكاملة</span>
-          </h1>
-          <p className="text-sm text-shopay-black/60 mt-1">
-            إنشاء وتعديل وترتيب الأقسام، التحكم بظهورها في المتجر، ورفع صور الأقسام مع حماية كاملة للأقسام المرتبطة بمنتجات.
+          <h2 className="text-xl font-bold text-shopay-black">الأقسام</h2>
+          <p className="text-xs text-gray-500 mt-0.5">
+            إجمالي الأقسام: {categories.length} • نشط: {activeCount} • مخفي: {hiddenCount}
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowCreateForm((v) => !v)}
-          className="inline-flex items-center justify-center gap-2 bg-shopay-purple hover:bg-shopay-black text-white font-bold px-5 py-3 rounded-xl shadow-sm transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-2 bg-shopay-purple hover:bg-shopay-black text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors cursor-pointer self-start sm:self-auto"
         >
-          {showCreateForm ? <X className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
-          <span>{showCreateForm ? "إغلاق النموذج" : "إضافة قسم جديد"}</span>
+          {showCreateForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+          <span>{showCreateForm ? "إغلاق النموذج" : "إضافة قسم"}</span>
         </button>
       </div>
 
-      {/* Quick Counters */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-shopay-gray-light rounded-2xl p-4 flex items-center justify-between shadow-sm">
-          <div>
-            <div className="text-xs font-bold text-shopay-black/60">إجمالي الأقسام</div>
-            <div className="text-2xl font-black text-shopay-black mt-1">{categories.length}</div>
-          </div>
-          <div className="w-11 h-11 rounded-xl bg-shopay-purple/10 text-shopay-purple flex items-center justify-center">
-            <FolderTree className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-shopay-gray-light rounded-2xl p-4 flex items-center justify-between shadow-sm">
-          <div>
-            <div className="text-xs font-bold text-shopay-black/60">أقسام نشطة بالمتجر</div>
-            <div className="text-2xl font-black text-shopay-purple mt-1">{activeCount}</div>
-          </div>
-          <div className="w-11 h-11 rounded-xl bg-amber-400/20 text-shopay-black flex items-center justify-center">
-            <Eye className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-shopay-gray-light rounded-2xl p-4 flex items-center justify-between shadow-sm">
-          <div>
-            <div className="text-xs font-bold text-shopay-black/60">أقسام مخفية</div>
-            <div className="text-2xl font-black text-shopay-black/60 mt-1">{hiddenCount}</div>
-          </div>
-          <div className="w-11 h-11 rounded-xl bg-shopay-gray-light text-shopay-black/60 flex items-center justify-center">
-            <EyeOff className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* Create New Category Form */}
+      {/* Create New Category Card */}
       {showCreateForm && (
         <form
           onSubmit={handleCreate}
-          className="bg-white rounded-2xl border-2 border-shopay-purple/30 p-6 shadow-sm space-y-5"
+          className="bg-white rounded-xl border border-gray-200/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-4"
         >
-          <div className="flex items-center justify-between border-b border-shopay-gray-light pb-3">
-            <h2 className="text-lg font-black text-shopay-black flex items-center gap-2">
-              <Plus className="w-5 h-5 text-shopay-purple" />
-              <span>إنشاء قسم جديد</span>
-            </h2>
-            <span className="text-xs bg-amber-400/20 text-shopay-black font-bold px-3 py-1 rounded-full">
-              مطابق لنظام المنارة (codePrefix)
+          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+            <h3 className="text-sm font-bold text-shopay-black">إنشاء قسم جديد</h3>
+            <span className="text-[11px] bg-gray-100 text-gray-600 font-semibold px-2.5 py-0.5 rounded-full">
+              مطابق لرمز البادئة في المنارة
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div>
-              <label className="block text-xs font-bold text-shopay-black mb-1.5">
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
                 الاسم العربي <span className="text-red-500">*</span>
               </label>
               <input
@@ -188,27 +148,27 @@ export default function CategoriesClient({
                 value={newCategory.nameAr}
                 onChange={(e) => setNewCategory({ ...newCategory, nameAr: e.target.value })}
                 placeholder="مثال: أدوات منزلية"
-                className="w-full bg-shopay-gray-light/70 border border-shopay-gray-light rounded-xl px-3.5 py-2.5 text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/40"
+                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-shopay-black focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-shopay-black mb-1.5">
-                الاسم الإنجليزي (اختياري)
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                الاسم الإنجليزي
               </label>
               <input
                 type="text"
                 dir="ltr"
                 value={newCategory.nameEn}
                 onChange={(e) => setNewCategory({ ...newCategory, nameEn: e.target.value })}
-                placeholder="e.g. Home Appliances"
-                className="w-full bg-shopay-gray-light/70 border border-shopay-gray-light rounded-xl px-3.5 py-2.5 text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/40 text-left"
+                placeholder="Home Appliances"
+                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-left text-shopay-black focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-shopay-black mb-1.5">
-                رمز البادئة (codePrefix) <span className="text-red-500">*</span>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                رمز البادئة <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -216,26 +176,26 @@ export default function CategoriesClient({
                 dir="ltr"
                 value={newCategory.codePrefix}
                 onChange={(e) => setNewCategory({ ...newCategory, codePrefix: e.target.value })}
-                placeholder="مثال: 15 أو 0115"
-                className="w-full bg-shopay-gray-light/70 border border-shopay-gray-light rounded-xl px-3.5 py-2.5 text-sm font-mono text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/40 text-left"
+                placeholder="15"
+                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono text-left text-shopay-black focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-shopay-black mb-1.5">
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
                 ترتيب العرض
               </label>
               <input
                 type="number"
                 value={newCategory.displayOrder}
                 onChange={(e) => setNewCategory({ ...newCategory, displayOrder: e.target.value })}
-                className="w-full bg-shopay-gray-light/70 border border-shopay-gray-light rounded-xl px-3.5 py-2.5 text-sm font-mono text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/40"
+                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono text-shopay-black focus:outline-none focus:border-shopay-purple focus:ring-2 focus:ring-shopay-purple/15"
               />
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-            <label className="inline-flex items-center gap-2.5 text-sm font-bold text-shopay-black cursor-pointer">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-100">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={newCategory.isActive}
@@ -245,21 +205,21 @@ export default function CategoriesClient({
               <span>إظهار القسم مباشرة في واجهة المتجر</span>
             </label>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowCreateForm(false)}
-                className="px-4 py-2.5 rounded-xl bg-shopay-gray-light text-shopay-black font-bold text-sm hover:bg-shopay-black/10 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs cursor-pointer"
               >
                 إلغاء
               </button>
               <button
                 type="submit"
                 disabled={creating}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-shopay-purple hover:bg-shopay-black text-white font-bold text-sm transition-colors disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-shopay-purple hover:bg-shopay-black text-white font-semibold text-xs disabled:opacity-50 cursor-pointer"
               >
-                {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span>{creating ? "جاري الحفظ..." : "حفظ القسم الجديد"}</span>
+                {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>حفظ القسم</span>
               </button>
             </div>
           </div>
@@ -267,7 +227,7 @@ export default function CategoriesClient({
       )}
 
       {/* Categories Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {categories.map((cat) => (
           <CategoryCard
             key={cat.id}
@@ -318,9 +278,7 @@ function CategoryCard({
         method: "POST",
         body: formData,
       });
-
       if (!uploadRes.ok) throw new Error("فشل رفع الصورة");
-
       const { url } = await uploadRes.json();
 
       const updateRes = await fetch(`/api/v1/admin/categories/${category.id}`, {
@@ -328,12 +286,11 @@ function CategoryCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imageUrl: url }),
       });
-
       const updateData = await updateRes.json();
       if (!updateRes.ok) throw new Error(updateData.error || "فشل تحديث صورة القسم");
 
       onUpdated(updateData.category);
-      toast.success("تم تحديث صورة القسم بنجاح");
+      toast.success("تم تحديث صورة القسم");
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : "فشل رفع الصورة");
     } finally {
@@ -361,13 +318,12 @@ function CategoryCard({
           displayOrder: parseInt(editValues.displayOrder, 10) || 0,
         }),
       });
-
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "فشل تحديث بيانات القسم");
 
       onUpdated(data.category);
       setIsEditing(false);
-      toast.success(`تم حفظ تعديلات القسم "${data.category.nameAr}"`);
+      toast.success(`تم حفظ تعديلات "${data.category.nameAr}"`);
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : "فشل تحديث القسم");
     } finally {
@@ -389,8 +345,8 @@ function CategoryCard({
       onUpdated(data.category);
       toast.success(
         data.category.isActive
-          ? `تم تفعيل القسم "${data.category.nameAr}" في المتجر`
-          : `تم إخفاء القسم "${data.category.nameAr}" من المتجر`
+          ? `تم تفعيل القسم "${data.category.nameAr}"`
+          : `تم إخفاء القسم "${data.category.nameAr}"`
       );
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : "حدث خطأ");
@@ -407,10 +363,7 @@ function CategoryCard({
       return;
     }
 
-    const confirmed = window.confirm(
-      `هل أنت متأكد من حذف القسم "${category.nameAr}" نهائياً؟`
-    );
-    if (!confirmed) return;
+    if (!window.confirm(`هل أنت متأكد من حذف القسم "${category.nameAr}" نهائياً؟`)) return;
 
     setIsDeleting(true);
     try {
@@ -418,12 +371,10 @@ function CategoryCard({
         method: "DELETE",
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "تعذّر حذف القسم");
-      }
+      if (!res.ok) throw new Error(data.error || "تعذّر حذف القسم");
 
       onDeleted(category.id);
-      toast.success(`تم حذف القسم "${category.nameAr}" بنجاح`);
+      toast.success(`تم حذف القسم "${category.nameAr}"`);
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : "فشل حذف القسم");
     } finally {
@@ -433,48 +384,41 @@ function CategoryCard({
 
   return (
     <div
-      className={`bg-white rounded-2xl border p-5 flex flex-col gap-4 shadow-sm transition-all ${
-        category.isActive
-          ? "border-shopay-gray-light"
-          : "border-amber-400/50 bg-shopay-gray-light/25 opacity-90"
+      className={`bg-white rounded-xl border p-4 flex flex-col gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all ${
+        category.isActive ? "border-gray-200/80" : "border-amber-200 bg-gray-50/60"
       }`}
     >
-      {/* Top Row: Name + Status + Product Count */}
-      <div className="flex items-start justify-between gap-3">
+      {/* Top Info */}
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-black text-lg text-shopay-black truncate">{category.nameAr}</h3>
+            <h3 className="font-bold text-base text-shopay-black truncate">{category.nameAr}</h3>
             <span
-              className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+              className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
                 category.isActive
-                  ? "bg-shopay-purple/10 text-shopay-purple"
-                  : "bg-amber-400/25 text-shopay-black"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : "bg-gray-100 text-gray-600 border-gray-200"
               }`}
             >
               {category.isActive ? "نشط" : "مخفي"}
             </span>
           </div>
-          <div className="flex items-center gap-3 text-xs text-shopay-black/60 mt-1 flex-wrap">
-            <span className="font-mono bg-shopay-gray-light px-2 py-0.5 rounded text-shopay-black">
-              بادئة: {category.codePrefix}
+          <div className="flex items-center gap-2 text-[11px] text-gray-500 mt-1">
+            <span className="font-mono bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded">
+              #{category.codePrefix}
             </span>
-            <span>ترتيب: {category.displayOrder}</span>
-            {category.nameEn && category.nameEn !== category.nameAr && (
-              <span dir="ltr" className="truncate max-w-[140px]">
-                {category.nameEn}
-              </span>
-            )}
+            <span>ترتيب {category.displayOrder}</span>
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-1 bg-shopay-gray-light text-shopay-black font-bold text-xs px-2.5 py-1.5 rounded-xl shrink-0">
-          <Package className="w-3.5 h-3.5 text-shopay-purple" />
-          <span>{productCount} منتج</span>
-        </div>
+        <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-700 font-semibold text-[11px] px-2.5 py-1 rounded-full shrink-0">
+          <Package className="w-3 h-3 text-shopay-purple" />
+          <span>{productCount}</span>
+        </span>
       </div>
 
-      {/* Category Banner Image */}
-      <div className="relative aspect-[2/1] bg-shopay-gray-light/60 rounded-xl overflow-hidden flex items-center justify-center border border-shopay-gray-light">
+      {/* Image */}
+      <div className="relative aspect-[2.1/1] bg-gray-50 rounded-lg overflow-hidden flex items-center justify-center border border-gray-200/70">
         {category.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -483,100 +427,92 @@ function CategoryCard({
             className="object-cover w-full h-full"
           />
         ) : (
-          <div className="flex flex-col items-center gap-1 text-shopay-black/30">
-            <ImageIcon className="w-8 h-8" />
-            <span className="text-xs font-semibold">بدون صورة قسم</span>
+          <div className="flex flex-col items-center gap-1 text-gray-300">
+            <ImageIcon className="w-7 h-7" />
+            <span className="text-[11px] font-medium text-gray-400">بدون صورة</span>
           </div>
         )}
         {isUploading && (
-          <div className="absolute inset-0 bg-shopay-black/40 flex items-center justify-center">
-            <Loader2 className="w-6 h-6 text-white animate-spin" />
+          <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
+            <Loader2 className="w-5 h-5 text-shopay-purple animate-spin" />
           </div>
         )}
       </div>
 
-      {/* Inline Edit Form */}
+      {/* Inline Edit */}
       {isEditing && (
         <form
           onSubmit={handleSaveEdit}
-          className="bg-shopay-gray-light/50 rounded-xl p-3.5 space-y-3 border border-shopay-purple/20"
+          className="bg-gray-50 rounded-lg p-3 space-y-2.5 border border-gray-200"
         >
           <div>
-            <label className="block text-xs font-bold text-shopay-black mb-1">الاسم العربي</label>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">الاسم العربي</label>
             <input
               type="text"
               required
               value={editValues.nameAr}
               onChange={(e) => setEditValues({ ...editValues, nameAr: e.target.value })}
-              className="w-full bg-white border border-shopay-gray-light rounded-lg px-3 py-1.5 text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/40"
+              className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-shopay-black focus:outline-none focus:border-shopay-purple"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-shopay-black mb-1">الاسم الإنجليزي</label>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">الاسم الإنجليزي</label>
             <input
               type="text"
               dir="ltr"
               value={editValues.nameEn}
               onChange={(e) => setEditValues({ ...editValues, nameEn: e.target.value })}
-              className="w-full bg-white border border-shopay-gray-light rounded-lg px-3 py-1.5 text-sm text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/40 text-left"
+              className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs text-left text-shopay-black focus:outline-none focus:border-shopay-purple"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-xs font-bold text-shopay-black mb-1">رمز البادئة</label>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">رمز البادئة</label>
               <input
                 type="text"
                 required
                 dir="ltr"
                 value={editValues.codePrefix}
                 onChange={(e) => setEditValues({ ...editValues, codePrefix: e.target.value })}
-                className="w-full bg-white border border-shopay-gray-light rounded-lg px-3 py-1.5 text-sm font-mono text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/40 text-left"
+                className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs font-mono text-left text-shopay-black focus:outline-none focus:border-shopay-purple"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-shopay-black mb-1">الترتيب</label>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">الترتيب</label>
               <input
                 type="number"
                 value={editValues.displayOrder}
                 onChange={(e) => setEditValues({ ...editValues, displayOrder: e.target.value })}
-                className="w-full bg-white border border-shopay-gray-light rounded-lg px-3 py-1.5 text-sm font-mono text-shopay-black focus:outline-none focus:ring-2 focus:ring-shopay-purple/40"
+                className="w-full bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs font-mono text-shopay-black focus:outline-none focus:border-shopay-purple"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-1">
+          <div className="flex items-center justify-end gap-1.5 pt-1">
             <button
               type="button"
-              onClick={() => {
-                setEditValues({
-                  nameAr: category.nameAr,
-                  nameEn: category.nameEn || "",
-                  codePrefix: category.codePrefix,
-                  displayOrder: String(category.displayOrder),
-                });
-                setIsEditing(false);
-              }}
-              className="px-3 py-1.5 rounded-lg bg-white border border-shopay-gray-light text-xs font-bold text-shopay-black hover:bg-shopay-gray-light cursor-pointer"
+              onClick={() => setIsEditing(false)}
+              className="px-2.5 py-1 rounded-md bg-white border border-gray-200 text-xs font-semibold text-gray-600 cursor-pointer"
             >
               إلغاء
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-shopay-purple hover:bg-shopay-black text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-shopay-purple hover:bg-shopay-black text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
-              {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              {isSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
               <span>حفظ</span>
             </button>
           </div>
         </form>
       )}
 
-      {/* Actions */}
-      <div className="grid grid-cols-2 gap-2 pt-1 mt-auto">
-        <label className="bg-shopay-purple hover:bg-shopay-black text-white text-xs font-bold py-2.5 px-3 rounded-xl cursor-pointer text-center transition-colors flex items-center justify-center gap-1.5">
-          <ImageIcon className="w-4 h-4" />
-          <span>تغيير الصورة</span>
+      {/* Action Buttons */}
+      <div className="grid grid-cols-2 gap-2 mt-auto pt-1">
+        <label className="bg-shopay-purple hover:bg-shopay-black text-white text-xs font-semibold py-2 px-3 rounded-lg cursor-pointer text-center transition-colors flex items-center justify-center gap-1.5">
+          <ImageIcon className="w-3.5 h-3.5" />
+          <span>الصورة</span>
           <input
             type="file"
             className="hidden"
@@ -597,45 +533,37 @@ function CategoryCard({
             });
             setIsEditing((v) => !v);
           }}
-          className="bg-shopay-gray-light hover:bg-amber-400/30 text-shopay-black text-xs font-bold py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          className="bg-white border border-gray-200 hover:border-shopay-purple hover:text-shopay-purple text-gray-700 text-xs font-semibold py-2 px-3 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Pencil className="w-3.5 h-3.5" />
-          <span>{isEditing ? "إغلاق التعديل" : "تعديل البيانات"}</span>
+          <span>{isEditing ? "إغلاق" : "تعديل"}</span>
         </button>
 
         <button
           type="button"
           onClick={handleToggleActive}
           disabled={isToggling}
-          className={`text-xs font-bold py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
-            category.isActive
-              ? "bg-amber-400/20 hover:bg-amber-400/35 text-shopay-black"
-              : "bg-shopay-purple/10 hover:bg-shopay-purple/20 text-shopay-purple"
-          }`}
+          className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-semibold py-2 px-3 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           {isToggling ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : category.isActive ? (
-            <EyeOff className="w-3.5 h-3.5" />
+            <EyeOff className="w-3.5 h-3.5 text-gray-500" />
           ) : (
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-3.5 h-3.5 text-shopay-purple" />
           )}
-          <span>{category.isActive ? "إخفاء القسم" : "تفعيل القسم"}</span>
+          <span>{category.isActive ? "إخفاء" : "تفعيل"}</span>
         </button>
 
         <button
           type="button"
           onClick={handleDelete}
           disabled={isDeleting}
-          title={
+          title={productCount > 0 ? `محمي لارتباطه بـ ${productCount} منتج` : "حذف القسم"}
+          className={`text-xs font-semibold py-2 px-3 rounded-lg border transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
             productCount > 0
-              ? `محمي من الحذف لارتباطه بـ ${productCount} منتج`
-              : "حذف القسم نهائياً"
-          }
-          className={`text-xs font-bold py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
-            productCount > 0
-              ? "bg-shopay-gray-light/70 text-shopay-black/50 hover:bg-red-50 hover:text-red-600"
-              : "bg-red-50 hover:bg-red-600 text-red-600 hover:text-white"
+              ? "bg-gray-50 border-gray-200 text-gray-400 hover:text-red-600 hover:border-red-200"
+              : "bg-white border-red-200 text-red-600 hover:bg-red-600 hover:text-white"
           }`}
         >
           {isDeleting ? (
@@ -645,7 +573,7 @@ function CategoryCard({
           ) : (
             <Trash2 className="w-3.5 h-3.5" />
           )}
-          <span>{productCount > 0 ? "محمي (مرتبط)" : "حذف القسم"}</span>
+          <span>{productCount > 0 ? "محمي" : "حذف"}</span>
         </button>
       </div>
     </div>
