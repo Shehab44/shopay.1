@@ -29,6 +29,7 @@ function AdminLoginForm() {
       return;
     }
 
+    setShowPassword(false);
     setLoading(true);
     try {
       const res = await signIn("credentials", {
@@ -89,7 +90,7 @@ function AdminLoginForm() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} autoComplete="on" className="space-y-4">
+          <form method="post" onSubmit={handleSubmit} autoComplete="on" className="space-y-4">
             <div>
               <label
                 htmlFor="admin-email"
