@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { User, MapPin, MessageCircle } from "lucide-react";
+import { User, MapPin } from "lucide-react";
 import MobileMenu, { type NavCategoryItem } from "./MobileMenu";
 import Navbar from "./Navbar";
+import { SocialLinks } from "./SocialIcons";
 import prisma from "@/lib/db";
 import CartIcon from "./CartIcon";
 import SearchBar from "./SearchBar";
@@ -44,10 +45,6 @@ export default async function Header({
     previewImageUrl: cat.products?.[0]?.mainImageUrl ?? null,
   }));
 
-  const whatsappDigits = (settings?.whatsappNumber || "96181473454").replace(
-    /[^\d]/g,
-    ""
-  );
   const announcementText =
     !settings?.announcementText ||
     settings.announcementText === "توصيل سريع إلى كافة المناطق اللبنانية"
@@ -56,7 +53,7 @@ export default async function Header({
 
   return (
     <>
-      {/* Thin Top Announcement Bar (#5C4033 Espresso + White Text + Social Links) */}
+      {/* Thin Top Announcement Bar (#5C4033 Espresso + White Text + Verified Social Links) */}
       <div className="w-full bg-[#5C4033] text-white text-[11px] sm:text-xs font-semibold">
         <div className="container mx-auto px-4 py-2 flex flex-wrap items-center justify-center sm:justify-between gap-x-3 gap-y-1">
           {/* Store Location Tag (Desktop) */}
@@ -65,67 +62,17 @@ export default async function Header({
             <span>البقاع • عنجر</span>
           </div>
 
-          <p className="text-center leading-snug">
-            {announcementText}
-          </p>
+          <p className="text-center leading-snug">{announcementText}</p>
 
-          {/* Social Media Links */}
-          <div className="flex items-center gap-3 shrink-0">
-            <a
-              href={`https://wa.me/${whatsappDigits}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="واتساب"
-              title="واتساب"
-              className="text-white/85 hover:text-[#E5B887] transition-colors"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-            </a>
-            <a
-              href="https://www.instagram.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="إنستغرام"
-              title="إنستغرام"
-              className="text-white/85 hover:text-[#E5B887] transition-colors"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-3.5 h-3.5"
-                aria-hidden="true"
-              >
-                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-              </svg>
-            </a>
-            <a
-              href="https://www.facebook.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="فيسبوك"
-              title="فيسبوك"
-              className="text-white/85 hover:text-[#E5B887] transition-colors"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-3.5 h-3.5"
-                aria-hidden="true"
-              >
-                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-              </svg>
-            </a>
-          </div>
+          {/* Verified Social Media Icons (WhatsApp, Instagram, TikTok, Facebook) */}
+          <SocialLinks
+            variant="announcement"
+            whatsappNumber={settings?.whatsappNumber}
+            instagramUrl={settings?.instagramUrl}
+            tiktokUrl={settings?.tiktokUrl}
+            facebookUrl={settings?.facebookUrl}
+            className="shrink-0"
+          />
         </div>
       </div>
 

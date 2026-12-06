@@ -2,16 +2,35 @@
 
 import { createContext, useContext } from "react";
 import type { PublicStoreSettings } from "@/lib/store-settings";
+import {
+  OFFICIAL_FACEBOOK_URL,
+  OFFICIAL_INSTAGRAM_URL,
+  OFFICIAL_TIKTOK_URL,
+  OFFICIAL_WHATSAPP_NUMBER,
+} from "@/lib/social-links";
+
+const envWhatsapp = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(
+  /[^\d]/g,
+  ""
+);
 
 const DEFAULT_PUBLIC_SETTINGS: PublicStoreSettings = {
   storeName: "متجر النور",
   storeAddress: "لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس",
-  whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "96181473454").replace(/[^\d]/g, ""),
+  whatsappNumber:
+    envWhatsapp && envWhatsapp !== "96181473454"
+      ? envWhatsapp
+      : OFFICIAL_WHATSAPP_NUMBER,
+  instagramUrl: OFFICIAL_INSTAGRAM_URL,
+  tiktokUrl: OFFICIAL_TIKTOK_URL,
+  facebookUrl: OFFICIAL_FACEBOOK_URL,
   defaultShippingFee: 3,
-  announcementText: "توصيل سريع إلى كافة المناطق اللبنانية",
+  announcementText: "توصيل سريع لكافة المناطق اللبنانية • أسعار جملة ومفرق",
 };
 
-const StoreSettingsContext = createContext<PublicStoreSettings>(DEFAULT_PUBLIC_SETTINGS);
+const StoreSettingsContext = createContext<PublicStoreSettings>(
+  DEFAULT_PUBLIC_SETTINGS
+);
 
 export function StoreSettingsProvider({
   settings,

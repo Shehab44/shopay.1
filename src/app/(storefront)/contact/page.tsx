@@ -1,21 +1,85 @@
-import { Phone, Mail, Clock, MessageCircle, MapPin } from "lucide-react";
+import { Phone, Mail, Clock, MapPin } from "lucide-react";
 import ContactForm from "@/components/contact/ContactForm";
 import { getPublicStoreSettings } from "@/lib/store-settings";
+import {
+  OFFICIAL_FACEBOOK_URL,
+  OFFICIAL_INSTAGRAM_URL,
+  OFFICIAL_TIKTOK_URL,
+  buildWhatsAppUrl,
+  cleanWhatsAppDigits,
+  normalizeExternalUrl,
+} from "@/lib/social-links";
+import {
+  WhatsAppIcon,
+  InstagramIcon,
+  TikTokIcon,
+  FacebookIcon,
+} from "@/components/layout/SocialIcons";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "تواصل معنا | متجر النور (ALNOOR STORE)",
+  title: "تواصل معنا | ALNOOR STORE",
   description:
-    "تواصل مع فريق خدمة العملاء في متجر النور (ALNOOR STORE) — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+    "تواصل مع فريق خدمة العملاء في ALNOOR STORE — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
 };
 
 export default async function ContactPage() {
   const settings = await getPublicStoreSettings();
-  const cleanDigits = (settings.whatsappNumber || "").replace(/[^\d]/g, "");
-  const message = encodeURIComponent(`مرحباً، لدي استفسار بخصوص منتجات ${settings.storeName}.`);
-  const whatsappLink = cleanDigits ? `https://wa.me/${cleanDigits}?text=${message}` : null;
+  const cleanDigits = cleanWhatsAppDigits(settings.whatsappNumber);
+  const whatsappChatLink = buildWhatsAppUrl(
+    cleanDigits,
+    `مرحباً، لدي استفسار بخصوص منتجات ALNOOR STORE.`
+  );
+  const whatsappDirectLink = buildWhatsAppUrl(cleanDigits);
+  const instagramUrl = normalizeExternalUrl(
+    settings.instagramUrl,
+    OFFICIAL_INSTAGRAM_URL
+  );
+  const tiktokUrl = normalizeExternalUrl(
+    settings.tiktokUrl,
+    OFFICIAL_TIKTOK_URL
+  );
+  const facebookUrl = normalizeExternalUrl(
+    settings.facebookUrl,
+    OFFICIAL_FACEBOOK_URL
+  );
+
+  const socialChannels = [
+    {
+      key: "whatsapp",
+      name: "واتساب",
+      handle: `+${cleanDigits}`,
+      href: whatsappDirectLink,
+      ariaLabel: "تواصل معنا عبر واتساب ALNOOR STORE",
+      Icon: WhatsAppIcon,
+    },
+    {
+      key: "instagram",
+      name: "إنستغرام",
+      handle: "@alnoor.lb",
+      href: instagramUrl,
+      ariaLabel: "حساب ALNOOR STORE على إنستغرام",
+      Icon: InstagramIcon,
+    },
+    {
+      key: "tiktok",
+      name: "تيك توك",
+      handle: "@alnoor.lb",
+      href: tiktokUrl,
+      ariaLabel: "حساب ALNOOR STORE على تيك توك",
+      Icon: TikTokIcon,
+    },
+    {
+      key: "facebook",
+      name: "فيسبوك",
+      handle: "ALNOOR STORE",
+      href: facebookUrl,
+      ariaLabel: "صفحة ALNOOR STORE على فيسبوك",
+      Icon: FacebookIcon,
+    },
+  ];
 
   return (
     <div className="min-h-screen py-12 md:py-16">
@@ -25,7 +89,7 @@ export default async function ContactPage() {
             يسعدنا <span className="text-[#5C4033]">تواصلك</span> معنا
           </h1>
           <p className="text-[#57534E] max-w-2xl mx-auto text-base">
-            فريق {settings.storeName} متاح دائماً للإجابة على استفساراتك، ومساعدتك في طلبات المفرق والجملة، ومتابعة التوصيل.
+            فريق <span dir="ltr" className="font-bold text-[#1C1917]">ALNOOR STORE</span> متاح دائماً للإجابة على استفساراتك، ومساعدتك في طلبات المفرق والجملة، ومتابعة التوصيل.
           </p>
         </div>
 
@@ -36,8 +100,12 @@ export default async function ContactPage() {
                 <MapPin className="w-5 h-5 text-[#B87333]" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#1C1917] mb-1">العنوان الرسمي</h3>
-                <p className="text-sm text-[#57534E] leading-relaxed">{settings.storeAddress}</p>
+                <h3 className="text-base font-bold text-[#1C1917] mb-1">
+                  العنوان الرسمي
+                </h3>
+                <p className="text-sm text-[#57534E] leading-relaxed">
+                  {settings.storeAddress}
+                </p>
               </div>
             </div>
 
@@ -46,16 +114,19 @@ export default async function ContactPage() {
                 <Phone className="w-5 h-5 text-[#B87333]" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#1C1917] mb-1">خدمة العملاء والواتساب</h3>
-                <p className="text-sm text-[#57534E]">
-                  {cleanDigits ? (
-                    <span dir="ltr" className="font-mono font-bold text-[#5C4033] tabular-nums">
-                      +{cleanDigits}
-                    </span>
-                  ) : (
-                    "متاح للمراسلة عبر واتساب"
-                  )}
-                </p>
+                <h3 className="text-base font-bold text-[#1C1917] mb-1">
+                  خدمة العملاء والواتساب
+                </h3>
+                <a
+                  href={whatsappDirectLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  dir="ltr"
+                  aria-label="رقم واتساب خدمة العملاء"
+                  className="text-sm font-mono font-bold text-[#5C4033] hover:text-[#B87333] tabular-nums transition-colors"
+                >
+                  +{cleanDigits}
+                </a>
               </div>
             </div>
 
@@ -64,7 +135,9 @@ export default async function ContactPage() {
                 <Mail className="w-5 h-5 text-[#B87333]" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#1C1917] mb-1">البريد الإلكتروني</h3>
+                <h3 className="text-base font-bold text-[#1C1917] mb-1">
+                  البريد الإلكتروني
+                </h3>
                 <p className="text-sm text-[#57534E]">info@alnoor-lb.com</p>
               </div>
             </div>
@@ -74,23 +147,62 @@ export default async function ContactPage() {
                 <Clock className="w-5 h-5 text-[#B87333]" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#1C1917] mb-1">ساعات العمل</h3>
-                <p className="text-sm text-[#57534E]">الإثنين - السبت: 9:00 صباحاً - 6:00 مساءً</p>
-                <p className="text-xs text-[#57534E]/80 mt-0.5">الأحد: عطلة أسبوعية</p>
+                <h3 className="text-base font-bold text-[#1C1917] mb-1">
+                  ساعات العمل
+                </h3>
+                <p className="text-sm text-[#57534E]">
+                  الإثنين - السبت: 9:00 صباحاً - 6:00 مساءً
+                </p>
+                <p className="text-xs text-[#57534E]/80 mt-0.5">
+                  الأحد: عطلة أسبوعية
+                </p>
               </div>
             </div>
 
-            {whatsappLink && (
-              <a
-                href={whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2.5 w-full bg-[#5C4033] hover:bg-[#463026] text-white py-3.5 px-6 rounded-lg font-bold text-base transition-colors"
-              >
-                <MessageCircle className="w-5 h-5 text-[#B87333]" />
-                تحدث معنا عبر واتساب الآن
-              </a>
-            )}
+            {/* Verified Social Media Accounts */}
+            <div className="bg-white p-5 rounded-lg border border-[#EAE4DC]">
+              <h3 className="text-base font-bold text-[#1C1917] mb-3">
+                منصات التواصل الاجتماعي الرسمية
+              </h3>
+              <div className="grid grid-cols-2 gap-2.5">
+                {socialChannels.map(({ key, name, handle, href, ariaLabel, Icon }) => (
+                  <a
+                    key={key}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={ariaLabel}
+                    className="group flex items-center gap-3 p-3 rounded-lg bg-[#FAF7F2] border border-[#EAE4DC] hover:border-[#B87333] hover:bg-white transition-all"
+                  >
+                    <span className="w-9 h-9 rounded-lg bg-white border border-[#EAE4DC] group-hover:bg-[#5C4033] group-hover:text-white group-hover:border-[#5C4033] text-[#5C4033] flex items-center justify-center shrink-0 transition-colors">
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-xs font-extrabold text-[#1C1917] group-hover:text-[#5C4033]">
+                        {name}
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="block text-[11px] text-[#57534E] truncate"
+                      >
+                        {handle}
+                      </span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <a
+              href={whatsappChatLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="تحدث معنا عبر واتساب الآن"
+              className="flex items-center justify-center gap-2.5 w-full bg-[#5C4033] hover:bg-[#463026] text-white py-3.5 px-6 rounded-lg font-bold text-base transition-colors"
+            >
+              <WhatsAppIcon className="w-5 h-5 text-[#E5B887]" />
+              <span>تحدث معنا عبر واتساب الآن</span>
+            </a>
           </div>
 
           <div className="bg-white rounded-lg border border-[#EAE4DC] p-6">

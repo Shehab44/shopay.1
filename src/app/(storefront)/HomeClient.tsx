@@ -14,6 +14,7 @@ import {
 import ProductCard from "@/components/product/ProductCard";
 import BrandLogo from "@/components/BrandLogo";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
+import { buildWhatsAppUrl, normalizeHref } from "@/lib/social-links";
 import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import type { CategorySpotlightData } from "@/lib/storefront-stock";
 
@@ -45,10 +46,10 @@ export default function HomeClient({
   categories?: HomeCategoryItem[];
 }) {
   const { whatsappNumber } = useStoreSettings();
-  const cleanWhatsapp = (whatsappNumber || "96181473454").replace(/[^\d]/g, "");
-  const whatsappUrl = `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
+  const whatsappUrl = buildWhatsAppUrl(
+    whatsappNumber,
     "مرحباً، أود الاستفسار عن منتجات ومواعيد صالة عرض ALNOOR STORE في عنجر."
-  )}`;
+  );
 
   // Dynamically construct tabs strictly from real non-empty DB datasets
   const availableTabs = useMemo(() => {
@@ -146,20 +147,39 @@ export default function HomeClient({
       <section className="container mx-auto px-4">
         {banners && banners.length > 0 ? (
           <div className="flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar">
-            {banners.map((banner, idx) => (
-              <Link
-                key={banner.id}
-                href={banner.linkUrl || "/category/all"}
-                className="w-full md:min-w-0 md:flex-1 shrink-0 snap-center block relative rounded-xl sm:rounded-2xl overflow-hidden border border-stone-200/80 bg-[#F7F3EF]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={banner.imageUrl}
-                  alt={`عرض ALNOOR STORE ${idx + 1}`}
-                  className="w-full h-auto max-h-[220px] sm:max-h-[340px] md:max-h-[420px] object-cover block"
-                />
-              </Link>
-            ))}
+            {banners.map((banner, idx) => {
+              const bannerHref = normalizeHref(banner.linkUrl, "/category/all");
+              const isExternal = /^https?:\/\//i.test(bannerHref);
+              return isExternal ? (
+                <a
+                  key={banner.id}
+                  href={bannerHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full md:min-w-0 md:flex-1 shrink-0 snap-center block relative rounded-xl sm:rounded-2xl overflow-hidden border border-stone-200/80 bg-[#F7F3EF]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={banner.imageUrl}
+                    alt={`عرض ALNOOR STORE ${idx + 1}`}
+                    className="w-full h-auto max-h-[220px] sm:max-h-[340px] md:max-h-[420px] object-cover block"
+                  />
+                </a>
+              ) : (
+                <Link
+                  key={banner.id}
+                  href={bannerHref}
+                  className="w-full md:min-w-0 md:flex-1 shrink-0 snap-center block relative rounded-xl sm:rounded-2xl overflow-hidden border border-stone-200/80 bg-[#F7F3EF]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={banner.imageUrl}
+                    alt={`عرض ALNOOR STORE ${idx + 1}`}
+                    className="w-full h-auto max-h-[220px] sm:max-h-[340px] md:max-h-[420px] object-cover block"
+                  />
+                </Link>
+              );
+            })}
           </div>
         ) : (
           <div className="relative rounded-2xl overflow-hidden border border-stone-200/80 bg-gradient-to-bl from-[#FAF6F2] via-white to-[#F7F3EF] px-5 py-7 sm:px-8 sm:py-10 md:px-12 md:py-12">

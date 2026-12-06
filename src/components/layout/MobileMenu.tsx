@@ -18,6 +18,8 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
+import { SocialLinks } from "./SocialIcons";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 
 export interface NavCategoryItem {
   id: number;
@@ -37,6 +39,7 @@ export default function MobileMenu({
   hasOffers?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const settings = useStoreSettings();
   const isClient = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -221,6 +224,19 @@ export default function MobileMenu({
             <MapPin className="w-4 h-4 text-[#B87333]" />
             <span>تواصل معنا وموقع المتجر</span>
           </Link>
+
+          <div className="pt-3 mt-2 border-t border-stone-200/70 px-2">
+            <span className="block text-[11px] font-bold text-stone-400 mb-2.5">
+              تابعنا وتواصل معنا
+            </span>
+            <SocialLinks
+              variant="mobile"
+              whatsappNumber={settings.whatsappNumber}
+              instagramUrl={settings.instagramUrl}
+              tiktokUrl={settings.tiktokUrl}
+              facebookUrl={settings.facebookUrl}
+            />
+          </div>
         </div>
       </aside>
     </div>
