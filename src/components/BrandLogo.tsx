@@ -56,8 +56,8 @@ const MARK_SIZES = {
 
 const LOGO_SIZES = {
   sm: "h-8 w-auto",
-  md: "h-9 sm:h-11 w-auto",
-  lg: "h-14 sm:h-16 w-auto",
+  md: "h-8 sm:h-10 lg:h-11 w-auto",
+  lg: "h-12 sm:h-16 w-auto",
 } as const;
 
 /**

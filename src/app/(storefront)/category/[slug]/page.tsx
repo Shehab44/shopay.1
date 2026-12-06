@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
@@ -33,8 +32,6 @@ export default async function CategoryPage({
     }
   }
 
-  const categoryName = isAll ? 'الكل' : category?.nameAr;
-
   const subCategory = typeof resolvedSearchParams.subCategory === 'string' && resolvedSearchParams.subCategory.trim() !== ''
     ? resolvedSearchParams.subCategory.trim()
     : undefined;
@@ -66,6 +63,11 @@ export default async function CategoryPage({
   const minPrice = resolvedSearchParams.min ? parseFloat(resolvedSearchParams.min as string) : undefined;
   const maxPrice = resolvedSearchParams.max ? parseFloat(resolvedSearchParams.max as string) : undefined;
   const sort = resolvedSearchParams.sort as string || "newest";
+  const categoryName = isAll
+    ? maxPrice === 10 && !minPrice
+      ? 'منتجات تحت الـ $10'
+      : 'جميع المنتجات'
+    : category?.nameAr;
 
   const extraAnd: Prisma.ProductWhereInput[] = [];
 

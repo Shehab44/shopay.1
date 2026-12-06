@@ -25,7 +25,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
     ? Number(process.env.MANARA_MARKUP_PERCENT)
     : 30,
   defaultShippingFee: 3,
-  announcementText: 'توصيل سريع إلى كافة المناطق اللبنانية',
+  announcementText: 'توصيل سريع لكافة المناطق اللبنانية • أسعار جملة ومفرق',
 };
 
 export async function getStoreSettings(): Promise<StoreSettingsData> {
