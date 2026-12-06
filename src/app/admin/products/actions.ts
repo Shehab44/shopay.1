@@ -6,25 +6,10 @@ import { Prisma } from '@prisma/client';
 import { requireStaff } from '@/lib/auth-guard';
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-
-const HAS_IMAGE_CONDITION: Prisma.ProductWhereInput = {
-  OR: [
-    {
-      AND: [
-        { mainImageUrl: { not: null } },
-        { NOT: { mainImageUrl: '' } },
-      ],
-    },
-    { images: { some: {} } },
-  ],
-};
-
-const NO_IMAGE_CONDITION: Prisma.ProductWhereInput = {
-  AND: [
-    { OR: [{ mainImageUrl: null }, { mainImageUrl: '' }] },
-    { images: { none: {} } },
-  ],
-};
+import {
+  PRODUCT_HAS_IMAGE_WHERE,
+  PRODUCT_NO_IMAGE_WHERE,
+} from '@/lib/storefront-stock';
 
 const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'price',
@@ -42,12 +27,13 @@ const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
 
 export type AdminProductTab =
   | 'all'
+  | 'in_stock'
+  | 'photographed'
   | 'new_items'
   | 'reviewed'
   | 'zero_price'
   | 'zero_stock'
-  | 'pending_photo'
-  | 'photographed';
+  | 'pending_photo';
 
 export async function getMoreProducts(
   q: string,
@@ -79,16 +65,22 @@ export async function getMoreProducts(
   }
 
   if (isPhotographer) {
-    if (tab === 'photographed') {
-      andConditions.push(HAS_IMAGE_CONDITION);
+    if (tab === 'in_stock') {
+      andConditions.push({ stockQuantity: { gt: 0 } });
+    } else if (tab === 'photographed') {
+      andConditions.push(PRODUCT_HAS_IMAGE_WHERE);
     } else if (tab === 'new_items') {
       andConditions.push({ createdAt: { gte: sevenDaysAgo } });
     } else {
-      andConditions.push(NO_IMAGE_CONDITION);
+      andConditions.push(PRODUCT_NO_IMAGE_WHERE);
       andConditions.push({ stockQuantity: { gt: 0 } });
     }
   } else {
-    if (tab === 'new_items') {
+    if (tab === 'in_stock') {
+      andConditions.push({ stockQuantity: { gt: 0 } });
+    } else if (tab === 'photographed') {
+      andConditions.push(PRODUCT_HAS_IMAGE_WHERE);
+    } else if (tab === 'new_items') {
       andConditions.push({ createdAt: { gte: sevenDaysAgo } });
     } else if (tab === 'reviewed') {
       andConditions.push({ OR: [{ isPriceLocked: true }, { isReviewed: true }] });

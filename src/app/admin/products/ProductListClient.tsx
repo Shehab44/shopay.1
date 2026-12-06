@@ -81,14 +81,16 @@ function StudioImageDropzone({
   onUploaded: (newUrl: string) => void;
 }) {
   const [imageUrl, setImageUrl] = useState<string | null>(currentImageUrl);
+  const [prevImageUrl, setPrevImageUrl] = useState<string | null>(currentImageUrl);
   const [uploading, setUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  if (currentImageUrl !== prevImageUrl) {
+    setPrevImageUrl(currentImageUrl);
     setImageUrl(currentImageUrl);
-  }, [currentImageUrl]);
+  }
 
   const uploadImageFile = useCallback(
     async (file: File) => {
@@ -264,15 +266,15 @@ function InlineNameCell({
 }) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState<string>(product.nameAr || "");
+  const [prevName, setPrevName] = useState<string>(product.nameAr || "");
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!isEditing) {
-      setDraft(product.nameAr || "");
-    }
-  }, [product.nameAr, isEditing]);
+  if (!isEditing && (product.nameAr || "") !== prevName) {
+    setPrevName(product.nameAr || "");
+    setDraft(product.nameAr || "");
+  }
 
   useEffect(() => {
     if (isEditing) {
@@ -384,12 +386,14 @@ function InlinePricingInputCell({
   const costPrice = Number(product.costPrice ?? 0);
 
   const [draft, setDraft] = useState<string>(initialPrice.toFixed(2));
+  const [prevPrice, setPrevPrice] = useState(product.price);
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
 
-  useEffect(() => {
+  if (product.price !== prevPrice) {
+    setPrevPrice(product.price);
     setDraft(Number(product.price ?? 0).toFixed(2));
-  }, [product.price]);
+  }
 
   const numericDraft = parseFloat(draft);
   const validDraft = Number.isFinite(numericDraft) && numericDraft >= 0 ? numericDraft : initialPrice;
@@ -660,18 +664,20 @@ export default function ProductListClient({
   activeTab,
   selectedCategoryId,
   userRole = "ADMIN",
+  usePagination = false,
 }: {
   initialProducts: any[];
   q: string;
   activeTab: AdminProductTab;
   selectedCategoryId?: number | null;
   userRole?: StaffRole;
+  usePagination?: boolean;
 }) {
   const isPhotographer = userRole === "PHOTOGRAPHER";
 
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(initialProducts.length === 30);
+  const [hasMore, setHasMore] = useState(!usePagination && initialProducts.length === 30);
   const [prevInitial, setPrevInitial] = useState(initialProducts);
   const [isLoading, setIsLoading] = useState(false);
   const [hoveredRowId, setHoveredRowId] = useState<number | null>(null);
@@ -681,7 +687,7 @@ export default function ProductListClient({
     setPrevInitial(initialProducts);
     setProducts(initialProducts);
     setPage(1);
-    setHasMore(initialProducts.length === 30);
+    setHasMore(!usePagination && initialProducts.length === 30);
   }
 
   const handleProductUpdated = useCallback((updatedProduct: any) => {

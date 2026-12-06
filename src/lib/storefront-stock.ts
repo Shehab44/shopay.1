@@ -1,19 +1,43 @@
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
 
+const INVALID_IMAGE_VALUES = ['', '[]', 'null', 'undefined'];
+
 /**
- * Condition for products that have at least one image (mainImageUrl or gallery image).
+ * Condition for products that have at least one genuine uploaded image
+ * (excluding null, empty strings, "[]", or placeholder/default images).
  */
 export const PRODUCT_HAS_IMAGE_WHERE: Prisma.ProductWhereInput = {
   OR: [
     {
       AND: [
         { mainImageUrl: { not: null } },
-        { NOT: { mainImageUrl: '' } },
+        { NOT: { mainImageUrl: { in: INVALID_IMAGE_VALUES } } },
+        { NOT: { mainImageUrl: { contains: 'placeholder' } } },
+        { NOT: { mainImageUrl: { contains: 'no-image' } } },
+        { NOT: { mainImageUrl: { contains: 'default' } } },
       ],
     },
-    { images: { some: {} } },
+    {
+      images: {
+        some: {
+          AND: [
+            { NOT: { url: { in: INVALID_IMAGE_VALUES } } },
+            { NOT: { url: { contains: 'placeholder' } } },
+            { NOT: { url: { contains: 'no-image' } } },
+            { NOT: { url: { contains: 'default' } } },
+          ],
+        },
+      },
+    },
   ],
+};
+
+/**
+ * Exact logical complement of PRODUCT_HAS_IMAGE_WHERE for products without a real image.
+ */
+export const PRODUCT_NO_IMAGE_WHERE: Prisma.ProductWhereInput = {
+  NOT: PRODUCT_HAS_IMAGE_WHERE,
 };
 
 /**

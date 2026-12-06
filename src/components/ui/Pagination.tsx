@@ -6,33 +6,41 @@ interface PaginationProps {
   createPageURL: (pageNumber: number | string) => string;
 }
 
-export default function Pagination({ totalPages, currentPage, createPageURL }: PaginationProps) {
+export default function Pagination({
+  totalPages,
+  currentPage,
+  createPageURL,
+}: PaginationProps) {
   if (totalPages <= 1) return null;
 
   const generatePagination = () => {
-    // If total pages is 7 or less, show all pages
     if (totalPages <= 7) {
       return Array.from({ length: totalPages }, (_, i) => i + 1);
     }
 
-    // If current page is among the first 3
     if (currentPage <= 3) {
-      return [1, 2, 3, 4, '...', totalPages - 1, totalPages];
+      return [1, 2, 3, 4, "...", totalPages - 1, totalPages];
     }
 
-    // If current page is among the last 3
     if (currentPage >= totalPages - 2) {
-      return [1, 2, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+      return [
+        1,
+        2,
+        "...",
+        totalPages - 3,
+        totalPages - 2,
+        totalPages - 1,
+        totalPages,
+      ];
     }
 
-    // If current page is somewhere in the middle
     return [
       1,
-      '...',
+      "...",
       currentPage - 1,
       currentPage,
       currentPage + 1,
-      '...',
+      "...",
       totalPages,
     ];
   };
@@ -40,67 +48,115 @@ export default function Pagination({ totalPages, currentPage, createPageURL }: P
   const allPages = generatePagination();
 
   return (
-    <div className="flex items-center justify-center gap-1 md:gap-2 mt-12" dir="ltr">
-      {/* Prev Button (LTR means prev is left arrow, but since our layout is RTL, let's keep dir="rtl" or handle correctly) */}
-      <div className="flex flex-row-reverse items-center justify-center gap-1 md:gap-2 w-full" dir="rtl">
-        {/* Previous Button (Right Arrow in RTL) */}
-        {currentPage <= 1 ? (
-          <span className="w-10 h-10 flex items-center justify-center rounded-lg border border-shopay-gray-light text-shopay-black/30 cursor-not-allowed bg-transparent">
-             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-          </span>
-        ) : (
-          <Link
-            href={createPageURL(currentPage - 1)}
-            className="w-10 h-10 flex items-center justify-center rounded-lg border border-shopay-gray-light hover:bg-shopay-gray-light text-shopay-black transition-colors bg-transparent"
-            aria-label="الصفحة السابقة"
+    <nav
+      aria-label="ترقيم الصفحات"
+      className="flex flex-wrap items-center justify-center gap-1.5"
+      dir="rtl"
+    >
+      {/* Previous Button */}
+      {currentPage <= 1 ? (
+        <span className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 text-stone-300 cursor-not-allowed bg-white">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-          </Link>
-        )}
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </span>
+      ) : (
+        <Link
+          href={createPageURL(currentPage - 1)}
+          className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 bg-white hover:bg-[#FAF6F2] hover:border-[#B87333] text-[#1C1917] transition-colors"
+          aria-label="الصفحة السابقة"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </Link>
+      )}
 
-        {/* Page Numbers */}
-        {allPages.map((page, index) => {
-          if (page === '...') {
-            return (
-              <span key={`ellipsis-${index}`} className="w-10 h-10 flex items-center justify-center text-shopay-black/50">
-                ...
-              </span>
-            );
-          }
-
-          const isActive = page === currentPage;
-
+      {/* Page Numbers */}
+      {allPages.map((page, index) => {
+        if (page === "...") {
           return (
-            <Link
-              key={page}
-              href={createPageURL(page)}
-              className={`w-10 h-10 flex items-center justify-center rounded-lg text-sm font-medium transition-colors ${
-                isActive
-                  ? 'bg-shopay-purple text-shopay-white pointer-events-none'
-                  : 'bg-transparent text-shopay-black hover:bg-shopay-gray-light'
-              }`}
-              aria-current={isActive ? 'page' : undefined}
+            <span
+              key={`ellipsis-${index}`}
+              className="w-9 h-9 flex items-center justify-center text-stone-400 text-xs font-bold"
             >
-              {page}
-            </Link>
+              ...
+            </span>
           );
-        })}
+        }
 
-        {/* Next Button (Left Arrow in RTL) */}
-        {currentPage >= totalPages ? (
-          <span className="w-10 h-10 flex items-center justify-center rounded-lg border border-shopay-gray-light text-shopay-black/30 cursor-not-allowed bg-transparent">
-             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-          </span>
-        ) : (
+        const isActive = page === currentPage;
+
+        return (
           <Link
-            href={createPageURL(currentPage + 1)}
-            className="w-10 h-10 flex items-center justify-center rounded-lg border border-shopay-gray-light hover:bg-shopay-gray-light text-shopay-black transition-colors bg-transparent"
-            aria-label="الصفحة التالية"
+            key={page}
+            href={createPageURL(page)}
+            className={`min-w-9 h-9 px-2.5 flex items-center justify-center rounded-lg text-xs sm:text-sm font-bold tabular-nums transition-colors ${
+              isActive
+                ? "bg-[#5C4033] text-white pointer-events-none shadow-xs"
+                : "bg-white border border-stone-200 text-[#1C1917] hover:bg-[#FAF6F2] hover:border-[#B87333]"
+            }`}
+            aria-current={isActive ? "page" : undefined}
           >
-             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            {page}
           </Link>
-        )}
-      </div>
-    </div>
+        );
+      })}
+
+      {/* Next Button */}
+      {currentPage >= totalPages ? (
+        <span className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 text-stone-300 cursor-not-allowed bg-white">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </span>
+      ) : (
+        <Link
+          href={createPageURL(currentPage + 1)}
+          className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 bg-white hover:bg-[#FAF6F2] hover:border-[#B87333] text-[#1C1917] transition-colors"
+          aria-label="الصفحة التالية"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </Link>
+      )}
+    </nav>
   );
 }

@@ -2,25 +2,10 @@ import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
 import { requireStaff } from '@/lib/auth-guard';
-
-const HAS_IMAGE_CONDITION: Prisma.ProductWhereInput = {
-  OR: [
-    {
-      AND: [
-        { mainImageUrl: { not: null } },
-        { NOT: { mainImageUrl: '' } },
-      ],
-    },
-    { images: { some: {} } },
-  ],
-};
-
-const NO_IMAGE_CONDITION: Prisma.ProductWhereInput = {
-  AND: [
-    { OR: [{ mainImageUrl: null }, { mainImageUrl: '' }] },
-    { images: { none: {} } },
-  ],
-};
+import {
+  PRODUCT_HAS_IMAGE_WHERE,
+  PRODUCT_NO_IMAGE_WHERE,
+} from '@/lib/storefront-stock';
 
 export async function GET(request: Request) {
   const authResult = await requireStaff();
@@ -54,17 +39,23 @@ export async function GET(request: Request) {
     }
 
     if (isPhotographer) {
-      if (tab === 'photographed') {
-        andConditions.push(HAS_IMAGE_CONDITION);
+      if (tab === 'in_stock') {
+        andConditions.push({ stockQuantity: { gt: 0 } });
+      } else if (tab === 'photographed') {
+        andConditions.push(PRODUCT_HAS_IMAGE_WHERE);
       } else if (tab === 'new_items') {
         andConditions.push({ createdAt: { gte: sevenDaysAgo } });
       } else {
         // Default: pending_photo (in stock & missing image)
-        andConditions.push(NO_IMAGE_CONDITION);
+        andConditions.push(PRODUCT_NO_IMAGE_WHERE);
         andConditions.push({ stockQuantity: { gt: 0 } });
       }
     } else {
-      if (tab === 'new_items') {
+      if (tab === 'in_stock') {
+        andConditions.push({ stockQuantity: { gt: 0 } });
+      } else if (tab === 'photographed') {
+        andConditions.push(PRODUCT_HAS_IMAGE_WHERE);
+      } else if (tab === 'new_items') {
         andConditions.push({ createdAt: { gte: sevenDaysAgo } });
       } else if (tab === 'reviewed') {
         andConditions.push({ OR: [{ isPriceLocked: true }, { isReviewed: true }] });
@@ -79,49 +70,15 @@ export async function GET(request: Request) {
       andConditions.length > 0 ? { AND: andConditions } : {};
 
     if (isPhotographer) {
-      // Strictly redact costPrice, price, manaraBasePrice, stockQuantity for PHOTOGRAPHER
-      const [products, total, pendingPhotoCount, photographedCount, newItemsCount] =
-        await Promise.all([
-          prisma.product.findMany({
-            where,
-            select: {
-              id: true,
-              matCode: true,
-              barcode: true,
-              nameAr: true,
-              mainImageUrl: true,
-              categoryId: true,
-              createdAt: true,
-              category: { select: { id: true, codePrefix: true, nameAr: true } },
-            },
-            skip: (page - 1) * limit,
-            take: limit,
-            orderBy: { id: 'desc' },
-          }),
-          prisma.product.count({ where }),
-          prisma.product.count({
-            where: { AND: [NO_IMAGE_CONDITION, { stockQuantity: { gt: 0 } }] },
-          }),
-          prisma.product.count({ where: HAS_IMAGE_CONDITION }),
-          prisma.product.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
-        ]);
-
-      return NextResponse.json({
-        success: true,
+      // Strictly redact costPrice, price, compareAtPrice, manaraBasePrice, stockQuantity for PHOTOGRAPHER
+      const [
         products,
         total,
-        page,
-        limit,
-        counts: {
-          pendingPhoto: pendingPhotoCount,
-          photographed: photographedCount,
-          newItems: newItemsCount,
-        },
-      });
-    }
-
-    const [products, total, allCount, newItemsCount, reviewedCount, zeroPriceCount, zeroStockCount] =
-      await Promise.all([
+        pendingPhotoCount,
+        inStockCount,
+        photographedCount,
+        newItemsCount,
+      ] = await Promise.all([
         prisma.product.findMany({
           where,
           select: {
@@ -130,13 +87,6 @@ export async function GET(request: Request) {
             barcode: true,
             nameAr: true,
             mainImageUrl: true,
-            costPrice: true,
-            price: true,
-            compareAtPrice: true,
-            stockQuantity: true,
-            isActive: true,
-            isPriceLocked: true,
-            isReviewed: true,
             categoryId: true,
             createdAt: true,
             category: { select: { id: true, codePrefix: true, nameAr: true } },
@@ -146,14 +96,74 @@ export async function GET(request: Request) {
           orderBy: { id: 'desc' },
         }),
         prisma.product.count({ where }),
-        prisma.product.count(),
-        prisma.product.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
         prisma.product.count({
-          where: { OR: [{ isPriceLocked: true }, { isReviewed: true }] },
+          where: { AND: [PRODUCT_NO_IMAGE_WHERE, { stockQuantity: { gt: 0 } }] },
         }),
-        prisma.product.count({ where: { price: { lte: 0 } } }),
-        prisma.product.count({ where: { stockQuantity: { lte: 0 } } }),
+        prisma.product.count({ where: { stockQuantity: { gt: 0 } } }),
+        prisma.product.count({ where: PRODUCT_HAS_IMAGE_WHERE }),
+        prisma.product.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
       ]);
+
+      return NextResponse.json({
+        success: true,
+        products,
+        total,
+        page,
+        limit,
+        counts: {
+          pendingPhoto: pendingPhotoCount,
+          inStock: inStockCount,
+          photographed: photographedCount,
+          newItems: newItemsCount,
+        },
+      });
+    }
+
+    const [
+      products,
+      total,
+      allCount,
+      inStockCount,
+      photographedCount,
+      newItemsCount,
+      reviewedCount,
+      zeroPriceCount,
+      zeroStockCount,
+    ] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        select: {
+          id: true,
+          matCode: true,
+          barcode: true,
+          nameAr: true,
+          mainImageUrl: true,
+          costPrice: true,
+          price: true,
+          compareAtPrice: true,
+          stockQuantity: true,
+          isActive: true,
+          isPriceLocked: true,
+          isReviewed: true,
+          categoryId: true,
+          createdAt: true,
+          category: { select: { id: true, codePrefix: true, nameAr: true } },
+        },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { id: 'desc' },
+      }),
+      prisma.product.count({ where }),
+      prisma.product.count(),
+      prisma.product.count({ where: { stockQuantity: { gt: 0 } } }),
+      prisma.product.count({ where: PRODUCT_HAS_IMAGE_WHERE }),
+      prisma.product.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+      prisma.product.count({
+        where: { OR: [{ isPriceLocked: true }, { isReviewed: true }] },
+      }),
+      prisma.product.count({ where: { price: { lte: 0 } } }),
+      prisma.product.count({ where: { stockQuantity: { lte: 0 } } }),
+    ]);
 
     return NextResponse.json({
       success: true,
@@ -163,6 +173,8 @@ export async function GET(request: Request) {
       limit,
       counts: {
         all: allCount,
+        inStock: inStockCount,
+        photographed: photographedCount,
         newItems: newItemsCount,
         reviewed: reviewedCount,
         zeroPrice: zeroPriceCount,
@@ -170,7 +182,10 @@ export async function GET(request: Request) {
       },
     });
   } catch (error: unknown) {
-    console.error('Admin list products error:', error instanceof Error ? error.message : String(error));
+    console.error(
+      'Admin list products error:',
+      error instanceof Error ? error.message : String(error)
+    );
     return NextResponse.json(
       { success: false, error: 'حدث خطأ أثناء جلب قائمة المنتجات' },
       { status: 500 }
