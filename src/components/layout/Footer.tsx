@@ -16,11 +16,11 @@ export default function Footer({ settings }: { settings?: PublicStoreSettings })
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
           {/* Brand Info */}
           <div>
-            <Link href="/" className="mb-4 inline-flex items-center group">
-              <BrandLogo size="md" theme="dark" arabicTitle={storeName} />
+            <Link href="/" className="mb-4 inline-flex items-center group" aria-label="ALNOOR STORE">
+              <BrandLogo size="md" theme="dark" />
             </Link>
             <p className="text-[#EAE4DC]/80 text-sm leading-relaxed mb-6">
-              {storeName} (ALNOOR STORE) — خيارك الموثوق لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار المفرق والجملة وتوصيل سريع في كافة المناطق اللبنانية.
+              ALNOOR STORE — خيارك الموثوق لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار المفرق والجملة وتوصيل سريع في كافة المناطق اللبنانية.
             </p>
             <FooterActions whatsappNumber={whatsappNumber} storeName={storeName} />
           </div>
@@ -120,7 +120,7 @@ export default function Footer({ settings }: { settings?: PublicStoreSettings })
 
         <div className="border-t border-white/10 pt-5 text-center">
           <p className="text-[#EAE4DC]/60 text-xs">
-            &copy; {new Date().getFullYear()} {storeName} (ALNOOR STORE). جميع الحقوق محفوظة.
+            &copy; {new Date().getFullYear()} ALNOOR STORE. جميع الحقوق محفوظة.
           </p>
         </div>
       </div>

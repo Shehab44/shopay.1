@@ -1,44 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 128" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 92" fill="none" direction="ltr">
   <!-- ALNOOR STORE Folded N + Ascending Copper Arrow -->
-  <g transform="translate(8, 4)">
-    <polygon points="42,42 62,42 86,106 66,106" fill="#463026" />
-    <polygon points="10,106 30,106 62,42 42,42" fill="#5C4033" />
-    <polygon points="66,106 86,106 117,44 127,49 121.5,15 91,31 101,36" fill="#B87333" />
+  <g>
+    <polygon points="32,27 52,27 76,91 56,91" fill="#463026" />
+    <polygon points="0,91 20,91 52,27 32,27" fill="#5C4033" />
+    <polygon points="56,91 76,91 107,29 117,34 111.5,0 81,16 91,21" fill="#B87333" />
   </g>
 
-  <!-- Brand Typography: ALNOOR STORE & متجر النور -->
+  <!-- Brand Typography: ALNOOR STORE (English-only) -->
   <text
-    x="154"
+    x="134"
     y="56"
     fill="#1C1917"
-    font-family="Cairo, 'Segoe UI', Arial, sans-serif"
-    font-size="42"
+    font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+    font-size="50"
     font-weight="800"
     letter-spacing="2.5"
-  >
-    ALNOOR
-  </text>
+  >ALNOOR</text>
   <text
-    x="266"
-    y="82"
+    x="254"
+    y="87"
     text-anchor="middle"
     fill="#B87333"
-    font-family="Cairo, 'Segoe UI', Arial, sans-serif"
-    font-size="18"
+    font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+    font-size="21"
     font-weight="700"
-    letter-spacing="10"
-  >
-    STORE
-  </text>
-  <text
-    x="266"
-    y="108"
-    text-anchor="middle"
-    fill="#5C4033"
-    font-family="Cairo, 'Segoe UI', Tahoma, Arial, sans-serif"
-    font-size="16"
-    font-weight="700"
-  >
-    متجر النور
-  </text>
+    letter-spacing="11"
+  >STORE</text>
 </svg>

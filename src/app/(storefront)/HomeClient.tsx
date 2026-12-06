@@ -52,7 +52,7 @@ export default function HomeClient({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={banner.imageUrl}
-                  alt={`عرض متجر النور ${idx + 1}`}
+                  alt={`عرض ALNOOR STORE ${idx + 1}`}
                   className="w-full h-48 md:h-[400px] object-cover"
                 />
               </Link>

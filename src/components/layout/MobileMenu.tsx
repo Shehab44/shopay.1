@@ -39,7 +39,12 @@ export default function MobileMenu({ categories }: { categories: any[] }) {
         }`}
       >
         <div className="p-4 flex items-center justify-between border-b border-[#EAE4DC]">
-          <Link onClick={() => setIsOpen(false)} href="/" className="inline-flex items-center group">
+          <Link
+            onClick={() => setIsOpen(false)}
+            href="/"
+            className="inline-flex items-center group"
+            aria-label="ALNOOR STORE"
+          >
             <BrandLogo size="sm" theme="light" />
           </Link>
           <button onClick={() => setIsOpen(false)} className="text-[#1C1917] hover:text-[#5C4033]">

@@ -68,7 +68,7 @@ function getPageTitle(pathname: string, role: StaffRole | null): string {
   if (pathname.startsWith("/admin/banners")) return "البانرات";
   if (pathname.startsWith("/admin/users")) return "الموظفون والصلاحيات";
   if (pathname.startsWith("/admin/settings")) return "إعدادات المتجر";
-  return "إدارة متجر النور";
+  return "لوحة الإدارة — ALNOOR STORE";
 }
 
 export default function AdminShell({
@@ -124,6 +124,7 @@ export default function AdminShell({
             href={currentRole === "PHOTOGRAPHER" ? "/admin/products" : "/admin"}
             onClick={() => setIsSidebarOpen(false)}
             className="flex items-center group"
+            aria-label="ALNOOR STORE"
           >
             <BrandLogo size="sm" theme="light" />
           </Link>

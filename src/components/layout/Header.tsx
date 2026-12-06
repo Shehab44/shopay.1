@@ -19,7 +19,7 @@ export default async function Header() {
           {/* ALNOOR STORE Brand Logo */}
           <div className="flex items-center gap-3.5 shrink-0">
             <MobileMenu categories={categories} />
-            <Link href="/" className="inline-flex items-center group">
+            <Link href="/" className="inline-flex items-center group" aria-label="ALNOOR STORE">
               <BrandLogo size="md" theme="light" />
             </Link>
           </div>

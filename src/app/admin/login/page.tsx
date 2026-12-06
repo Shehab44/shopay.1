@@ -89,39 +89,47 @@ function AdminLoginForm() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
+          <form onSubmit={handleSubmit} autoComplete="on" className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+              <label
+                htmlFor="admin-email"
+                className="block text-xs font-semibold text-[#1C1917] mb-1"
+              >
                 البريد الإلكتروني
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-[#57534E] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="admin-email"
+                  name="email"
                   type="email"
                   dir="ltr"
-                  autoComplete="off"
+                  autoComplete="username"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@alnoor-lb.com"
                   className="w-full pr-9 pl-3 py-2 rounded-md border border-[#EAE4DC] bg-white text-[#1C1917] text-sm text-left focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-semibold text-[#1C1917] mb-1"
+              >
                 كلمة المرور
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#57534E] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="admin-password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••"
                   className="w-full pr-9 pl-9 py-2 rounded-md border border-[#EAE4DC] bg-white text-[#1C1917] text-sm focus:outline-none focus:border-[var(--brand-primary)]"
                 />
                 <button
