@@ -135,6 +135,7 @@ export default async function AdminProductsPage({
             mainImageUrl: true,
             costPrice: true,
             price: true,
+            compareAtPrice: true,
             stockQuantity: true,
             isActive: true,
             isPriceLocked: true,

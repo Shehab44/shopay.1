@@ -102,12 +102,26 @@ export default function ProductClient({ product }: { product: ProductWithCategor
                 رمز المادة: {product.matCode}
               </div>
 
-              <div className="flex items-baseline gap-2 mb-6">
-                <span className="text-3xl font-black text-shopay-black">
-                  {product.price.toFixed(2)}
-                </span>
-                <span className="text-lg font-bold text-shopay-black/70">{CURRENCY_SYMBOL}</span>
-                <span className="text-sm text-shopay-black/40 mr-2">شامل ضريبة القيمة المضافة</span>
+              <div className="flex flex-wrap items-baseline gap-2.5 mb-6 tabular-nums">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-3xl font-black text-shopay-black">
+                    {product.price.toFixed(2)}
+                  </span>
+                  <span className="text-lg font-bold text-shopay-black/70">{CURRENCY_SYMBOL}</span>
+                </div>
+                {product.compareAtPrice !== null &&
+                  product.compareAtPrice !== undefined &&
+                  product.compareAtPrice > product.price && (
+                    <>
+                      <span className="text-base font-bold text-stone-400 line-through">
+                        {product.compareAtPrice.toFixed(2)} {CURRENCY_SYMBOL}
+                      </span>
+                      <span className="text-xs font-extrabold text-[#B87333] bg-[#B87333]/10 px-2.5 py-0.5 rounded-full">
+                        -{Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)}%
+                      </span>
+                    </>
+                  )}
+                <span className="text-sm text-shopay-black/40 mr-1">شامل ضريبة القيمة المضافة</span>
               </div>
 
               {/* Description */}

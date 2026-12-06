@@ -28,6 +28,7 @@ const NO_IMAGE_CONDITION: Prisma.ProductWhereInput = {
 
 const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'price',
+  'compareAtPrice',
   'costPrice',
   'isPriceLocked',
   'isNameLocked',
@@ -130,6 +131,7 @@ export async function getMoreProducts(
       mainImageUrl: true,
       costPrice: true,
       price: true,
+      compareAtPrice: true,
       stockQuantity: true,
       isActive: true,
       isPriceLocked: true,
@@ -241,6 +243,19 @@ export async function updateProduct(id: number, data: any) {
     }
   }
 
+  if (data.compareAtPrice !== undefined) {
+    if (data.compareAtPrice === null || String(data.compareAtPrice).trim() === '') {
+      updateData.compareAtPrice = null;
+    } else {
+      const parsedCompare = parseFloat(String(data.compareAtPrice));
+      if (!Number.isFinite(parsedCompare) || parsedCompare < 0) {
+        throw new Error('السعر قبل الخصم غير صالح');
+      }
+      const roundedCompare = Math.round(parsedCompare * 100) / 100;
+      updateData.compareAtPrice = roundedCompare > 0 ? roundedCompare : null;
+    }
+  }
+
   const updated = await prisma.product.update({
     where: { id },
     data: updateData,
@@ -248,6 +263,7 @@ export async function updateProduct(id: number, data: any) {
   });
 
   revalidatePath('/');
+  revalidatePath('/category/all');
   revalidatePath(`/product/${updated.matCode}`);
   revalidatePath('/admin/products');
   return updated;

@@ -132,6 +132,7 @@ export async function GET(request: Request) {
             mainImageUrl: true,
             costPrice: true,
             price: true,
+            compareAtPrice: true,
             stockQuantity: true,
             isActive: true,
             isPriceLocked: true,

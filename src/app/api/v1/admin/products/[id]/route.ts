@@ -5,6 +5,7 @@ import { requireAdmin, requireStaff } from '@/lib/auth-guard';
 
 const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'price',
+  'compareAtPrice',
   'costPrice',
   'isPriceLocked',
   'isNameLocked',
@@ -189,6 +190,19 @@ export async function PUT(
       }
     }
 
+    if (body.compareAtPrice !== undefined) {
+      if (body.compareAtPrice === null || String(body.compareAtPrice).trim() === '') {
+        updateData.compareAtPrice = null;
+      } else {
+        const parsedCompare = parseFloat(String(body.compareAtPrice));
+        if (!Number.isFinite(parsedCompare) || parsedCompare < 0) {
+          return NextResponse.json({ error: 'السعر قبل الخصم غير صالح' }, { status: 400 });
+        }
+        const roundedCompare = Math.round(parsedCompare * 100) / 100;
+        updateData.compareAtPrice = roundedCompare > 0 ? roundedCompare : null;
+      }
+    }
+
     if (body.categoryId !== undefined) {
       if (body.categoryId === null || body.categoryId === '') {
         updateData.category = { disconnect: true };
@@ -220,6 +234,7 @@ export async function PUT(
     });
 
     revalidatePath('/');
+    revalidatePath('/category/all');
     revalidatePath(`/product/${updated.matCode}`);
     revalidatePath('/admin/products');
 
