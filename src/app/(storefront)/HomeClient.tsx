@@ -328,7 +328,7 @@ export default function HomeClient({
                     href={`/product/${product.matCode}`}
                     className="group flex flex-col rounded-xl border border-[#EAE4DC] bg-white hover:border-[#B87333]/70 hover:shadow-[0_8px_24px_rgba(28,25,23,0.06)] transition-all p-3.5"
                   >
-                    <div className="relative w-full aspect-square rounded-lg bg-[#FAF7F2] border border-[#EAE4DC]/70 overflow-hidden mb-3.5 flex items-center justify-center p-3">
+                    <div className="relative aspect-square w-full rounded-xl bg-[#F7F3EF] border border-stone-200/60 overflow-hidden mb-3.5 flex items-center justify-center p-3">
                       {product.mainImageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -409,7 +409,7 @@ export default function HomeClient({
                   href={`/product/${product.matCode}`}
                   className="group flex items-center gap-3.5 p-3 sm:p-3.5 rounded-xl bg-white border border-[#EAE4DC] hover:border-[#B87333]/80 hover:shadow-[0_6px_20px_rgba(28,25,23,0.06)] transition-all"
                 >
-                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-lg bg-[#FAF7F2] border border-[#EAE4DC]/70 shrink-0 overflow-hidden flex items-center justify-center p-2">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl bg-[#F7F3EF] border border-stone-200/60 shrink-0 overflow-hidden flex items-center justify-center p-2">
                     {product.mainImageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img

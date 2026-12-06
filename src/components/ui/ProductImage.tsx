@@ -1,26 +1,36 @@
-
 "use client";
 
 import { useState } from "react";
 import Image, { ImageProps } from "next/image";
-import { PackageX } from "lucide-react";
+import { Package } from "lucide-react";
 
 interface ProductImageProps extends Omit<ImageProps, "src"> {
-  matCode: string;
+  matCode?: string;
   alt: string;
   databaseImageUrl?: string | null;
 }
 
-export default function ProductImage({ matCode, alt, databaseImageUrl, className, ...props }: ProductImageProps) {
-  // Since public/images/products doesn't exist, we only rely on databaseImageUrl
-  const [src, setSrc] = useState(databaseImageUrl || "");
-  const [hasError, setHasError] = useState(!databaseImageUrl);
-  const [isLoading, setIsLoading] = useState(!!databaseImageUrl);
+export default function ProductImage({
+  alt,
+  databaseImageUrl,
+  className,
+  ...props
+}: ProductImageProps) {
+  const src = (databaseImageUrl || "").trim();
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+
+  const hasError = !src || failedSrc === src;
+  const isLoading = Boolean(src) && !hasError && loadedSrc !== src;
 
   if (hasError) {
     return (
-      <div className={`flex items-center justify-center bg-shopay-gray-light text-shopay-black/30 w-full h-full min-h-[200px] ${className || ""}`}>
-         <PackageX className="w-12 h-12" />
+      <div
+        className={`flex items-center justify-center bg-[#F7F3EF] text-stone-300 w-full h-full ${
+          className || ""
+        }`}
+      >
+        <Package className="w-8 h-8" />
       </div>
     );
   }
@@ -28,15 +38,17 @@ export default function ProductImage({ matCode, alt, databaseImageUrl, className
   return (
     <>
       {isLoading && (
-        <div className={`absolute inset-0 bg-shopay-gray-light animate-pulse ${className || ""}`} />
+        <div className="absolute inset-0 bg-[#F7F3EF] animate-pulse" />
       )}
       <Image
         src={src}
         alt={alt}
-        onError={() => setHasError(true)}
-        onLoad={() => setIsLoading(false)}
+        onError={() => setFailedSrc(src)}
+        onLoad={() => setLoadedSrc(src)}
         unoptimized
-        className={`${className || ""} ${isLoading ? "opacity-0" : "opacity-100"} transition-opacity duration-300`}
+        className={`${className || ""} ${
+          isLoading ? "opacity-0" : "opacity-100"
+        } transition-opacity duration-300`}
         {...props}
       />
     </>

@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Prisma } from "@prisma/client";
+import { ChevronLeft, PackageOpen } from "lucide-react";
 import prisma from "@/lib/db";
 import {
   STOREFRONT_VISIBLE_WHERE,
@@ -125,14 +127,21 @@ export default async function CategoryPage({
     const allOffers = await findStorefrontOfferProducts(200);
     const filteredOffers = allOffers.filter((p) => {
       if (!isAll && category && p.categoryId !== category.id) return false;
-      if (subCategory && subCategory !== "all" && p.subCategoryLabel !== subCategory)
+      if (
+        subCategory &&
+        subCategory !== "all" &&
+        p.subCategoryLabel !== subCategory
+      )
         return false;
-      if (minPrice !== undefined && !isNaN(minPrice) && p.price < minPrice) return false;
-      if (maxPrice !== undefined && !isNaN(maxPrice) && p.price > maxPrice) return false;
+      if (minPrice !== undefined && !isNaN(minPrice) && p.price < minPrice)
+        return false;
+      if (maxPrice !== undefined && !isNaN(maxPrice) && p.price > maxPrice)
+        return false;
       return true;
     });
     if (sort === "price_asc") filteredOffers.sort((a, b) => a.price - b.price);
-    else if (sort === "price_desc") filteredOffers.sort((a, b) => b.price - a.price);
+    else if (sort === "price_desc")
+      filteredOffers.sort((a, b) => b.price - a.price);
 
     totalProducts = filteredOffers.length;
     products = filteredOffers.slice(skip, skip + ITEMS_PER_PAGE);
@@ -151,62 +160,97 @@ export default async function CategoryPage({
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Breadcrumb */}
-      <div className="text-sm text-shopay-black/50 mb-6 flex items-center gap-2">
-        <span>الرئيسية</span>
-        <span>/</span>
-        <span className="text-shopay-black font-semibold">{categoryName}</span>
-      </div>
+    <div className="min-h-[75vh] py-6 sm:py-8 md:py-10 w-full overflow-x-clip">
+      <div className="container mx-auto px-4">
+        {/* Clean Breadcrumb & Category Title Header */}
+        <div className="rounded-2xl bg-white border border-stone-200/80 p-5 sm:p-6 mb-6 shadow-[0_2px_12px_rgba(28,25,23,0.03)]">
+          <nav
+            aria-label="مسار التنقل"
+            className="text-xs sm:text-sm text-[#57534E] mb-3 flex flex-wrap items-center gap-1.5"
+          >
+            <Link
+              href="/"
+              className="hover:text-[#5C4033] font-semibold transition-colors"
+            >
+              الرئيسية
+            </Link>
+            <ChevronLeft className="w-3.5 h-3.5 text-stone-300" />
+            <span className="text-[#1C1917] font-bold">{categoryName}</span>
+          </nav>
 
-      <div className="flex flex-col md:flex-row gap-8">
-        {/* Sidebar Filters */}
-        <div className="w-full md:w-64 shrink-0 hidden md:block">
-          <CategoryFilters />
-        </div>
-
-        {/* Main Content */}
-        <div className="flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <h1 className="text-2xl sm:text-3xl font-bold text-shopay-black">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#1C1917]">
               {categoryName}
             </h1>
-            <span className="text-shopay-black/50 text-sm">
-              {totalProducts > 0 ? `إجمالي المنتجات: ${totalProducts}` : "0 منتجات"}
+            <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#FAF6F2] border border-stone-200/80 text-xs sm:text-sm font-bold text-[#5C4033] tabular-nums">
+              {totalProducts > 0
+                ? `${totalProducts.toLocaleString("en-US")} منتج`
+                : "0 منتجات"}
             </span>
           </div>
 
-          {/* Subcategory Chips */}
-          {!isAll && (
-            <div className="mb-6">
+          {!isAll && subCategories.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-stone-100">
               <SubCategoryChips
                 subCategories={subCategories}
                 activeSubCategory={subCategory}
               />
             </div>
           )}
+        </div>
 
-          {products.length > 0 ? (
-            <InfiniteProductGrid
-              initialProducts={products}
-              totalCount={totalProducts}
-              limit={ITEMS_PER_PAGE}
-              searchParams={{
-                q: "",
-                categoryFilter: category?.id,
-                subCategoryLabel: subCategory === "all" ? undefined : subCategory,
-                minPrice,
-                maxPrice,
-                sort,
-              }}
-            />
-          ) : (
-            <div className="text-center py-20 text-shopay-black/50">
-              {isOffers
-                ? "لا توجد عروض مخفّضة حالياً."
-                : "لا توجد منتجات في هذا القسم حالياً."}
-            </div>
-          )}
+        {/* Mobile Compact Sort & Filter Bar */}
+        <div className="lg:hidden mb-5">
+          <CategoryFilters variant="mobile" />
+        </div>
+
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+          {/* Desktop Clean Sidebar Filters */}
+          <aside className="hidden lg:block w-64 shrink-0">
+            <CategoryFilters variant="sidebar" />
+          </aside>
+
+          {/* Products Grid */}
+          <div className="flex-1 min-w-0 w-full">
+            {products.length > 0 ? (
+              <InfiniteProductGrid
+                initialProducts={products}
+                totalCount={totalProducts}
+                limit={ITEMS_PER_PAGE}
+                disableInfinite={isOffers}
+                gridColsClass="grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                searchParams={{
+                  q: "",
+                  categoryFilter: category?.id,
+                  subCategoryLabel:
+                    subCategory === "all" ? undefined : subCategory,
+                  minPrice,
+                  maxPrice,
+                  sort,
+                }}
+              />
+            ) : (
+              <div className="rounded-2xl bg-white border border-stone-200/80 py-16 px-6 text-center flex flex-col items-center">
+                <div className="w-16 h-16 rounded-2xl bg-[#FAF6F2] border border-stone-200/80 flex items-center justify-center mb-4">
+                  <PackageOpen className="w-8 h-8 text-[#B87333]" />
+                </div>
+                <h2 className="text-lg font-extrabold text-[#1C1917] mb-1.5">
+                  {isOffers
+                    ? "لا توجد عروض مخفّضة حالياً"
+                    : "لا توجد منتجات مطابقة حالياً"}
+                </h2>
+                <p className="text-sm text-[#57534E] mb-6 max-w-md">
+                  جرّب تعديل معايير الفلترة أو تصفّح جميع منتجاتنا المتوفرة في المتجر.
+                </p>
+                <Link
+                  href="/category/all"
+                  className="alnoor-btn-primary px-6 py-2.5 text-sm"
+                >
+                  عرض جميع المنتجات
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

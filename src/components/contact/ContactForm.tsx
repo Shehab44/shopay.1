@@ -22,7 +22,10 @@ export default function ContactForm() {
     if (!formData.phone.trim() && !formData.email.trim()) {
       newErrors.phone = "يرجى إدخال رقم الهاتف أو البريد الإلكتروني";
     }
-    if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+    if (
+      formData.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+    ) {
       newErrors.email = "صيغة البريد الإلكتروني غير صحيحة";
     }
     if (!formData.message.trim()) newErrors.message = "نص الرسالة مطلوب";
@@ -41,7 +44,9 @@ export default function ContactForm() {
       if (result.success) {
         setIsSuccess(true);
       } else {
-        setErrors({ global: result.error || "تعذر إرسال الرسالة، يرجى المحاولة لاحقاً." });
+        setErrors({
+          global: result.error || "تعذر إرسال الرسالة، يرجى المحاولة لاحقاً.",
+        });
       }
     } catch {
       setErrors({ global: "حدث خطأ غير متوقع، يرجى المحاولة لاحقاً." });
@@ -52,19 +57,33 @@ export default function ContactForm() {
 
   if (isSuccess) {
     return (
-      <div className="bg-shopay-white border border-shopay-purple/30 rounded-2xl p-8 flex flex-col items-center text-center shadow-sm">
-        <CheckCircle className="w-16 h-16 text-shopay-purple mb-4" />
-        <h3 className="text-2xl font-bold text-shopay-black mb-2">شكراً لتواصلك معنا</h3>
-        <p className="text-shopay-black/70 leading-relaxed mb-6">
-          تم استلام رسالتك بنجاح وحفظها لدى فريق خدمة العملاء في متجر النور. سنتواصل معك في أقرب وقت ممكن.
+      <div className="rounded-2xl bg-white border border-stone-200/80 p-7 sm:p-9 flex flex-col items-center text-center shadow-[0_2px_12px_rgba(28,25,23,0.03)]">
+        <div className="w-16 h-16 rounded-2xl bg-[#FAF6F2] border border-stone-200/80 flex items-center justify-center mb-4">
+          <CheckCircle className="w-8 h-8 text-[#5C4033]" />
+        </div>
+        <h3 className="text-xl sm:text-2xl font-extrabold text-[#1C1917] mb-2">
+          شكراً لتواصلك معنا
+        </h3>
+        <p className="text-sm text-[#57534E] leading-relaxed mb-6 max-w-md">
+          تم استلام رسالتك بنجاح وحفظها لدى فريق خدمة العملاء في{" "}
+          <span dir="ltr" className="font-bold text-[#1C1917]">
+            ALNOOR STORE
+          </span>
+          . سنتواصل معك في أقرب وقت ممكن.
         </p>
         <button
           type="button"
           onClick={() => {
             setIsSuccess(false);
-            setFormData({ fullName: "", phone: "", email: "", subject: "", message: "" });
+            setFormData({
+              fullName: "",
+              phone: "",
+              email: "",
+              subject: "",
+              message: "",
+            });
           }}
-          className="px-6 py-2.5 rounded-xl bg-shopay-purple text-shopay-white font-bold text-sm hover:bg-shopay-black transition-colors cursor-pointer"
+          className="alnoor-btn-primary px-6 py-2.5 text-sm"
         >
           إرسال رسالة أخرى
         </button>
@@ -73,90 +92,144 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 bg-shopay-white p-6 md:p-8 rounded-2xl shadow-sm border border-shopay-gray-light">
-      <h3 className="text-xl font-bold text-shopay-black mb-6">أرسل لنا رسالة</h3>
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 sm:space-y-5 rounded-2xl bg-white p-5 sm:p-7 md:p-8 shadow-[0_2px_12px_rgba(28,25,23,0.03)] border border-stone-200/80"
+    >
+      <div className="pb-3 border-b border-stone-100">
+        <h3 className="text-lg sm:text-xl font-extrabold text-[#1C1917]">
+          أرسل لنا رسالة
+        </h3>
+        <p className="text-xs text-[#57534E] mt-1">
+          سيرد فريقنا على استفسارك في أقرب وقت ممكن.
+        </p>
+      </div>
 
       {errors.global && (
-        <div className="p-3 bg-shopay-black text-amber-400 rounded-lg text-sm font-semibold mb-4">
+        <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs sm:text-sm font-semibold">
           {errors.global}
         </div>
       )}
 
       <div>
-        <label className="block text-sm font-semibold text-shopay-black mb-2">الاسم الكامل *</label>
+        <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+          الاسم الكامل <span className="text-[#B87333]">*</span>
+        </label>
         <input
           type="text"
           value={formData.fullName}
-          onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-          className={`w-full px-4 py-3 rounded-xl bg-shopay-gray-light/30 border ${errors.fullName ? "border-amber-500" : "border-shopay-gray-light"} focus:ring-shopay-purple focus:outline-none focus:ring-2 transition-all`}
+          onChange={(e) =>
+            setFormData({ ...formData, fullName: e.target.value })
+          }
+          className={`alnoor-input ${
+            errors.fullName ? "border-[#B87333]" : ""
+          }`}
           placeholder="الاسم الثلاثي"
         />
-        {errors.fullName && <p className="text-amber-600 text-xs font-semibold mt-1">{errors.fullName}</p>}
+        {errors.fullName && (
+          <p className="text-[#B87333] text-xs font-semibold mt-1">
+            {errors.fullName}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-semibold text-shopay-black mb-2">رقم الهاتف *</label>
+          <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+            رقم الهاتف <span className="text-[#B87333]">*</span>
+          </label>
           <input
             type="tel"
             dir="ltr"
             value={formData.phone}
-            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-            className={`w-full px-4 py-3 rounded-xl bg-shopay-gray-light/30 border text-left ${errors.phone ? "border-amber-500" : "border-shopay-gray-light"} focus:ring-shopay-purple focus:outline-none focus:ring-2 transition-all`}
-            placeholder="+961 81 XXX XXX"
+            onChange={(e) =>
+              setFormData({ ...formData, phone: e.target.value })
+            }
+            className={`alnoor-input text-left ${
+              errors.phone ? "border-[#B87333]" : ""
+            }`}
+            placeholder="+961 78 XXX XXX"
           />
-          {errors.phone && <p className="text-amber-600 text-xs font-semibold mt-1">{errors.phone}</p>}
+          {errors.phone && (
+            <p className="text-[#B87333] text-xs font-semibold mt-1">
+              {errors.phone}
+            </p>
+          )}
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-shopay-black mb-2">البريد الإلكتروني (اختياري)</label>
+          <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+            البريد الإلكتروني (اختياري)
+          </label>
           <input
             type="email"
             dir="ltr"
             value={formData.email}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            className={`w-full px-4 py-3 rounded-xl bg-shopay-gray-light/30 border text-left ${errors.email ? "border-amber-500" : "border-shopay-gray-light"} focus:ring-shopay-purple focus:outline-none focus:ring-2 transition-all`}
+            onChange={(e) =>
+              setFormData({ ...formData, email: e.target.value })
+            }
+            className={`alnoor-input text-left ${
+              errors.email ? "border-[#B87333]" : ""
+            }`}
             placeholder="example@email.com"
           />
-          {errors.email && <p className="text-amber-600 text-xs font-semibold mt-1">{errors.email}</p>}
+          {errors.email && (
+            <p className="text-[#B87333] text-xs font-semibold mt-1">
+              {errors.email}
+            </p>
+          )}
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-shopay-black mb-2">الموضوع أو رقم الطلب (اختياري)</label>
+        <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+          الموضوع أو رقم الطلب (اختياري)
+        </label>
         <input
           type="text"
           value={formData.subject}
-          onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-          className="w-full px-4 py-3 rounded-xl bg-shopay-gray-light/30 border border-shopay-gray-light focus:ring-shopay-purple focus:outline-none focus:ring-2 transition-all"
+          onChange={(e) =>
+            setFormData({ ...formData, subject: e.target.value })
+          }
+          className="alnoor-input"
           placeholder="مثال: استفسار عن طلب جملة أو الطلب #1024"
         />
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-shopay-black mb-2">نص الرسالة *</label>
+        <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+          نص الرسالة <span className="text-[#B87333]">*</span>
+        </label>
         <textarea
           rows={4}
           value={formData.message}
-          onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-          className={`w-full px-4 py-3 rounded-xl bg-shopay-gray-light/30 border ${errors.message ? "border-amber-500" : "border-shopay-gray-light"} focus:ring-shopay-purple focus:outline-none focus:ring-2 transition-all resize-none`}
+          onChange={(e) =>
+            setFormData({ ...formData, message: e.target.value })
+          }
+          className={`alnoor-input resize-none ${
+            errors.message ? "border-[#B87333]" : ""
+          }`}
           placeholder="اكتب رسالتك هنا بوضوح..."
         />
-        {errors.message && <p className="text-amber-600 text-xs font-semibold mt-1">{errors.message}</p>}
+        {errors.message && (
+          <p className="text-[#B87333] text-xs font-semibold mt-1">
+            {errors.message}
+          </p>
+        )}
       </div>
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full py-4 rounded-xl font-bold text-white bg-shopay-purple hover:bg-shopay-black transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+        className="alnoor-btn-primary w-full h-12 sm:h-13 text-sm"
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="w-5 h-5 animate-spin" />
-            جاري الإرسال...
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>جاري الإرسال...</span>
           </>
         ) : (
-          "إرسال الرسالة"
+          <span>إرسال الرسالة</span>
         )}
       </button>
     </form>

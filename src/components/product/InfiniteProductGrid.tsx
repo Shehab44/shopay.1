@@ -4,9 +4,23 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import ProductCard from "@/components/product/ProductCard";
 import { Loader2 } from "lucide-react";
 import { getMoreSearchResults } from "@/app/actions/searchActions";
+import type { Product } from "@prisma/client";
+
+type GridProduct = Pick<
+  Product,
+  | "id"
+  | "nameAr"
+  | "matCode"
+  | "price"
+  | "mainImageUrl"
+  | "stockQuantity"
+  | "allowOutOfStockOrder"
+> & {
+  compareAtPrice?: number | null;
+};
 
 interface InfiniteProductGridProps {
-  initialProducts: any[];
+  initialProducts: GridProduct[];
   totalCount: number;
   limit: number;
   searchParams: {
@@ -17,6 +31,8 @@ interface InfiniteProductGridProps {
     maxPrice?: number;
     sort: string;
   };
+  disableInfinite?: boolean;
+  gridColsClass?: string;
 }
 
 export default function InfiniteProductGrid({
@@ -24,39 +40,48 @@ export default function InfiniteProductGrid({
   totalCount,
   limit,
   searchParams,
+  disableInfinite = false,
+  gridColsClass = "grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
 }: InfiniteProductGridProps) {
-  const [products, setProducts] = useState(initialProducts);
+  const [products, setProducts] = useState<GridProduct[]>(initialProducts);
+  const [prevInitial, setPrevInitial] = useState(initialProducts);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(initialProducts.length < totalCount);
-  const observerRef = useRef<IntersectionObserver | null>(null);
+  const [hasMore, setHasMore] = useState(
+    !disableInfinite && initialProducts.length < totalCount
+  );
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  // Reset state if searchParams change
-  useEffect(() => {
+  if (initialProducts !== prevInitial) {
+    setPrevInitial(initialProducts);
     setProducts(initialProducts);
     setPage(1);
-    setHasMore(initialProducts.length < totalCount);
-  }, [initialProducts, totalCount, searchParams]);
+    setHasMore(!disableInfinite && initialProducts.length < totalCount);
+  }
 
   const loadMore = useCallback(async () => {
-    if (loading || !hasMore) return;
-    
+    if (loading || !hasMore || disableInfinite) return;
+
     setLoading(true);
     try {
       const nextPage = page + 1;
-      const newProducts = await getMoreSearchResults({
+      const newProducts = (await getMoreSearchResults({
         ...searchParams,
         page: nextPage,
-        limit
-      });
-      
+        limit,
+      })) as GridProduct[];
+
       if (newProducts.length > 0) {
-        setProducts(prev => [...prev, ...newProducts]);
+        setProducts((prev) => {
+          const existingIds = new Set(prev.map((p) => p.id));
+          const unique = newProducts.filter((np) => !existingIds.has(np.id));
+          const combined = [...prev, ...unique];
+          if (combined.length >= totalCount || unique.length === 0) {
+            setHasMore(false);
+          }
+          return combined;
+        });
         setPage(nextPage);
-        if (products.length + newProducts.length >= totalCount) {
-          setHasMore(false);
-        }
       } else {
         setHasMore(false);
       }
@@ -65,54 +90,59 @@ export default function InfiniteProductGrid({
     } finally {
       setLoading(false);
     }
-  }, [loading, hasMore, page, searchParams, limit, products.length, totalCount]);
+  }, [loading, hasMore, disableInfinite, page, searchParams, limit, totalCount]);
 
   useEffect(() => {
-    if (!hasMore) return;
+    if (!hasMore || disableInfinite) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
+        if (entries[0]?.isIntersecting) {
           loadMore();
         }
       },
-      { threshold: 0.1, rootMargin: '100px' }
+      { threshold: 0.1, rootMargin: "120px" }
     );
 
-    if (loadMoreRef.current) {
-      observer.observe(loadMoreRef.current);
+    const node = loadMoreRef.current;
+    if (node) {
+      observer.observe(node);
     }
-    observerRef.current = observer;
 
     return () => {
-      if (observerRef.current) observerRef.current.disconnect();
+      observer.disconnect();
     };
-  }, [hasMore, loadMore]);
+  }, [hasMore, disableInfinite, loadMore]);
 
   return (
-    <>
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+    <div className="w-full min-w-0">
+      <div className={`grid ${gridColsClass} gap-3 sm:gap-4 md:gap-5`}>
         {products.map((product) => (
-          <ProductCard key={`${product.id}-${Math.random()}`} product={product} />
+          <ProductCard key={product.id} product={product} />
         ))}
       </div>
-      
+
       {hasMore && (
-        <div ref={loadMoreRef} className="py-8 flex justify-center items-center w-full">
+        <div
+          ref={loadMoreRef}
+          className="py-8 flex justify-center items-center w-full"
+        >
           {loading && (
-            <div className="flex flex-col items-center text-shopay-black/50 gap-2">
-              <Loader2 className="w-8 h-8 animate-spin text-shopay-purple" />
-              <span className="text-sm font-medium">جاري تحميل المزيد...</span>
+            <div className="flex flex-col items-center text-[#57534E] gap-2">
+              <Loader2 className="w-7 h-7 animate-spin text-[#5C4033]" />
+              <span className="text-xs sm:text-sm font-semibold">
+                جاري تحميل المزيد...
+              </span>
             </div>
           )}
         </div>
       )}
-      
+
       {!hasMore && products.length > 0 && (
-        <div className="py-12 text-center text-shopay-black/40 text-sm font-medium">
-          تم عرض جميع النتائج
+        <div className="py-10 text-center text-stone-400 text-xs sm:text-sm font-semibold">
+          تم عرض جميع النتائج المتاحة ({products.length.toLocaleString("en-US")})
         </div>
       )}
-    </>
+    </div>
   );
 }
