@@ -6,10 +6,21 @@ import { CURRENCY_SYMBOL, buildWhatsAppInquiryUrl } from "@/lib/constants";
 import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import { useCartStore } from "@/lib/store/cartStore";
 import { toast } from "sonner";
-import { Prisma } from "@prisma/client";
+import type { Product } from "@prisma/client";
 
 type ProductCardProps = {
-  product: Prisma.ProductGetPayload<{}>;
+  product: Pick<
+    Product,
+    | "id"
+    | "nameAr"
+    | "matCode"
+    | "price"
+    | "mainImageUrl"
+    | "stockQuantity"
+    | "allowOutOfStockOrder"
+  > & {
+    compareAtPrice?: number | null;
+  };
 };
 
 export default function ProductCard({ product }: ProductCardProps) {
@@ -78,11 +89,20 @@ export default function ProductCard({ product }: ProductCardProps) {
         <h3 className="font-bold text-[#1C1917] text-sm md:text-[15px] leading-snug mb-2 line-clamp-2 transition-colors group-hover:text-[#5C4033]">
           {product.nameAr}
         </h3>
-        <div className="mt-auto pt-2 flex items-center justify-center gap-1 tabular-nums">
-          <span className="font-extrabold text-[#5C4033] text-lg">
-            {product.price.toFixed(2)}
-          </span>
-          <span className="font-bold text-[#57534E] text-sm">{CURRENCY_SYMBOL}</span>
+        <div className="mt-auto pt-2 flex items-baseline justify-center gap-2 tabular-nums">
+          <div className="flex items-center gap-1">
+            <span className="font-extrabold text-[#5C4033] text-lg">
+              {product.price.toFixed(2)}
+            </span>
+            <span className="font-bold text-[#57534E] text-sm">{CURRENCY_SYMBOL}</span>
+          </div>
+          {product.compareAtPrice !== null &&
+            product.compareAtPrice !== undefined &&
+            product.compareAtPrice > product.price && (
+              <span className="text-xs font-semibold text-stone-400 line-through">
+                {product.compareAtPrice.toFixed(2)} {CURRENCY_SYMBOL}
+              </span>
+            )}
         </div>
 
         {/* Out-of-stock WhatsApp Inquiry Button */}

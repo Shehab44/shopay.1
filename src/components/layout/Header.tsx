@@ -6,7 +6,10 @@ import prisma from "@/lib/db";
 import CartIcon from "./CartIcon";
 import SearchBar from "./SearchBar";
 import BrandLogo from "@/components/BrandLogo";
-import { STOREFRONT_VISIBLE_WHERE } from "@/lib/storefront-stock";
+import {
+  STOREFRONT_VISIBLE_WHERE,
+  hasActiveStorefrontOffers,
+} from "@/lib/storefront-stock";
 import type { PublicStoreSettings } from "@/lib/store-settings";
 
 const DEFAULT_ANNOUNCEMENT =
@@ -17,18 +20,21 @@ export default async function Header({
 }: {
   settings?: PublicStoreSettings;
 }) {
-  const rawCategories = await prisma.category.findMany({
-    where: { isActive: true },
-    orderBy: { displayOrder: "asc" },
-    include: {
-      products: {
-        where: STOREFRONT_VISIBLE_WHERE,
-        select: { mainImageUrl: true },
-        take: 1,
-        orderBy: { id: "desc" },
+  const [rawCategories, hasOffers] = await Promise.all([
+    prisma.category.findMany({
+      where: { isActive: true },
+      orderBy: { displayOrder: "asc" },
+      include: {
+        products: {
+          where: STOREFRONT_VISIBLE_WHERE,
+          select: { mainImageUrl: true },
+          take: 1,
+          orderBy: { id: "desc" },
+        },
       },
-    },
-  });
+    }),
+    hasActiveStorefrontOffers(),
+  ]);
 
   const categories: NavCategoryItem[] = rawCategories.map((cat) => ({
     id: cat.id,
@@ -129,7 +135,7 @@ export default async function Header({
           <div className="h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
             {/* Start: Mobile Menu Button + ALNOOR STORE English Logo */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
-              <MobileMenu categories={categories} />
+              <MobileMenu categories={categories} hasOffers={hasOffers} />
               <Link
                 href="/"
                 className="inline-flex items-center shrink-0"
@@ -179,7 +185,7 @@ export default async function Header({
         </div>
 
         {/* Desktop Lightweight Text Navigation Row */}
-        <Navbar categories={categories} />
+        <Navbar categories={categories} hasOffers={hasOffers} />
       </header>
     </>
   );

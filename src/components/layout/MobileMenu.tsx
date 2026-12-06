@@ -29,7 +29,13 @@ export interface NavCategoryItem {
 
 const emptySubscribe = () => () => {};
 
-export default function MobileMenu({ categories }: { categories: NavCategoryItem[] }) {
+export default function MobileMenu({
+  categories,
+  hasOffers = false,
+}: {
+  categories: NavCategoryItem[];
+  hasOffers?: boolean;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const isClient = useSyncExternalStore(
     emptySubscribe,
@@ -108,20 +114,22 @@ export default function MobileMenu({ categories }: { categories: NavCategoryItem
           </Link>
           <Link
             onClick={() => setIsOpen(false)}
-            href="/category/all"
+            href="/category/all?sort=newest"
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#1C1917] hover:bg-[#F7F3EF] hover:text-[#5C4033] font-bold text-sm transition-colors"
           >
             <Sparkles className="w-4 h-4 text-[#5C4033]" />
-            <span>الأكثر مبيعاً</span>
+            <span>وصل حديثاً</span>
           </Link>
-          <Link
-            onClick={() => setIsOpen(false)}
-            href="/category/all?max=10"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#B87333] bg-[#B87333]/8 hover:bg-[#B87333]/15 font-extrabold text-sm transition-colors"
-          >
-            <Tag className="w-4 h-4 text-[#B87333]" />
-            <span>تحت الـ $10</span>
-          </Link>
+          {hasOffers && (
+            <Link
+              onClick={() => setIsOpen(false)}
+              href="/category/all?offers=1"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#B87333] bg-[#B87333]/8 hover:bg-[#B87333]/15 font-extrabold text-sm transition-colors"
+            >
+              <Tag className="w-4 h-4 text-[#B87333]" />
+              <span>العروض</span>
+            </Link>
+          )}
         </div>
 
         {/* Categories List */}

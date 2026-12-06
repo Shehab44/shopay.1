@@ -70,7 +70,9 @@ export async function findStorefrontProductsStockFirst({
   take = 24,
 }: {
   extraWhere?: Prisma.ProductWhereInput;
-  orderBy: Prisma.ProductOrderByWithRelationInput;
+  orderBy:
+    | Prisma.ProductOrderByWithRelationInput
+    | Prisma.ProductOrderByWithRelationInput[];
   skip?: number;
   take?: number;
 }) {
@@ -128,4 +130,222 @@ export async function countStorefrontProducts(extraWhere?: Prisma.ProductWhereIn
     : STOREFRONT_VISIBLE_WHERE;
 
   return prisma.product.count({ where });
+}
+
+/**
+ * Checks whether any active storefront-visible product has a genuine discount
+ * (`compareAtPrice > price`) in the database.
+ */
+export async function hasActiveStorefrontOffers(): Promise<boolean> {
+  const candidates = await prisma.product.findMany({
+    where: {
+      AND: [
+        STOREFRONT_VISIBLE_WHERE,
+        { compareAtPrice: { not: null, gt: 0 } },
+      ],
+    },
+    select: {
+      price: true,
+      compareAtPrice: true,
+    },
+  });
+
+  return candidates.some(
+    (p) => p.compareAtPrice !== null && p.compareAtPrice > p.price
+  );
+}
+
+/**
+ * Fetches storefront-visible discounted products (`compareAtPrice > price`)
+ * with available in-stock items prioritized first.
+ */
+export async function findStorefrontOfferProducts(take = 8) {
+  const candidates = await prisma.product.findMany({
+    where: {
+      AND: [
+        STOREFRONT_VISIBLE_WHERE,
+        { compareAtPrice: { not: null, gt: 0 } },
+      ],
+    },
+    include: { category: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
+
+  const discounted = candidates.filter(
+    (p) => p.compareAtPrice !== null && p.compareAtPrice > p.price
+  );
+
+  discounted.sort((a, b) => {
+    const aAvail = a.stockQuantity > 0 || a.allowOutOfStockOrder ? 1 : 0;
+    const bAvail = b.stockQuantity > 0 || b.allowOutOfStockOrder ? 1 : 0;
+    if (aAvail !== bAvail) return bAvail - aAvail;
+    const aPct = a.compareAtPrice ? (a.compareAtPrice - a.price) / a.compareAtPrice : 0;
+    const bPct = b.compareAtPrice ? (b.compareAtPrice - b.price) / b.compareAtPrice : 0;
+    return bPct - aPct;
+  });
+
+  return discounted.slice(0, take);
+}
+
+/**
+ * Fetches real most-ordered products from the `orders` / `order_items` tables.
+ * Returns an empty array if no non-cancelled order items match active storefront products.
+ */
+export async function findMostOrderedStorefrontProducts(take = 8) {
+  const grouped = await prisma.orderItem.groupBy({
+    by: ['productId'],
+    where: {
+      productId: { not: null },
+      order: {
+        status: { not: 'cancelled' },
+      },
+    },
+    _sum: { quantity: true },
+    orderBy: { _sum: { quantity: 'desc' } },
+    take: Math.max(take * 4, 32),
+  });
+
+  const rankedIds = grouped
+    .map((entry) => entry.productId)
+    .filter((id): id is number => typeof id === 'number');
+
+  if (rankedIds.length === 0) {
+    return [];
+  }
+
+  const rankIndex = new Map<number, number>();
+  rankedIds.forEach((id, index) => rankIndex.set(id, index));
+
+  const products = await prisma.product.findMany({
+    where: {
+      AND: [
+        STOREFRONT_VISIBLE_WHERE,
+        { id: { in: rankedIds } },
+      ],
+    },
+    include: { category: true },
+  });
+
+  products.sort((a, b) => {
+    const aAvail = a.stockQuantity > 0 || a.allowOutOfStockOrder ? 1 : 0;
+    const bAvail = b.stockQuantity > 0 || b.allowOutOfStockOrder ? 1 : 0;
+    if (aAvail !== bAvail) return bAvail - aAvail;
+    return (rankIndex.get(a.id) ?? 9999) - (rankIndex.get(b.id) ?? 9999);
+  });
+
+  return products.slice(0, take);
+}
+
+export interface CategorySpotlightData {
+  category: {
+    id: number;
+    codePrefix: string;
+    nameAr: string;
+    imageUrl: string | null;
+  };
+  availableCount: number;
+  featuredProducts: Array<{
+    id: number;
+    matCode: string;
+    nameAr: string;
+    price: number;
+    compareAtPrice: number | null;
+    mainImageUrl: string | null;
+    stockQuantity: number;
+    allowOutOfStockOrder: boolean;
+  }>;
+}
+
+/**
+ * Selects a rich active category from Prisma with real available in-stock count
+ * and up to 2 top available products that have real photos.
+ */
+export async function findCategorySpotlight(): Promise<CategorySpotlightData | null> {
+  const availableWhere: Prisma.ProductWhereInput = {
+    AND: [
+      { isActive: true },
+      { price: { gt: 0 } },
+      PRODUCT_IN_STOCK_WHERE,
+    ],
+  };
+
+  const picturedAvailableWhere: Prisma.ProductWhereInput = {
+    AND: [
+      { isActive: true },
+      { price: { gt: 0 } },
+      PRODUCT_IN_STOCK_WHERE,
+      PRODUCT_HAS_IMAGE_WHERE,
+    ],
+  };
+
+  const categories = await prisma.category.findMany({
+    where: { isActive: true },
+    orderBy: { displayOrder: 'asc' },
+    select: {
+      id: true,
+      codePrefix: true,
+      nameAr: true,
+      imageUrl: true,
+      _count: {
+        select: {
+          products: {
+            where: availableWhere,
+          },
+        },
+      },
+      products: {
+        where: picturedAvailableWhere,
+        orderBy: [{ isFeatured: 'desc' }, { stockQuantity: 'desc' }, { createdAt: 'desc' }],
+        take: 2,
+        select: {
+          id: true,
+          matCode: true,
+          nameAr: true,
+          price: true,
+          compareAtPrice: true,
+          mainImageUrl: true,
+          stockQuantity: true,
+          allowOutOfStockOrder: true,
+          images: {
+            orderBy: { displayOrder: 'asc' },
+            take: 1,
+            select: { url: true },
+          },
+        },
+      },
+    },
+  });
+
+  const withTwoPhotos = categories
+    .filter((cat) => cat.products.length >= 2 && cat._count.products > 0)
+    .sort((a, b) => b._count.products - a._count.products);
+
+  const withAnyPhoto = categories
+    .filter((cat) => cat.products.length >= 1 && cat._count.products > 0)
+    .sort((a, b) => b._count.products - a._count.products);
+
+  const chosen = withTwoPhotos[0] ?? withAnyPhoto[0];
+  if (!chosen) {
+    return null;
+  }
+
+  return {
+    category: {
+      id: chosen.id,
+      codePrefix: chosen.codePrefix,
+      nameAr: chosen.nameAr,
+      imageUrl: chosen.imageUrl,
+    },
+    availableCount: chosen._count.products,
+    featuredProducts: chosen.products.map((p) => ({
+      id: p.id,
+      matCode: p.matCode,
+      nameAr: p.nameAr,
+      price: p.price,
+      compareAtPrice: p.compareAtPrice,
+      mainImageUrl: p.mainImageUrl || p.images[0]?.url || null,
+      stockQuantity: p.stockQuantity,
+      allowOutOfStockOrder: p.allowOutOfStockOrder,
+    })),
+  };
 }

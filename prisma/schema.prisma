@@ -40,6 +40,7 @@ model Product {
   description    String?
   mainImageUrl   String?     @map("main_image_url")
   price          Float       @default(0)
+  compareAtPrice Float?      @map("compare_at_price")
   costPrice        Float       @default(0) @map("cost_price")
   barcode          String?
   unit             String?

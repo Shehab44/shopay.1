@@ -6,7 +6,13 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, Layers, ArrowLeft } from "lucide-react";
 import type { NavCategoryItem } from "./MobileMenu";
 
-export default function Navbar({ categories }: { categories: NavCategoryItem[] }) {
+export default function Navbar({
+  categories,
+  hasOffers = false,
+}: {
+  categories: NavCategoryItem[];
+  hasOffers?: boolean;
+}) {
   const pathname = usePathname();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -46,7 +52,7 @@ export default function Navbar({ categories }: { categories: NavCategoryItem[] }
             الرئيسية
           </Link>
 
-          {/* Organized All Categories Dropdown */}
+          {/* Organized Pictured Categories Dropdown */}
           <div
             ref={dropdownRef}
             className="relative"
@@ -112,13 +118,16 @@ export default function Navbar({ categories }: { categories: NavCategoryItem[] }
                       <span>استعراض جميع المنتجات</span>
                       <ArrowLeft className="w-3.5 h-3.5" />
                     </Link>
-                    <Link
-                      href="/category/all?max=10"
-                      onClick={() => setDropdownOpen(false)}
-                      className="text-xs font-extrabold text-[#B87333] hover:underline"
-                    >
-                      تصفّح عروض تحت الـ $10
-                    </Link>
+
+                    {hasOffers && (
+                      <Link
+                        href="/category/all?offers=1"
+                        onClick={() => setDropdownOpen(false)}
+                        className="text-xs font-extrabold text-[#B87333] hover:underline"
+                      >
+                        تصفّح العروض
+                      </Link>
+                    )}
                   </div>
                 </div>
               </div>
@@ -126,19 +135,21 @@ export default function Navbar({ categories }: { categories: NavCategoryItem[] }
           </div>
 
           <Link
-            href="/category/all"
+            href="/category/all?sort=newest"
             className="transition-colors hover:text-[#5C4033]"
           >
-            الأكثر مبيعاً
+            وصل حديثاً
           </Link>
 
-          <Link
-            href="/category/all?max=10"
-            className="inline-flex items-center gap-1.5 text-[#B87333] hover:text-[#9A5F28] font-extrabold transition-colors"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#B87333]" />
-            <span>تحت الـ $10</span>
-          </Link>
+          {hasOffers && (
+            <Link
+              href="/category/all?offers=1"
+              className="inline-flex items-center gap-1.5 text-[#B87333] hover:text-[#9A5F28] font-extrabold transition-colors"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B87333]" />
+              <span>العروض</span>
+            </Link>
+          )}
 
           <Link
             href="/about"

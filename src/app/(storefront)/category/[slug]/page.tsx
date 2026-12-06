@@ -4,27 +4,28 @@ import prisma from "@/lib/db";
 import {
   STOREFRONT_VISIBLE_WHERE,
   countStorefrontProducts,
+  findStorefrontOfferProducts,
   findStorefrontProductsStockFirst,
 } from "@/lib/storefront-stock";
 import InfiniteProductGrid from "@/components/product/InfiniteProductGrid";
 import CategoryFilters from "@/components/category/CategoryFilters";
 import SubCategoryChips from "@/components/category/SubCategoryChips";
 
-export default async function CategoryPage({ 
+export default async function CategoryPage({
   params,
-  searchParams 
-}: { 
-  params: Promise<{ slug: string }>,
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { slug } = await params;
   const resolvedSearchParams = await searchParams;
-  const isAll = slug === 'all';
+  const isAll = slug === "all";
   let category = null;
-  
+
   if (!isAll) {
     category = await prisma.category.findUnique({
-      where: { codePrefix: slug }
+      where: { codePrefix: slug },
     });
 
     if (!category || !category.isActive) {
@@ -32,9 +33,11 @@ export default async function CategoryPage({
     }
   }
 
-  const subCategory = typeof resolvedSearchParams.subCategory === 'string' && resolvedSearchParams.subCategory.trim() !== ''
-    ? resolvedSearchParams.subCategory.trim()
-    : undefined;
+  const subCategory =
+    typeof resolvedSearchParams.subCategory === "string" &&
+    resolvedSearchParams.subCategory.trim() !== ""
+      ? resolvedSearchParams.subCategory.trim()
+      : undefined;
 
   let subCategories: string[] = [];
   if (!isAll && category) {
@@ -51,22 +54,31 @@ export default async function CategoryPage({
       select: {
         subCategoryLabel: true,
       },
-      distinct: ['subCategoryLabel'],
+      distinct: ["subCategoryLabel"],
     });
 
     subCategories = distinctSubCategories
       .map((p) => p.subCategoryLabel!)
       .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b, 'ar'));
+      .sort((a, b) => a.localeCompare(b, "ar"));
   }
 
-  const minPrice = resolvedSearchParams.min ? parseFloat(resolvedSearchParams.min as string) : undefined;
-  const maxPrice = resolvedSearchParams.max ? parseFloat(resolvedSearchParams.max as string) : undefined;
-  const sort = resolvedSearchParams.sort as string || "newest";
+  const minPrice = resolvedSearchParams.min
+    ? parseFloat(resolvedSearchParams.min as string)
+    : undefined;
+  const maxPrice = resolvedSearchParams.max
+    ? parseFloat(resolvedSearchParams.max as string)
+    : undefined;
+  const isOffers = resolvedSearchParams.offers === "1";
+  const sort = (resolvedSearchParams.sort as string) || "newest";
+  const isExplicitNewest = resolvedSearchParams.sort === "newest";
+
   const categoryName = isAll
-    ? maxPrice === 10 && !minPrice
-      ? 'منتجات تحت الـ $10'
-      : 'جميع المنتجات'
+    ? isOffers
+      ? "العروض والتخفيضات"
+      : isExplicitNewest
+      ? "وصل حديثاً"
+      : "جميع المنتجات"
     : category?.nameAr;
 
   const extraAnd: Prisma.ProductWhereInput[] = [];
@@ -75,7 +87,7 @@ export default async function CategoryPage({
     extraAnd.push({ categoryId: category.id });
   }
 
-  if (subCategory && subCategory !== 'all') {
+  if (subCategory && subCategory !== "all") {
     extraAnd.push({ subCategoryLabel: subCategory });
   }
 
@@ -93,23 +105,50 @@ export default async function CategoryPage({
   const extraWhere: Prisma.ProductWhereInput | undefined =
     extraAnd.length > 0 ? { AND: extraAnd } : undefined;
 
-  let orderBy: Prisma.ProductOrderByWithRelationInput = { id: 'desc' };
-  if (sort === 'price_asc') orderBy = { price: 'asc' };
-  else if (sort === 'price_desc') orderBy = { price: 'desc' };
+  let orderBy:
+    | Prisma.ProductOrderByWithRelationInput
+    | Prisma.ProductOrderByWithRelationInput[] = [
+    { createdAt: "desc" },
+    { id: "desc" },
+  ];
+  if (sort === "price_asc") orderBy = { price: "asc" };
+  else if (sort === "price_desc") orderBy = { price: "desc" };
 
   const ITEMS_PER_PAGE = 24;
   const currentPage = Math.max(1, Number(resolvedSearchParams.page) || 1);
   const skip = (currentPage - 1) * ITEMS_PER_PAGE;
 
-  const [totalProducts, products] = await Promise.all([
-    countStorefrontProducts(extraWhere),
-    findStorefrontProductsStockFirst({
-      extraWhere,
-      orderBy,
-      skip,
-      take: ITEMS_PER_PAGE,
-    }),
-  ]);
+  let totalProducts = 0;
+  let products = [];
+
+  if (isOffers) {
+    const allOffers = await findStorefrontOfferProducts(200);
+    const filteredOffers = allOffers.filter((p) => {
+      if (!isAll && category && p.categoryId !== category.id) return false;
+      if (subCategory && subCategory !== "all" && p.subCategoryLabel !== subCategory)
+        return false;
+      if (minPrice !== undefined && !isNaN(minPrice) && p.price < minPrice) return false;
+      if (maxPrice !== undefined && !isNaN(maxPrice) && p.price > maxPrice) return false;
+      return true;
+    });
+    if (sort === "price_asc") filteredOffers.sort((a, b) => a.price - b.price);
+    else if (sort === "price_desc") filteredOffers.sort((a, b) => b.price - a.price);
+
+    totalProducts = filteredOffers.length;
+    products = filteredOffers.slice(skip, skip + ITEMS_PER_PAGE);
+  } else {
+    const [count, items] = await Promise.all([
+      countStorefrontProducts(extraWhere),
+      findStorefrontProductsStockFirst({
+        extraWhere,
+        orderBy,
+        skip,
+        take: ITEMS_PER_PAGE,
+      }),
+    ]);
+    totalProducts = count;
+    products = items;
+  }
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -119,9 +158,8 @@ export default async function CategoryPage({
         <span>/</span>
         <span className="text-shopay-black font-semibold">{categoryName}</span>
       </div>
-      
+
       <div className="flex flex-col md:flex-row gap-8">
-        
         {/* Sidebar Filters */}
         <div className="w-full md:w-64 shrink-0 hidden md:block">
           <CategoryFilters />
@@ -129,10 +167,12 @@ export default async function CategoryPage({
 
         {/* Main Content */}
         <div className="flex-1">
-          <div className="flex items-center justify-between mb-6">
-            <h1 className="text-3xl font-bold text-shopay-black">{categoryName}</h1>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+            <h1 className="text-2xl sm:text-3xl font-bold text-shopay-black">
+              {categoryName}
+            </h1>
             <span className="text-shopay-black/50 text-sm">
-              {totalProducts > 0 ? `إجمالي المنتجات: ${totalProducts}` : '0 منتجات'}
+              {totalProducts > 0 ? `إجمالي المنتجات: ${totalProducts}` : "0 منتجات"}
             </span>
           </div>
 
@@ -154,18 +194,19 @@ export default async function CategoryPage({
               searchParams={{
                 q: "",
                 categoryFilter: category?.id,
-                subCategoryLabel: subCategory === 'all' ? undefined : subCategory,
+                subCategoryLabel: subCategory === "all" ? undefined : subCategory,
                 minPrice,
                 maxPrice,
-                sort
+                sort,
               }}
             />
           ) : (
             <div className="text-center py-20 text-shopay-black/50">
-              لا توجد منتجات في هذا القسم حالياً.
+              {isOffers
+                ? "لا توجد عروض مخفّضة حالياً."
+                : "لا توجد منتجات في هذا القسم حالياً."}
             </div>
           )}
-
         </div>
       </div>
     </div>
