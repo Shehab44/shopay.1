@@ -15,6 +15,11 @@ import {
   Package,
 } from "lucide-react";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
+import {
+  formatOrderDateLB,
+  getOrderStatusMeta,
+  type OrderStatusTone,
+} from "@/lib/order-status";
 
 interface TrackedOrder {
   id: number;
@@ -36,29 +41,16 @@ interface TrackedOrder {
   }[];
 }
 
-function getStatusDisplay(status: string) {
-  switch (status) {
-    case "completed":
-      return {
-        label: "تم التسليم / مكتمل",
-        desc: "تم تجهيز وتسليم طلبك بنجاح. شكراً لتسوقك من ALNOOR STORE.",
-        badgeClass: "bg-[#5C4033] text-white",
-        icon: <CheckCircle2 className="w-5 h-5 text-[#5C4033] shrink-0" />,
-      };
-    case "cancelled":
-      return {
-        label: "ملغي",
-        desc: "تم إلغاء هذا الطلب. للاستفسار يرجى التواصل مع خدمة العملاء.",
-        badgeClass: "bg-[#1C1917] text-white",
-        icon: <XCircle className="w-5 h-5 text-[#1C1917] shrink-0" />,
-      };
+function renderTrackStatusIcon(tone: OrderStatusTone) {
+  switch (tone) {
+    case "success":
+      return <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />;
+    case "danger":
+      return <XCircle className="w-5 h-5 text-red-600 shrink-0" />;
+    case "copper":
+      return <Truck className="w-5 h-5 text-[#B87333] shrink-0" />;
     default:
-      return {
-        label: "قيد المراجعة والتجهيز",
-        desc: "تم استلام طلبك بنجاح ويجري تجهيزه وتسليمه لشركة التوصيل.",
-        badgeClass: "bg-[#B87333] text-white",
-        icon: <Clock className="w-5 h-5 text-[#B87333] shrink-0" />,
-      };
+      return <Clock className="w-5 h-5 text-[#5C4033] shrink-0" />;
   }
 }
 
@@ -98,7 +90,7 @@ function TrackOrderContent() {
     }
   };
 
-  const statusInfo = order ? getStatusDisplay(order.status) : null;
+  const statusInfo = order ? getOrderStatusMeta(order.status) : null;
 
   return (
     <div className="min-h-[75vh] py-8 sm:py-12 md:py-14 w-full overflow-x-clip">
@@ -204,14 +196,7 @@ function TrackOrderContent() {
                   طلب رقم #{order.id}
                 </h2>
                 <div className="text-xs text-[#57534E] mt-1">
-                  تاريخ الطلب:{" "}
-                  {new Date(order.createdAt).toLocaleDateString("ar-LB", {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  تاريخ الطلب: {formatOrderDateLB(order.createdAt, true)}
                 </div>
               </div>
               <span
@@ -223,13 +208,13 @@ function TrackOrderContent() {
 
             <div className="p-5 sm:p-6 space-y-6">
               <div className="flex items-start gap-3 p-4 rounded-xl bg-[#FAF6F2] border border-stone-200/80">
-                {statusInfo.icon}
+                {renderTrackStatusIcon(statusInfo.tone)}
                 <div>
                   <div className="font-bold text-[#1C1917] text-sm">
                     {statusInfo.label}
                   </div>
                   <p className="text-xs text-[#57534E] mt-1 leading-relaxed">
-                    {statusInfo.desc}
+                    {statusInfo.description}
                   </p>
                   {order.city && (
                     <p className="text-xs text-[#57534E] mt-2">

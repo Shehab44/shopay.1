@@ -152,13 +152,20 @@ model Review {
 }
 
 model OtpCode {
-  id        Int      @id @default(autoincrement())
-  phone     String
-  code      String
-  expiresAt DateTime @map("expires_at")
-  createdAt DateTime @default(now()) @map("created_at")
+  id         Int       @id @default(autoincrement())
+  phone      String    @default("")
+  identifier String    @default("")
+  code       String    @default("")
+  codeHash   String    @default("") @map("code_hash")
+  purpose    String    @default("PASSWORD_RESET")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at")
+  usedAt     DateTime? @map("used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
 
   @@index([phone])
+  @@index([identifier, purpose])
+  @@index([expiresAt])
   @@map("otp_codes")
 }
 

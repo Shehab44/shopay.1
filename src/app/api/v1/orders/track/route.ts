@@ -10,7 +10,11 @@ import { trackOrderCache, checkRateLimit } from '@/lib/rateLimit';
  * - Strips leading zeros (so 03 123 456, +961 3 123 456, 0096103123456 -> 3123456)
  */
 function normalizeLebanesePhone(raw: string): string {
-  const ascii = raw.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  // Support archived legacy guest phone format `guest:<id>:<phone>` so guest orders stay trackable
+  const withoutArchivePrefix = raw.replace(/^guest:\d+:/i, '');
+  const ascii = withoutArchivePrefix.replace(/[٠-٩]/g, (d) =>
+    String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+  );
   let digits = ascii.replace(/\D/g, '');
   if (digits.startsWith('00961')) {
     digits = digits.slice(5);

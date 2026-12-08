@@ -21,6 +21,17 @@ const options = {
 // Cache for OTP requests (legacy / future SMS use)
 export const otpCache = new LRUCache<string, number>(options);
 
+// Dedicated Email OTP rate-limit caches (IP, email, verify, and uniform 60s resend cooldown)
+export const otpRequestIpCache = new LRUCache<string, number>(options);
+export const otpRequestEmailCache = new LRUCache<string, number>(options);
+export const otpVerifyCache = new LRUCache<string, number>(options);
+export const otpResendCooldownCache = new LRUCache<string, number>({
+  max: 5000,
+  ttl: 60 * 1000, // 60 seconds cooldown
+  updateAgeOnGet: false,
+  updateAgeOnHas: false,
+});
+
 // Cache for Customer Login attempts (Max 5 per 15 mins)
 export const loginCache = new LRUCache<string, number>(options);
 

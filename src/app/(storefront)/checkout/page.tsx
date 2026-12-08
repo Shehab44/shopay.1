@@ -19,6 +19,9 @@ import {
   LogIn,
   UserPlus,
   ChevronLeft,
+  MapPin,
+  Plus,
+  Mail,
 } from "lucide-react";
 import { isStaffRole, normalizeRole } from "@/lib/roles";
 
@@ -27,7 +30,17 @@ const emptySubscribe = () => () => {};
 interface SessionUserExtended {
   name?: string | null;
   phone?: string | null;
+  email?: string | null;
   role?: string | null;
+}
+
+interface SavedAddressItem {
+  id: number;
+  label: string | null;
+  city: string | null;
+  area: string | null;
+  fullAddress: string | null;
+  isDefault: boolean;
 }
 
 export default function CheckoutPage() {
@@ -44,22 +57,33 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
+  const [confirmationEmailSent, setConfirmationEmailSent] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddressItem[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | "new">(
+    "new"
+  );
+  const [loadingAddresses, setLoadingAddresses] = useState(false);
 
   const sessionUser = session?.user as SessionUserExtended | undefined;
   const sessionName = sessionUser?.name || "";
   const sessionPhone = sessionUser?.phone || "";
+  const sessionEmail = sessionUser?.email || "";
 
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
+    email: "",
     city: "",
+    area: "",
     address: "",
     notes: "",
   });
 
   const resolvedName = formData.name || sessionName;
   const resolvedPhone = formData.phone || sessionPhone;
+  const resolvedEmail = formData.email || sessionEmail;
 
   // Redirect unauthenticated guests to /login?callbackUrl=/checkout
   useEffect(() => {
@@ -72,6 +96,87 @@ export default function CheckoutPage() {
       router.push("/cart");
     }
   }, [isClient, status, items.length, router, success]);
+
+  // Auto-load saved addresses & customer email when authenticated
+  useEffect(() => {
+    if (!isClient || status !== "authenticated") return;
+    const role = normalizeRole(sessionUser?.role);
+    if (isStaffRole(role)) return;
+
+    let active = true;
+    const loadCustomerAddresses = async () => {
+      setLoadingAddresses(true);
+      try {
+        const res = await fetch("/api/v1/account/addresses", {
+          cache: "no-store",
+        });
+        if (!active || !res.ok) return;
+
+        const data: {
+          success?: boolean;
+          addresses?: SavedAddressItem[];
+          customer?: {
+            fullName?: string | null;
+            phone?: string | null;
+            email?: string | null;
+          };
+        } = await res.json();
+
+        if (!active || !data.success) return;
+
+        const list = data.addresses || [];
+        setSavedAddresses(list);
+
+        const defaultAddr = list.find((a) => a.isDefault) ?? list[0] ?? null;
+        if (defaultAddr) {
+          setSelectedAddressId(defaultAddr.id);
+          setFormData((prev) => ({
+            ...prev,
+            name: prev.name || data.customer?.fullName || "",
+            phone: prev.phone || data.customer?.phone || "",
+            email: prev.email || data.customer?.email || "",
+            city: prev.city || defaultAddr.city || "",
+            area: prev.area || defaultAddr.area || "",
+            address: prev.address || defaultAddr.fullAddress || "",
+          }));
+        } else if (data.customer?.email) {
+          setFormData((prev) => ({
+            ...prev,
+            email: prev.email || data.customer?.email || "",
+          }));
+        }
+      } catch {
+        // Non-blocking: customer can still fill address manually
+      } finally {
+        if (active) setLoadingAddresses(false);
+      }
+    };
+
+    void loadCustomerAddresses();
+    return () => {
+      active = false;
+    };
+  }, [isClient, status, sessionUser?.role]);
+
+  const handleSelectSavedAddress = (addr: SavedAddressItem) => {
+    setSelectedAddressId(addr.id);
+    setFormData((prev) => ({
+      ...prev,
+      city: addr.city || "",
+      area: addr.area || "",
+      address: addr.fullAddress || "",
+    }));
+  };
+
+  const handleUseNewAddress = () => {
+    setSelectedAddressId("new");
+    setFormData((prev) => ({
+      ...prev,
+      city: "",
+      area: "",
+      address: "",
+    }));
+  };
 
   const subtotal = getTotalPrice();
   const shippingFee = Math.max(0, Number(defaultShippingFee) || 0);
@@ -101,8 +206,14 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           name: resolvedName.trim(),
           phone: resolvedPhone.trim(),
+          email: resolvedEmail.trim() || undefined,
           city: formData.city.trim(),
+          area: formData.area.trim() || undefined,
           address: formData.address.trim(),
+          addressId:
+            typeof selectedAddressId === "number"
+              ? selectedAddressId
+              : undefined,
           notes: formData.notes.trim(),
           items: items.map((i) => ({
             productId: i.productId,
@@ -113,7 +224,14 @@ export default function CheckoutPage() {
         }),
       });
 
-      const data = await res.json();
+      const data: {
+        error?: string;
+        orderId?: number;
+        subtotal?: number;
+        shippingFee?: number;
+        total?: number;
+        emailSent?: boolean;
+      } = await res.json();
 
       if (res.status === 401) {
         router.replace("/login?callbackUrl=/checkout");
@@ -138,6 +256,7 @@ export default function CheckoutPage() {
           `الاسم: ${resolvedName.trim()}`,
           `الهاتف: ${resolvedPhone.trim()}`,
           `المدينة: ${formData.city.trim()}`,
+          ...(formData.area.trim() ? [`المنطقة: ${formData.area.trim()}`] : []),
           `العنوان: ${formData.address.trim()}`,
           ...(formData.notes.trim()
             ? [`ملاحظات: ${formData.notes.trim()}`]
@@ -163,6 +282,7 @@ export default function CheckoutPage() {
       }
 
       setCreatedOrderId(data.orderId ?? null);
+      setConfirmationEmailSent(Boolean(data.emailSent));
       setSuccess(true);
       clearCart();
     } catch (err: unknown) {
@@ -260,30 +380,40 @@ export default function CheckoutPage() {
               رقم طلبك: #{createdOrderId}
             </div>
           )}
-          <p className="text-sm text-[#57534E] mb-7 max-w-md leading-relaxed">
+          <p className="text-sm text-[#57534E] mb-4 max-w-md leading-relaxed">
             شكراً لتسوقك من{" "}
             <span dir="ltr" className="font-bold text-[#1C1917]">
               ALNOOR STORE
             </span>
             . سيتواصل فريقنا معك قريباً لتأكيد الطلب وتحديد موعد التوصيل.
           </p>
+          {confirmationEmailSent && (
+            <div className="mb-6 inline-flex items-center gap-2 text-xs font-bold text-[#5C4033] bg-[#FAF6F2] border border-stone-200/80 px-3.5 py-2 rounded-xl">
+              <Mail className="w-4 h-4 text-[#B87333]" />
+              <span>تم إرسال نسخة رقمية لتأكيد طلبك إلى بريدك الإلكتروني.</span>
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+            <Link
+              href={
+                createdOrderId
+                  ? `/account/orders/${createdOrderId}`
+                  : "/account/orders"
+              }
+              className="alnoor-btn-primary flex-1 h-12 px-6 text-sm"
+            >
+              <Truck className="w-4 h-4" />
+              <span>عرض تفاصيل الطلب</span>
+            </Link>
             <Link
               href={
                 createdOrderId
                   ? `/track-order?orderId=${createdOrderId}`
                   : "/track-order"
               }
-              className="alnoor-btn-primary flex-1 h-12 px-6 text-sm"
-            >
-              <Truck className="w-4 h-4" />
-              <span>تتبع طلبك الآن</span>
-            </Link>
-            <Link
-              href="/account/orders"
               className="alnoor-btn-secondary flex-1 h-12 px-6 text-sm"
             >
-              طلباتي
+              تتبع الطلب
             </Link>
           </div>
         </div>
@@ -337,9 +467,17 @@ export default function CheckoutPage() {
               onSubmit={(e) => handleSubmit(e, false)}
               className="rounded-2xl bg-white border border-stone-200/80 p-5 sm:p-7 md:p-8 shadow-[0_2px_12px_rgba(28,25,23,0.03)]"
             >
-              <h2 className="text-lg sm:text-xl font-extrabold text-[#1C1917] mb-6 border-b border-stone-100 pb-4">
-                بيانات التوصيل
-              </h2>
+              <div className="flex items-center justify-between gap-3 mb-6 border-b border-stone-100 pb-4">
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#1C1917]">
+                  بيانات التوصيل
+                </h2>
+                <Link
+                  href="/account/addresses"
+                  className="text-xs font-bold text-[#B87333] hover:text-[#5C4033] hover:underline"
+                >
+                  إدارة العناوين
+                </Link>
+              </div>
 
               {errorMsg && (
                 <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl flex items-center gap-2.5 mb-6">
@@ -348,6 +486,71 @@ export default function CheckoutPage() {
                     {errorMsg}
                   </span>
                 </div>
+              )}
+
+              {/* Saved Addresses Quick Picker */}
+              {loadingAddresses ? (
+                <div className="mb-5 p-3.5 rounded-xl bg-[#FAF6F2] border border-stone-200/80 flex items-center gap-2 text-xs text-[#57534E]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#5C4033]" />
+                  <span>جاري تحميل عناوينك المحفوظة...</span>
+                </div>
+              ) : (
+                savedAddresses.length > 0 && (
+                  <div className="mb-6 space-y-2.5">
+                    <div className="text-xs sm:text-sm font-bold text-[#1C1917]">
+                      اختر من عناوينك المحفوظة
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {savedAddresses.map((addr) => {
+                        const isSelected = selectedAddressId === addr.id;
+                        return (
+                          <button
+                            key={addr.id}
+                            type="button"
+                            onClick={() => handleSelectSavedAddress(addr)}
+                            className={`text-right p-3.5 rounded-xl border transition-all cursor-pointer ${
+                              isSelected
+                                ? "bg-[#FAF6F2] border-[#B87333] ring-1 ring-[#B87333]/30"
+                                : "bg-white border-stone-200 hover:border-[#5C4033]/50"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1C1917]">
+                                <MapPin className="w-3.5 h-3.5 text-[#B87333]" />
+                                <span>
+                                  {addr.label || addr.city || "عنوان محفوظ"}
+                                </span>
+                              </span>
+                              {addr.isDefault && (
+                                <span className="text-[10px] font-bold bg-[#5C4033] text-white px-2 py-0.5 rounded-full">
+                                  افتراضي
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-[#57534E] line-clamp-2 leading-relaxed">
+                              {[addr.city, addr.area, addr.fullAddress]
+                                .filter(Boolean)
+                                .join(" — ")}
+                            </div>
+                          </button>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={handleUseNewAddress}
+                        className={`text-right p-3.5 rounded-xl border border-dashed flex items-center justify-center gap-2 text-xs font-bold transition-colors cursor-pointer ${
+                          selectedAddressId === "new"
+                            ? "bg-[#FAF6F2] border-[#B87333] text-[#5C4033]"
+                            : "bg-white border-stone-300 text-[#57534E] hover:border-[#5C4033] hover:text-[#5C4033]"
+                        }`}
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>إدخال عنوان توصيل جديد</span>
+                      </button>
+                    </div>
+                  </div>
+                )
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mb-5">
@@ -384,8 +587,24 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 mb-5">
-                <div className="sm:col-span-1">
+              <div className="mb-5">
+                <label className="block text-[#1C1917] text-xs sm:text-sm font-bold mb-2">
+                  البريد الإلكتروني (لاستلام تأكيد الطلب الرقمي — اختياري)
+                </label>
+                <input
+                  type="email"
+                  dir="ltr"
+                  value={resolvedEmail}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
+                  className="alnoor-input text-left"
+                  placeholder="name@example.com"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mb-5">
+                <div>
                   <label className="block text-[#1C1917] text-xs sm:text-sm font-bold mb-2">
                     المدينة / المحافظة <span className="text-[#B87333]">*</span>
                   </label>
@@ -393,29 +612,47 @@ export default function CheckoutPage() {
                     type="text"
                     required
                     value={formData.city}
-                    onChange={(e) =>
-                      setFormData({ ...formData, city: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setSelectedAddressId("new");
+                      setFormData({ ...formData, city: e.target.value });
+                    }}
                     className="alnoor-input"
                     placeholder="البقاع / عنجر / بيروت"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <label className="block text-[#1C1917] text-xs sm:text-sm font-bold mb-2">
-                    عنوان التوصيل بالتفصيل{" "}
-                    <span className="text-[#B87333]">*</span>
+                    المنطقة / البلدة (اختياري)
                   </label>
                   <input
                     type="text"
-                    required
-                    value={formData.address}
-                    onChange={(e) =>
-                      setFormData({ ...formData, address: e.target.value })
-                    }
+                    value={formData.area}
+                    onChange={(e) => {
+                      setSelectedAddressId("new");
+                      setFormData({ ...formData, area: e.target.value });
+                    }}
                     className="alnoor-input"
-                    placeholder="المنطقة، الشارع، البناية، الطابق..."
+                    placeholder="مثال: الطريق العام / حي الفردوس"
                   />
                 </div>
+              </div>
+
+              <div className="mb-5">
+                <label className="block text-[#1C1917] text-xs sm:text-sm font-bold mb-2">
+                  عنوان التوصيل بالتفصيل{" "}
+                  <span className="text-[#B87333]">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.address}
+                  onChange={(e) => {
+                    setSelectedAddressId("new");
+                    setFormData({ ...formData, address: e.target.value });
+                  }}
+                  className="alnoor-input"
+                  placeholder="الشارع، البناية، الطابق، وأقرب معلم..."
+                />
               </div>
 
               <div className="mb-7">
