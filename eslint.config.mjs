@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local one-off maintenance scripts (not part of production app code):
+    "scripts/dev-tools/**",
   ]),
 ]);
 

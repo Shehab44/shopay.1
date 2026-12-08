@@ -49,6 +49,9 @@ export const registerCache = new LRUCache<string, number>(options);
 // Cache for Guest Order Tracking lookups (Max 15 per 15 mins per IP)
 export const trackOrderCache = new LRUCache<string, number>(options);
 
+// Cache for Guest Order Creation (Max 10 per 15 mins per IP)
+export const guestOrderCache = new LRUCache<string, number>(options);
+
 export function checkRateLimit(
   cache: LRUCache<string, number>,
   key: string,

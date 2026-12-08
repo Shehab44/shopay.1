@@ -1,49 +1,228 @@
-import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
-import prisma from '@/lib/db';
-import { requireRoles } from '@/lib/auth-guard';
+import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import prisma from "@/lib/db";
+import { requireRoles } from "@/lib/auth-guard";
 
 const ALLOWED_STATUSES = [
-  'pending',
-  'processing',
-  'shipped',
-  'completed',
-  'cancelled',
+  "pending",
+  "processing",
+  "shipped",
+  "completed",
+  "cancelled",
 ] as const;
+
+type AllowedStatus = (typeof ALLOWED_STATUSES)[number];
+
+class OrderStatusTransitionError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "OrderStatusTransitionError";
+    this.status = status;
+  }
+}
+
+function isAllowedStatus(value: unknown): value is AllowedStatus {
+  return (
+    typeof value === "string" &&
+    (ALLOWED_STATUSES as readonly string[]).includes(value)
+  );
+}
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authResult = await requireRoles(['ADMIN', 'ACCOUNTANT']);
+    const authResult = await requireRoles(["ADMIN", "ACCOUNTANT"]);
     if (authResult instanceof NextResponse) return authResult;
 
     const { id } = await params;
-    const body = await request.json();
-    const { status } = body;
+    const body: { status?: unknown } = await request.json().catch(() => ({}));
+    const nextStatus = body.status;
 
-    if (!ALLOWED_STATUSES.includes(status)) {
-      return NextResponse.json({ error: 'حالة غير صالحة' }, { status: 400 });
+    if (!isAllowedStatus(nextStatus)) {
+      return NextResponse.json(
+        { success: false, error: "حالة الطلب غير صالحة" },
+        { status: 400 }
+      );
     }
 
     const orderId = parseInt(id, 10);
-    if (isNaN(orderId)) {
-      return NextResponse.json({ error: 'رقم طلب غير صالح' }, { status: 400 });
+    if (isNaN(orderId) || orderId <= 0) {
+      return NextResponse.json(
+        { success: false, error: "رقم الطلب غير صالح" },
+        { status: 400 }
+      );
     }
 
-    const updatedOrder = await prisma.order.update({
-      where: { id: orderId },
-      data: { status },
-    });
+    const { updatedOrder, affectedMatCodes, stockAdjusted } =
+      await prisma.$transaction(async (tx) => {
+        const existingOrder = await tx.order.findUnique({
+          where: { id: orderId },
+          select: {
+            id: true,
+            status: true,
+            items: {
+              select: {
+                productId: true,
+                quantity: true,
+                product: {
+                  select: {
+                    id: true,
+                    matCode: true,
+                    nameAr: true,
+                  },
+                },
+              },
+            },
+          },
+        });
 
-    revalidatePath('/admin');
-    revalidatePath('/admin/orders');
+        if (!existingOrder) {
+          throw new OrderStatusTransitionError("الطلب غير موجود", 404);
+        }
+
+        const previousStatus = existingOrder.status;
+
+        // Aggregate positive quantities per productId
+        const quantityByProduct = new Map<number, number>();
+        const matCodes = new Set<string>();
+        for (const item of existingOrder.items) {
+          if (item.product?.matCode) {
+            matCodes.add(item.product.matCode);
+          }
+          if (item.productId !== null && item.quantity > 0) {
+            quantityByProduct.set(
+              item.productId,
+              (quantityByProduct.get(item.productId) || 0) + item.quantity
+            );
+          }
+        }
+
+        let didAdjustStock = false;
+
+        // Case 1: Active -> Cancelled => Restore reserved/deducted stock atomically
+        if (previousStatus !== "cancelled" && nextStatus === "cancelled") {
+          for (const [productId, qty] of quantityByProduct.entries()) {
+            await tx.product.updateMany({
+              where: { id: productId },
+              data: { stockQuantity: { increment: qty } },
+            });
+          }
+          didAdjustStock = quantityByProduct.size > 0;
+        }
+
+        // Case 2: Cancelled -> Active => Verify sufficient stock (409 on shortage), then re-deduct
+        if (previousStatus === "cancelled" && nextStatus !== "cancelled") {
+          const productIds = Array.from(quantityByProduct.keys());
+          const freshProducts = await tx.product.findMany({
+            where: { id: { in: productIds } },
+            select: {
+              id: true,
+              nameAr: true,
+              matCode: true,
+              stockQuantity: true,
+              allowOutOfStockOrder: true,
+            },
+          });
+
+          const productMap = new Map(freshProducts.map((p) => [p.id, p]));
+
+          // Pre-check availability across all items before mutating any row
+          for (const [productId, qty] of quantityByProduct.entries()) {
+            const product = productMap.get(productId);
+            if (!product) {
+              throw new OrderStatusTransitionError(
+                "لا يمكن إعادة تفعيل الطلب لأن أحد الأصناف لم يعد موجوداً في النظام.",
+                409
+              );
+            }
+
+            if (!product.allowOutOfStockOrder && product.stockQuantity < qty) {
+              throw new OrderStatusTransitionError(
+                `لا يمكن إعادة تفعيل الطلب لعدم توفر كمية كافية في المخزون للصنف "${product.nameAr}" (المطلوب: ${qty}، المتوفر: ${product.stockQuantity}).`,
+                409
+              );
+            }
+          }
+
+          // Atomic decrement (prevents race condition & negative stock)
+          for (const [productId, qty] of quantityByProduct.entries()) {
+            const product = productMap.get(productId)!;
+
+            if (product.allowOutOfStockOrder) {
+              const safeDec = Math.min(Math.max(0, product.stockQuantity), qty);
+              if (safeDec > 0) {
+                await tx.product.updateMany({
+                  where: { id: productId, stockQuantity: { gte: safeDec } },
+                  data: { stockQuantity: { decrement: safeDec } },
+                });
+              }
+            } else {
+              const result = await tx.product.updateMany({
+                where: {
+                  id: productId,
+                  stockQuantity: { gte: qty },
+                },
+                data: {
+                  stockQuantity: { decrement: qty },
+                },
+              });
+
+              if (result.count !== 1) {
+                throw new OrderStatusTransitionError(
+                  `تعذّر إعادة تفعيل الطلب لتغيّر توفر المخزون للصنف "${product.nameAr}" أثناء المعالجة.`,
+                  409
+                );
+              }
+            }
+          }
+          didAdjustStock = quantityByProduct.size > 0;
+        }
+
+        const updated = await tx.order.update({
+          where: { id: orderId },
+          data: { status: nextStatus },
+        });
+
+        return {
+          updatedOrder: updated,
+          affectedMatCodes: Array.from(matCodes),
+          stockAdjusted: didAdjustStock,
+        };
+      });
+
+    // Revalidate admin & storefront caches after status/stock update
+    revalidatePath("/admin");
+    revalidatePath("/admin/orders");
     revalidatePath(`/admin/orders/${orderId}`);
+    if (stockAdjusted) {
+      revalidatePath("/");
+      revalidatePath("/category/all");
+      revalidatePath("/admin/products");
+      for (const matCode of affectedMatCodes) {
+        revalidatePath(`/product/${matCode}`);
+      }
+    }
 
-    return NextResponse.json({ success: true, order: updatedOrder });
+    return NextResponse.json({
+      success: true,
+      order: updatedOrder,
+      stockAdjusted,
+    });
   } catch (error: unknown) {
-    console.error('Update order status error:', error);
-    return NextResponse.json({ error: 'حدث خطأ أثناء تحديث حالة الطلب' }, { status: 500 });
+    if (error instanceof OrderStatusTransitionError) {
+      return NextResponse.json(
+        { success: false, error: error.message },
+        { status: error.status }
+      );
+    }
+
+    console.error("Update order status error:", error);
+    return NextResponse.json(
+      { success: false, error: "حدث خطأ أثناء تحديث حالة الطلب" },
+      { status: 500 }
+    );
   }
 }

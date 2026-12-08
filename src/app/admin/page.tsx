@@ -166,16 +166,16 @@ export default async function AdminDashboard() {
                       </td>
                       <td className="px-4 py-2.5">
                         <div className="font-semibold text-[#1C1917] text-[13px]">
-                          {order.user?.fullName || "زبون"}
+                          {order.shippingName || order.user?.fullName || "زبون"}
                         </div>
-                        {order.user?.phone && (
+                        {(order.shippingPhone || order.user?.phone) && (
                           <div className="text-[11px] text-slate-500 font-mono tabular-nums" dir="ltr">
-                            {order.user.phone}
+                            {order.shippingPhone || order.user?.phone}
                           </div>
                         )}
                       </td>
                       <td className="px-4 py-2.5 text-slate-600 text-xs">
-                        {order.address?.city || "—"}
+                        {order.shippingCity || order.address?.city || "—"}
                       </td>
                       <td className="px-4 py-2.5 font-bold text-[#1C1917] tabular-nums" dir="ltr">
                         {CURRENCY_SYMBOL}

@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { Eye, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Eye, Search, X } from "lucide-react";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 import OrderQuickActions from "@/components/admin/OrderQuickActions";
+import Pagination from "@/components/ui/Pagination";
 
 export interface AdminOrderRow {
   id: number;
@@ -18,11 +20,20 @@ export interface AdminOrderRow {
   area: string | null;
   fullAddress: string | null;
   itemsCount: number;
+  isGuest?: boolean;
 }
 
-type StatusTabId = "all" | "pending" | "processing" | "shipped" | "completed" | "cancelled";
+export type OrderStatusTabId =
+  | "all"
+  | "pending"
+  | "processing"
+  | "shipped"
+  | "completed"
+  | "cancelled";
 
-const STATUS_TABS: { id: StatusTabId; label: string }[] = [
+export type AdminOrderStatusCounts = Record<OrderStatusTabId, number>;
+
+const STATUS_TABS: { id: OrderStatusTabId; label: string }[] = [
   { id: "all", label: "الكل" },
   { id: "pending", label: "جديد" },
   { id: "processing", label: "قيد التجهيز" },
@@ -32,71 +43,78 @@ const STATUS_TABS: { id: StatusTabId; label: string }[] = [
 ];
 
 export default function OrdersClient({
-  initialOrders,
-  initialTab = "all",
+  orders,
+  counts,
+  activeStatus,
+  searchQuery,
+  currentPage,
+  totalPages,
+  totalFiltered,
 }: {
-  initialOrders: AdminOrderRow[];
-  initialTab?: StatusTabId;
+  orders: AdminOrderRow[];
+  counts: AdminOrderStatusCounts;
+  activeStatus: OrderStatusTabId;
+  searchQuery: string;
+  currentPage: number;
+  totalPages: number;
+  totalFiltered: number;
 }) {
-  const [orders, setOrders] = useState<AdminOrderRow[]>(initialOrders);
-  const [activeTab, setActiveTab] = useState<StatusTabId>(initialTab);
-  const [search, setSearch] = useState("");
+  const router = useRouter();
+  const [searchInput, setSearchInput] = useState(searchQuery);
+  const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
 
-  const counts = useMemo(() => {
-    const map: Record<StatusTabId, number> = {
-      all: orders.length,
-      pending: 0,
-      processing: 0,
-      shipped: 0,
-      completed: 0,
-      cancelled: 0,
-    };
-    for (const o of orders) {
-      if (o.status in map) {
-        map[o.status as StatusTabId]++;
-      }
-    }
-    return map;
-  }, [orders]);
+  if (searchQuery !== prevSearchQuery) {
+    setPrevSearchQuery(searchQuery);
+    setSearchInput(searchQuery);
+  }
 
-  const filteredOrders = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return orders.filter((o) => {
-      if (activeTab !== "all" && o.status !== activeTab) return false;
-      if (!q) return true;
-      return (
-        String(o.id).includes(q) ||
-        o.customerName.toLowerCase().includes(q) ||
-        (o.customerPhone || "").toLowerCase().includes(q) ||
-        (o.city || "").toLowerCase().includes(q)
-      );
-    });
-  }, [orders, activeTab, search]);
+  const buildOrdersUrl = ({
+    status = activeStatus,
+    q = searchQuery,
+    page = 1,
+  }: {
+    status?: OrderStatusTabId;
+    q?: string;
+    page?: number | string;
+  }) => {
+    const params = new URLSearchParams();
+    if (status && status !== "all") params.set("status", status);
+    if (q.trim()) params.set("q", q.trim());
+    if (Number(page) > 1) params.set("page", String(page));
+    const qs = params.toString();
+    return qs ? `/admin/orders?${qs}` : "/admin/orders";
+  };
 
-  const handleStatusUpdated = (orderId: number, nextStatus: string) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    router.push(
+      buildOrdersUrl({ status: activeStatus, q: searchInput, page: 1 })
     );
+  };
+
+  const handleClearSearch = () => {
+    setSearchInput("");
+    router.push(buildOrdersUrl({ status: activeStatus, q: "", page: 1 }));
   };
 
   return (
     <div className="space-y-4">
-      {/* Segmented Control Status Bar */}
+      {/* Server-Driven Segmented Control Status Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div
           role="tablist"
+          aria-label="تصفية الطلبات حسب الحالة"
           className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-[#EAE4DC] rounded-md"
         >
           {STATUS_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
+            const isActive = activeStatus === tab.id;
             return (
-              <button
+              <Link
                 key={tab.id}
                 role="tab"
                 aria-selected={isActive}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-[4px] text-xs transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                href={buildOrdersUrl({ status: tab.id, q: searchQuery, page: 1 })}
+                className={`px-3 py-1.5 rounded-[4px] text-xs transition-colors inline-flex items-center gap-2 whitespace-nowrap ${
                   isActive
                     ? "bg-[var(--brand-primary)] text-white font-semibold"
                     : "text-slate-700 hover:bg-white hover:text-slate-950 font-medium"
@@ -110,31 +128,63 @@ export default function OrdersClient({
                       : "bg-white text-slate-600 border border-[#EAE4DC]"
                   }`}
                 >
-                  {counts[tab.id]}
+                  {counts[tab.id].toLocaleString("en-US")}
                 </span>
-              </button>
+              </Link>
             );
           })}
         </div>
 
         <div className="text-xs text-slate-500 tabular-nums">
-          الإجمالي المعروض: <span className="font-bold text-[#1C1917]">{filteredOrders.length}</span>
+          المطابق للعرض:{" "}
+          <span className="font-bold text-[#1C1917]">
+            {totalFiltered.toLocaleString("en-US")}
+          </span>
+          {totalPages > 1 && (
+            <span className="mr-2 text-slate-400">
+              (صفحة {currentPage} من {totalPages})
+            </span>
+          )}
         </div>
       </div>
 
       {/* Main Orders Surface */}
       <div className="bg-white rounded-md border border-[#EAE4DC] overflow-hidden">
         <div className="p-3 border-b border-[#EAE4DC] bg-[#FAF7F2]">
-          <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="ابحث برقم الطلب، اسم الزبون، الهاتف، أو المدينة..."
-              className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] pr-9 pl-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
-            />
-          </div>
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-xl"
+          >
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="ابحث برقم الطلب، اسم الزبون، الهاتف، أو المدينة..."
+                className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] pr-9 pl-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="submit"
+                className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-4 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer"
+              >
+                بحث
+              </button>
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[#EAE4DC] bg-white text-xs font-semibold text-slate-600 hover:text-slate-950 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>مسح</span>
+                </button>
+              )}
+            </div>
+          </form>
         </div>
 
         <div className="overflow-x-auto">
@@ -151,8 +201,11 @@ export default function OrdersClient({
             </thead>
 
             <tbody className="divide-y divide-[#EAE4DC] text-sm">
-              {filteredOrders.map((order) => (
-                <tr key={order.id} className="hover:bg-slate-50/80 transition-colors">
+              {orders.map((order) => (
+                <tr
+                  key={order.id}
+                  className="hover:bg-slate-50/80 transition-colors"
+                >
                   <td className="px-4 py-2.5 whitespace-nowrap">
                     <Link
                       href={`/admin/orders/${order.id}`}
@@ -167,6 +220,7 @@ export default function OrdersClient({
 
                   <td className="px-4 py-2.5 text-xs text-slate-500 whitespace-nowrap tabular-nums">
                     {new Date(order.createdAt).toLocaleDateString("ar-LB", {
+                      calendar: "gregory",
                       year: "numeric",
                       month: "short",
                       day: "numeric",
@@ -176,8 +230,15 @@ export default function OrdersClient({
                   </td>
 
                   <td className="px-4 py-2.5">
-                    <div className="font-semibold text-[#1C1917] text-[13px]">
-                      {order.customerName}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-semibold text-[#1C1917] text-[13px]">
+                        {order.customerName}
+                      </span>
+                      {order.isGuest && (
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-[4px] bg-[#FAF7F2] border border-[#EAE4DC] text-[#5C4033]">
+                          ضيف
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
                       {order.customerPhone && (
@@ -201,7 +262,6 @@ export default function OrdersClient({
                     <OrderStatusSelect
                       orderId={order.id}
                       initialStatus={order.status}
-                      onStatusChange={(next) => handleStatusUpdated(order.id, next)}
                     />
                   </td>
 
@@ -233,12 +293,28 @@ export default function OrdersClient({
             </tbody>
           </table>
 
-          {filteredOrders.length === 0 && (
+          {orders.length === 0 && (
             <div className="py-12 text-center text-sm text-slate-500">
-              لا توجد طلبات في هذا التبويب حالياً.
+              لا توجد طلبات مطابقة في هذا التصنيف حالياً.
             </div>
           )}
         </div>
+
+        {totalPages > 1 && (
+          <div className="px-4 py-4 border-t border-[#EAE4DC] bg-[#FAF7F2]/60">
+            <Pagination
+              totalPages={totalPages}
+              currentPage={currentPage}
+              createPageURL={(pageNumber) =>
+                buildOrdersUrl({
+                  status: activeStatus,
+                  q: searchQuery,
+                  page: pageNumber,
+                })
+              }
+            />
+          </div>
+        )}
       </div>
     </div>
   );

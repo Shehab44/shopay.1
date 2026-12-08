@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -13,18 +13,22 @@ export default function OrderStatusSelect({
   initialStatus: string;
   onStatusChange?: (nextStatus: string) => void;
 }) {
-  const [status, setStatus] = useState(initialStatus);
+  const [optimisticStatus, setOptimisticStatus] = useState<string | null>(null);
+  const [prevInitialStatus, setPrevInitialStatus] = useState(initialStatus);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    setStatus(initialStatus);
-  }, [initialStatus]);
+  if (initialStatus !== prevInitialStatus) {
+    setPrevInitialStatus(initialStatus);
+    setOptimisticStatus(null);
+  }
+
+  const status = optimisticStatus ?? initialStatus;
 
   const handleChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
     const prevStatus = status;
     const newStatus = e.target.value;
-    setStatus(newStatus);
+    setOptimisticStatus(newStatus);
     setLoading(true);
 
     try {
@@ -34,16 +38,20 @@ export default function OrderStatusSelect({
         body: JSON.stringify({ status: newStatus }),
       });
 
-      if (res.ok) {
+      const data: { success?: boolean; error?: string } = await res
+        .json()
+        .catch(() => ({}));
+
+      if (res.ok && data.success !== false) {
         onStatusChange?.(newStatus);
         toast.success("تم تحديث حالة الطلب");
         router.refresh();
       } else {
-        setStatus(prevStatus);
-        toast.error("فشل تحديث حالة الطلب");
+        setOptimisticStatus(prevStatus);
+        toast.error(data.error || "فشل تحديث حالة الطلب");
       }
     } catch {
-      setStatus(prevStatus);
+      setOptimisticStatus(prevStatus);
       toast.error("حدث خطأ في الاتصال");
     } finally {
       setLoading(false);

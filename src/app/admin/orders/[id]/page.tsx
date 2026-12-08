@@ -39,6 +39,13 @@ export default async function AdminOrderDetailPage({
   const subtotal = order.subtotal ?? order.total ?? 0;
   const shippingFee = order.shippingFee ?? 0;
   const total = order.total ?? subtotal + shippingFee;
+  const resolvedName = order.shippingName || order.user?.fullName || "زبون";
+  const resolvedPhone = order.shippingPhone || order.user?.phone || null;
+  const resolvedCity = order.shippingCity || order.address?.city || null;
+  const resolvedArea = order.address?.area || null;
+  const resolvedFullAddress =
+    order.shippingAddress || order.address?.fullAddress || null;
+  const isGuestOrder = !order.userId;
 
   return (
     <div className="max-w-5xl space-y-4">
@@ -52,9 +59,16 @@ export default async function AdminOrderDetailPage({
             <ArrowRight className="w-4 h-4" />
           </Link>
           <div>
-            <h2 className="text-base font-bold text-[#1C1917] tabular-nums">
-              طلب #{order.id}
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-[#1C1917] tabular-nums">
+                طلب #{order.id}
+              </h2>
+              {isGuestOrder && (
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-[4px] bg-[#FAF7F2] border border-[#EAE4DC] text-[#5C4033]">
+                  طلب ضيف
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500 tabular-nums">
               {new Date(order.createdAt).toLocaleString("ar-LB", {
                 year: "numeric",
@@ -71,11 +85,11 @@ export default async function AdminOrderDetailPage({
           <OrderQuickActions
             order={{
               orderId: order.id,
-              customerName: order.user?.fullName || "زبون",
-              customerPhone: order.user?.phone || null,
-              city: order.address?.city || null,
-              area: order.address?.area || null,
-              fullAddress: order.address?.fullAddress || null,
+              customerName: resolvedName,
+              customerPhone: resolvedPhone,
+              city: resolvedCity,
+              area: resolvedArea,
+              fullAddress: resolvedFullAddress,
               total,
             }}
           />
@@ -92,13 +106,13 @@ export default async function AdminOrderDetailPage({
             <div className="flex items-center justify-between">
               <span className="text-slate-500 text-xs">الاسم الكامل</span>
               <span className="font-semibold text-[#1C1917]">
-                {order.user?.fullName || "—"}
+                {resolvedName}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500 text-xs">رقم الهاتف</span>
               <span className="font-mono text-xs font-semibold text-[#1C1917] tabular-nums" dir="ltr">
-                {order.user?.phone || "—"}
+                {resolvedPhone || "—"}
               </span>
             </div>
           </div>
@@ -112,11 +126,11 @@ export default async function AdminOrderDetailPage({
             <div className="flex items-center justify-between">
               <span className="text-slate-500 text-xs">المدينة / المنطقة</span>
               <span className="font-semibold text-[#1C1917]">
-                {[order.address?.city, order.address?.area].filter(Boolean).join(" - ") || "—"}
+                {[resolvedCity, resolvedArea].filter(Boolean).join(" - ") || "—"}
               </span>
             </div>
             <div className="text-xs text-slate-700 bg-[#FAF7F2] border border-[#EAE4DC] rounded-md p-2.5 leading-relaxed">
-              {order.address?.fullAddress || "—"}
+              {resolvedFullAddress || "—"}
             </div>
           </div>
         </div>

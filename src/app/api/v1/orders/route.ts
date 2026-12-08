@@ -1,9 +1,19 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import prisma from "@/lib/db";
 import { getStoreSettings } from "@/lib/store-settings";
-import { requireCustomerApi } from "@/lib/customer-auth";
+import {
+  requireCustomerApi,
+  type AuthorizedCustomer,
+} from "@/lib/customer-auth";
 import { sendOrderConfirmationEmail } from "@/lib/email";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
+import {
+  isValidLebanesePhone,
+  toCanonicalLebanesePhone,
+} from "@/lib/phone";
+import { checkRateLimit, guestOrderCache } from "@/lib/rateLimit";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -22,9 +32,35 @@ interface RawOrderItemInput {
 
 export async function POST(request: Request) {
   try {
-    // 0. Mandatory Authenticated Customer Check (Fail-Closed: checks isActive, tokenVersion, non-staff)
-    const auth = await requireCustomerApi();
-    if (auth instanceof NextResponse) return auth;
+    // 0. Resolve session:
+    //    - If signed in: MUST pass fail-closed requireCustomerApi() (checks isActive, tokenVersion, non-staff).
+    //    - If Guest (no session): allow standalone guest order WITHOUT creating/touching User records
+    //      so an existing customer's unique User.phone NEVER triggers P2002 or links to their account.
+    const session = await getServerSession(authOptions);
+    let authenticatedCustomer: AuthorizedCustomer | null = null;
+
+    if (session?.user) {
+      const auth = await requireCustomerApi();
+      if (auth instanceof NextResponse) return auth;
+      authenticatedCustomer = auth;
+    } else {
+      const rawFwd =
+        request.headers.get("x-forwarded-for") ||
+        request.headers.get("x-real-ip") ||
+        "unknown-ip";
+      const ip = rawFwd.split(",")[0].trim() || "unknown-ip";
+      const guestRate = checkRateLimit(
+        guestOrderCache,
+        `guest_order_ip_${ip}`,
+        10
+      );
+      if (!guestRate.success) {
+        return NextResponse.json(
+          { error: "طلبات كثيرة جداً. يرجى المحاولة بعد 15 دقيقة." },
+          { status: 429 }
+        );
+      }
+    }
 
     const body: {
       name?: unknown;
@@ -41,7 +77,7 @@ export async function POST(request: Request) {
 
     // 1. Strict Input Stripping: Ignore any client-supplied prices, totals, or subtotals
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const rawPhone = typeof body.phone === "string" ? body.phone.trim() : "";
     const city = typeof body.city === "string" ? body.city.trim() : "";
     const area =
       typeof body.area === "string" && body.area.trim()
@@ -67,7 +103,7 @@ export async function POST(request: Request) {
 
     if (
       !name ||
-      !phone ||
+      !rawPhone ||
       !city ||
       !address ||
       !Array.isArray(body.items) ||
@@ -79,12 +115,24 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!authenticatedCustomer && !isValidLebanesePhone(rawPhone)) {
+      return NextResponse.json(
+        { error: "يرجى إدخال رقم هاتف لبناني صحيح لتأكيد التوصيل" },
+        { status: 400 }
+      );
+    }
+
     if (rawEmail && !EMAIL_REGEX.test(rawEmail)) {
       return NextResponse.json(
         { error: "صيغة البريد الإلكتروني غير صحيحة" },
         { status: 400 }
       );
     }
+
+    const shippingPhone = isValidLebanesePhone(rawPhone)
+      ? toCanonicalLebanesePhone(rawPhone)
+      : rawPhone;
+    const fullShippingAddress = area ? `${area} - ${address}` : address;
 
     // 2. Strict Item Extraction: Accept ONLY productId and quantity
     const sanitizedItems: { productId: number; quantity: number }[] = [];
@@ -219,72 +267,82 @@ export async function POST(request: Request) {
     const calculatedTotalAmount =
       Math.round((roundedSubtotal + officialShippingFee) * 100) / 100;
 
-    // 5. Transactional Persistence: deduplicate saved address & keep single isDefault=true
+    // 5. Transactional Persistence:
+    //    - Authenticated customer: deduplicate saved address + link userId & addressId + snapshot shipping fields
+    //    - Guest: userId = null, addressId = null, snapshot shipping fields ONLY (never touches User table!)
     const order = await prisma.$transaction(async (tx) => {
-      const existingAddresses = await tx.address.findMany({
-        where: { userId: auth.id },
-        select: {
-          id: true,
-          city: true,
-          area: true,
-          fullAddress: true,
-        },
-      });
+      let targetAddressId: number | null = null;
 
-      const normalizedCity = city.toLowerCase();
-      const normalizedAddress = address.toLowerCase();
-      const normalizedArea = (area || "").toLowerCase();
-
-      const matchedById =
-        parsedAddressId && !isNaN(parsedAddressId)
-          ? existingAddresses.find(
-              (a) =>
-                a.id === parsedAddressId &&
-                (a.city || "").trim().toLowerCase() === normalizedCity &&
-                (a.fullAddress || "").trim().toLowerCase() === normalizedAddress
-            )
-          : undefined;
-
-      const matchedIdentical =
-        matchedById ??
-        existingAddresses.find(
-          (a) =>
-            (a.city || "").trim().toLowerCase() === normalizedCity &&
-            (a.fullAddress || "").trim().toLowerCase() === normalizedAddress &&
-            (a.area || "").trim().toLowerCase() === normalizedArea
-        );
-
-      // Clear previous default flags so at most ONE address isDefault = true
-      await tx.address.updateMany({
-        where: { userId: auth.id, isDefault: true },
-        data: { isDefault: false },
-      });
-
-      let targetAddressId: number;
-      if (matchedIdentical) {
-        await tx.address.update({
-          where: { id: matchedIdentical.id },
-          data: { isDefault: true },
-        });
-        targetAddressId = matchedIdentical.id;
-      } else {
-        const createdAddress = await tx.address.create({
-          data: {
-            userId: auth.id,
-            city,
-            area,
-            fullAddress: address,
-            isDefault: true,
+      if (authenticatedCustomer) {
+        const existingAddresses = await tx.address.findMany({
+          where: { userId: authenticatedCustomer.id },
+          select: {
+            id: true,
+            city: true,
+            area: true,
+            fullAddress: true,
           },
-          select: { id: true },
         });
-        targetAddressId = createdAddress.id;
+
+        const normalizedCity = city.toLowerCase();
+        const normalizedAddress = address.toLowerCase();
+        const normalizedArea = (area || "").toLowerCase();
+
+        const matchedById =
+          parsedAddressId && !isNaN(parsedAddressId)
+            ? existingAddresses.find(
+                (a) =>
+                  a.id === parsedAddressId &&
+                  (a.city || "").trim().toLowerCase() === normalizedCity &&
+                  (a.fullAddress || "").trim().toLowerCase() ===
+                    normalizedAddress
+              )
+            : undefined;
+
+        const matchedIdentical =
+          matchedById ??
+          existingAddresses.find(
+            (a) =>
+              (a.city || "").trim().toLowerCase() === normalizedCity &&
+              (a.fullAddress || "").trim().toLowerCase() ===
+                normalizedAddress &&
+              (a.area || "").trim().toLowerCase() === normalizedArea
+          );
+
+        await tx.address.updateMany({
+          where: { userId: authenticatedCustomer.id, isDefault: true },
+          data: { isDefault: false },
+        });
+
+        if (matchedIdentical) {
+          await tx.address.update({
+            where: { id: matchedIdentical.id },
+            data: { isDefault: true },
+          });
+          targetAddressId = matchedIdentical.id;
+        } else {
+          const createdAddress = await tx.address.create({
+            data: {
+              userId: authenticatedCustomer.id,
+              city,
+              area,
+              fullAddress: address,
+              isDefault: true,
+            },
+            select: { id: true },
+          });
+          targetAddressId = createdAddress.id;
+        }
       }
 
       const createdOrder = await tx.order.create({
         data: {
-          userId: auth.id,
+          userId: authenticatedCustomer ? authenticatedCustomer.id : null,
           addressId: targetAddressId,
+          shippingName: name,
+          shippingPhone,
+          shippingCity: city,
+          shippingAddress: fullShippingAddress,
           subtotal: roundedSubtotal,
           shippingFee: officialShippingFee,
           total: calculatedTotalAmount,
@@ -354,7 +412,8 @@ export async function POST(request: Request) {
     });
 
     // 6. Non-blocking Order Confirmation Email (never fails the order)
-    const confirmationEmail = rawEmail || auth.email || "";
+    const confirmationEmail =
+      rawEmail || authenticatedCustomer?.email || "";
     let emailSent = false;
     if (confirmationEmail && EMAIL_REGEX.test(confirmationEmail)) {
       try {
@@ -363,7 +422,7 @@ export async function POST(request: Request) {
           orderId: order.id,
           customerName: name,
           city,
-          fullAddress: area ? `${area} - ${address}` : address,
+          fullAddress: fullShippingAddress,
           paymentMethod,
           subtotal: roundedSubtotal,
           shippingFee: officialShippingFee,

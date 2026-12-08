@@ -60,6 +60,9 @@ export async function POST(request: Request) {
         shippingFee: true,
         total: true,
         createdAt: true,
+        shippingName: true,
+        shippingPhone: true,
+        shippingCity: true,
         user: {
           select: {
             fullName: true,
@@ -88,20 +91,25 @@ export async function POST(request: Request) {
       },
     });
 
-    if (!order || !order.user?.phone) {
+    const authoritativePhone = order?.shippingPhone || order?.user?.phone || null;
+
+    if (!order || !authoritativePhone) {
       return NextResponse.json(
         { success: false, error: 'لم يتم العثور على طلب مطابق لرقم الطلب ورقم الهاتف المدخلين' },
         { status: 404 }
       );
     }
 
-    const normalizedOrderPhone = normalizeLebanesePhone(order.user.phone);
+    const normalizedOrderPhone = normalizeLebanesePhone(authoritativePhone);
     if (normalizedOrderPhone !== normalizedInputPhone) {
       return NextResponse.json(
         { success: false, error: 'لم يتم العثور على طلب مطابق لرقم الطلب ورقم الهاتف المدخلين' },
         { status: 404 }
       );
     }
+
+    const displayFullName =
+      order.shippingName || order.user?.fullName || 'عميلنا العزيز';
 
     // Privacy-safe response (no fullAddress, no raw phone, no internal user IDs)
     return NextResponse.json({
@@ -114,8 +122,8 @@ export async function POST(request: Request) {
         shippingFee: order.shippingFee ?? 0,
         total: order.total ?? 0,
         createdAt: order.createdAt,
-        customerFirstName: order.user.fullName.split(/\s+/)[0] || 'عميلنا العزيز',
-        city: order.address?.city || null,
+        customerFirstName: displayFullName.split(/\s+/)[0] || 'عميلنا العزيز',
+        city: order.shippingCity || order.address?.city || null,
         items: order.items.map((item) => ({
           id: item.id,
           quantity: item.quantity,

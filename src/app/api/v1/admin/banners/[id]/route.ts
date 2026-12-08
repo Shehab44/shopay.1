@@ -17,6 +17,10 @@ export async function DELETE(
     await prisma.banner.delete({ where: { id: bannerId } });
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
+    console.error(
+      'Delete banner error:',
+      error instanceof Error ? error.message : String(error)
+    );
     return NextResponse.json({ error: 'فشل حذف البانر' }, { status: 500 });
   }
 }

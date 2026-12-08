@@ -99,19 +99,23 @@ model Address {
 }
 
 model Order {
-  id            Int         @id @default(autoincrement())
-  userId        Int?        @map("user_id")
-  addressId     Int?        @map("address_id")
-  status        String      @default("pending")
-  paymentMethod String?     @map("payment_method")
-  subtotal      Float?
-  shippingFee   Float?      @map("shipping_fee")
-  total         Float?
-  notes         String?
-  createdAt     DateTime    @default(now()) @map("created_at")
-  items         OrderItem[]
-  address       Address?    @relation(fields: [addressId], references: [id])
-  user          User?       @relation(fields: [userId], references: [id])
+  id              Int         @id @default(autoincrement())
+  userId          Int?        @map("user_id")
+  addressId       Int?        @map("address_id")
+  shippingName    String?     @map("shipping_name")
+  shippingPhone   String?     @map("shipping_phone")
+  shippingCity    String?     @map("shipping_city")
+  shippingAddress String?     @map("shipping_address")
+  status          String      @default("pending")
+  paymentMethod   String?     @map("payment_method")
+  subtotal        Float?
+  shippingFee     Float?      @map("shipping_fee")
+  total           Float?
+  notes           String?
+  createdAt       DateTime    @default(now()) @map("created_at")
+  items           OrderItem[]
+  address         Address?    @relation(fields: [addressId], references: [id])
+  user            User?       @relation(fields: [userId], references: [id])
 
   @@map("orders")
 }
