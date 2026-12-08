@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use server';
 
 import prisma from '@/lib/db';
@@ -25,6 +24,12 @@ const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'subCategoryLabel',
 ] as const;
 
+const PHOTOGRAPHER_FORBIDDEN_TABS = new Set<string>([
+  'zero_price',
+  'reviewed',
+  'zero_stock',
+]);
+
 export type AdminProductTab =
   | 'all'
   | 'in_stock'
@@ -34,6 +39,22 @@ export type AdminProductTab =
   | 'zero_price'
   | 'zero_stock'
   | 'pending_photo';
+
+export interface AdminProductUpdateInput {
+  nameAr?: string;
+  description?: string | null;
+  isActive?: boolean;
+  allowOutOfStockOrder?: boolean;
+  categoryId?: number | string | null;
+  subCategoryLabel?: string | null;
+  price?: number | string;
+  compareAtPrice?: number | string | null;
+  costPrice?: number | string;
+  isPriceLocked?: boolean;
+  isNameLocked?: boolean;
+  isReviewed?: boolean;
+  stockQuantity?: number | string;
+}
 
 export async function getMoreProducts(
   q: string,
@@ -48,6 +69,8 @@ export async function getMoreProducts(
   }
 
   const isPhotographer = auth.role === 'PHOTOGRAPHER';
+  const safeTab: AdminProductTab =
+    isPhotographer && PHOTOGRAPHER_FORBIDDEN_TABS.has(tab) ? 'in_stock' : tab;
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const andConditions: Prisma.ProductWhereInput[] = [];
 
@@ -65,28 +88,28 @@ export async function getMoreProducts(
   }
 
   if (isPhotographer) {
-    if (tab === 'in_stock') {
+    if (safeTab === 'in_stock') {
       andConditions.push({ stockQuantity: { gt: 0 } });
-    } else if (tab === 'photographed') {
+    } else if (safeTab === 'photographed') {
       andConditions.push(PRODUCT_HAS_IMAGE_WHERE);
-    } else if (tab === 'new_items') {
+    } else if (safeTab === 'new_items') {
       andConditions.push({ createdAt: { gte: sevenDaysAgo } });
     } else {
       andConditions.push(PRODUCT_NO_IMAGE_WHERE);
       andConditions.push({ stockQuantity: { gt: 0 } });
     }
   } else {
-    if (tab === 'in_stock') {
+    if (safeTab === 'in_stock') {
       andConditions.push({ stockQuantity: { gt: 0 } });
-    } else if (tab === 'photographed') {
+    } else if (safeTab === 'photographed') {
       andConditions.push(PRODUCT_HAS_IMAGE_WHERE);
-    } else if (tab === 'new_items') {
+    } else if (safeTab === 'new_items') {
       andConditions.push({ createdAt: { gte: sevenDaysAgo } });
-    } else if (tab === 'reviewed') {
+    } else if (safeTab === 'reviewed') {
       andConditions.push({ OR: [{ isPriceLocked: true }, { isReviewed: true }] });
-    } else if (tab === 'zero_price') {
+    } else if (safeTab === 'zero_price') {
       andConditions.push({ price: { lte: 0 } });
-    } else if (tab === 'zero_stock') {
+    } else if (safeTab === 'zero_stock') {
       andConditions.push({ stockQuantity: { lte: 0 } });
     }
   }
@@ -137,7 +160,7 @@ export async function getMoreProducts(
   });
 }
 
-export async function updateProduct(id: number, data: any) {
+export async function updateProduct(id: number, data: AdminProductUpdateInput) {
   const auth = await requireStaff();
   if (auth instanceof NextResponse) {
     throw new Error('Unauthorized: Staff access required');
@@ -159,7 +182,7 @@ export async function updateProduct(id: number, data: any) {
       throw new Error('Forbidden: صلاحية المصوّر لا تسمح بتعديل الأسعار أو الحالة أو التوفر');
     }
 
-    const photoUpdate: Record<string, any> = {};
+    const photoUpdate: Prisma.ProductUpdateInput = {};
     if (data.nameAr !== undefined) {
       const cleanName = String(data.nameAr).trim();
       if (!cleanName) throw new Error('اسم المنتج لا يمكن أن يكون فارغاً');
@@ -191,7 +214,13 @@ export async function updateProduct(id: number, data: any) {
     return updated;
   }
 
-  const updateData: Record<string, any> = {};
+  if (auth.role === 'ACCOUNTANT' && data.stockQuantity !== undefined) {
+    throw new Error(
+      'Forbidden: صلاحية المحاسب لا تسمح بتعديل كمية المخزون. تعديل المخزون محصور بالمدير العام ومزامنة المنارة فقط.'
+    );
+  }
+
+  const updateData: Prisma.ProductUpdateInput = {};
   if (data.nameAr !== undefined) {
     const cleanName = String(data.nameAr).trim();
     if (!cleanName) throw new Error('اسم المنتج لا يمكن أن يكون فارغاً');
@@ -205,15 +234,25 @@ export async function updateProduct(id: number, data: any) {
   if (data.allowOutOfStockOrder !== undefined) {
     updateData.allowOutOfStockOrder = Boolean(data.allowOutOfStockOrder);
   }
+  if (data.stockQuantity !== undefined && auth.role === 'ADMIN') {
+    const parsedStock = parseInt(String(data.stockQuantity), 10);
+    if (!Number.isFinite(parsedStock) || parsedStock < 0) {
+      throw new Error('كمية المخزون غير صالحة');
+    }
+    updateData.stockQuantity = parsedStock;
+  }
   if (data.categoryId !== undefined) {
-    updateData.categoryId = data.categoryId ? parseInt(data.categoryId, 10) : null;
+    const parsedCategoryId = data.categoryId ? parseInt(String(data.categoryId), 10) : null;
+    updateData.category = parsedCategoryId
+      ? { connect: { id: parsedCategoryId } }
+      : { disconnect: true };
   }
   if (data.subCategoryLabel !== undefined) {
     updateData.subCategoryLabel = data.subCategoryLabel ? data.subCategoryLabel.trim() : null;
   }
 
   if (data.price !== undefined) {
-    const parsedPrice = parseFloat(data.price);
+    const parsedPrice = parseFloat(String(data.price));
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
       throw new Error('السعر غير صالح');
     }

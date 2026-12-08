@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
@@ -11,6 +10,32 @@ cloudinary.config({
   api_key: process.env.CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
+
+function extractCloudinaryPublicId(imageUrl: string): string {
+  try {
+    const parsed = new URL(imageUrl);
+    if (parsed.hostname !== 'res.cloudinary.com') {
+      return '';
+    }
+    const pathSegments = parsed.pathname.split('/').filter(Boolean);
+    const uploadIndex = pathSegments.indexOf('upload');
+    if (uploadIndex === -1 || uploadIndex + 1 >= pathSegments.length) {
+      return '';
+    }
+    const afterUpload = pathSegments.slice(uploadIndex + 1);
+    const firstSegment = afterUpload[0] || '';
+    const withoutVersion = /^v\d+$/.test(firstSegment)
+      ? afterUpload.slice(1)
+      : afterUpload;
+    if (withoutVersion.length === 0) {
+      return '';
+    }
+    const joined = withoutVersion.join('/');
+    return joined.replace(/\.[^/.]+$/, '');
+  } catch {
+    return '';
+  }
+}
 
 export async function POST(
   request: Request,
@@ -31,7 +56,7 @@ export async function POST(
 
     // 2. Validate Product
     const resolvedParams = await params;
-    const id = parseInt(resolvedParams.id);
+    const id = parseInt(resolvedParams.id, 10);
     if (isNaN(id)) {
       return NextResponse.json({ error: 'معرف المنتج غير صحيح' }, { status: 400 });
     }
@@ -43,8 +68,9 @@ export async function POST(
 
     // 3. Extract File from Request
     const formData = await request.formData();
-    const file = formData.get('file') as File;
-    
+    const rawFile = formData.get('file');
+    const file = rawFile instanceof File ? rawFile : null;
+
     if (!file) {
       return NextResponse.json({ error: 'لم يتم العثور على صورة' }, { status: 400 });
     }
@@ -64,7 +90,7 @@ export async function POST(
     const buffer = Buffer.from(bytes);
 
     // 4. Convert to Base64 and upload (More reliable than upload_stream to prevent 499 Request Timeout)
-    const base64Data = buffer.toString("base64");
+    const base64Data = buffer.toString('base64');
     const mimeType = file.type;
     const dataUri = `data:${mimeType};base64,${base64Data}`;
 
@@ -72,7 +98,7 @@ export async function POST(
       folder: 'shopay/products',
       public_id: `${product.matCode}_${Date.now()}`,
       overwrite: true,
-      timeout: 120000 // 120 seconds to prevent hanging
+      timeout: 120000, // 120 seconds to prevent hanging
     });
 
     // 5. Save uploaded image to ProductImage table (Gallery)
@@ -80,7 +106,7 @@ export async function POST(
       data: {
         url: uploadResult.secure_url,
         productId: id,
-      }
+      },
     });
 
     // 6. Set mainImageUrl if currently empty, and auto-publish ONLY when both conditions are met:
@@ -110,29 +136,37 @@ export async function POST(
         where: { id },
         data: productUpdateData,
       });
-      revalidatePath('/');
-      revalidatePath(`/product/${product.matCode}`);
-      revalidatePath('/admin/products');
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    // Always revalidate storefront and admin caches even for 2nd/3rd gallery images
+    revalidatePath('/');
+    revalidatePath('/category/all');
+    revalidatePath(`/product/${product.matCode}`);
+    revalidatePath('/admin/products');
+
+    return NextResponse.json({
+      success: true,
       imageUrl: uploadResult.secure_url,
       autoPublished: canAutoPublish,
       awaitingPricing: product.price <= 0,
     });
-    
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Upload image error:', error);
 
     if (process.env.NODE_ENV === 'production') {
-      return NextResponse.json({ error: 'حدث خطأ أثناء رفع الصورة. يرجى المحاولة لاحقاً أو الاتصال بالدعم.' }, { status: 500 });
+      return NextResponse.json(
+        { error: 'حدث خطأ أثناء رفع الصورة. يرجى المحاولة لاحقاً أو الاتصال بالدعم.' },
+        { status: 500 }
+      );
     }
 
-    return NextResponse.json({ 
-      error: (error instanceof Error ? error.message : String(error)) || 'حدث خطأ أثناء رفع الصورة',
-      stack: (error instanceof Error ? error.stack : String(error)) 
-    }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: (error instanceof Error ? error.message : String(error)) || 'حدث خطأ أثناء رفع الصورة',
+        stack: error instanceof Error ? error.stack : String(error),
+      },
+      { status: 500 }
+    );
   }
 }
 
@@ -153,35 +187,51 @@ export async function DELETE(
     const authResult = await requireRoles(['ADMIN', 'PHOTOGRAPHER']);
     if (authResult instanceof NextResponse) return authResult;
 
-    // 2. Validate Product
+    // 2. Validate Product ID & Payload
     const resolvedParams = await params;
-    const id = parseInt(resolvedParams.id);
+    const id = parseInt(resolvedParams.id, 10);
     if (isNaN(id)) {
       return NextResponse.json({ error: 'معرف المنتج غير صحيح' }, { status: 400 });
     }
 
-    const body = await request.json();
-    const { imageUrl } = body;
-    
+    const body: { imageUrl?: unknown } = await request.json();
+    const imageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
+
     if (!imageUrl) {
       return NextResponse.json({ error: 'لم يتم توفير رابط الصورة' }, { status: 400 });
     }
 
-    // 3. Extract Cloudinary public_id from the URL
-    // URL looks like: https://res.cloudinary.com/cloud_name/image/upload/v1234567/shopay/products/matCode_timestamp.jpg
-    const urlParts = imageUrl.split('/');
-    const fileWithExtension = urlParts.pop(); // "matCode_timestamp.jpg"
-    const uploadIndex = urlParts.indexOf('upload');
-    
-    let publicId = '';
-    if (uploadIndex !== -1 && fileWithExtension) {
-       // Skip the version folder 'v1234567' by taking slice from uploadIndex + 2
-       const folderPath = urlParts.slice(uploadIndex + 2).join('/');
-       const fileName = fileWithExtension.split('.')[0];
-       publicId = folderPath ? `${folderPath}/${fileName}` : fileName;
+    // 3. Anti-IDOR Ownership Check BEFORE touching Cloudinary
+    const product = await prisma.product.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        matCode: true,
+        mainImageUrl: true,
+        images: {
+          select: { id: true, url: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+
+    if (!product) {
+      return NextResponse.json({ error: 'المنتج غير موجود' }, { status: 404 });
     }
 
-    // 4. Delete from Cloudinary if publicId was parsed
+    const belongsToProduct =
+      product.mainImageUrl === imageUrl ||
+      product.images.some((img) => img.url === imageUrl);
+
+    if (!belongsToProduct) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden - هذه الصورة لا تنتمي إلى هذا المنتج' },
+        { status: 403 }
+      );
+    }
+
+    // 4. Delete verified product asset from Cloudinary
+    const publicId = extractCloudinaryPublicId(imageUrl);
     if (publicId) {
       await cloudinary.uploader.destroy(publicId);
     }
@@ -190,33 +240,36 @@ export async function DELETE(
     await prisma.productImage.deleteMany({
       where: {
         productId: id,
-        url: imageUrl
-      }
+        url: imageUrl,
+      },
     });
 
-    // 6. Check if it's the main image, if so set to null or next available
-    const product = await prisma.product.findUnique({ 
-      where: { id },
-      include: { images: { orderBy: { createdAt: 'asc' } } }
-    });
-    
-    if (product && product.mainImageUrl === imageUrl) {
-      // images array might still contain the deleted image if it's in a transaction or caching, 
-      // but we used deleteMany above, so it should be accurate.
-      const nextMainImage = product.images.length > 0 ? product.images[0].url : null;
+    // 6. If deleted image was mainImageUrl, promote next remaining gallery image or set null
+    if (product.mainImageUrl === imageUrl) {
+      const remainingImages = product.images.filter((img) => img.url !== imageUrl);
+      const nextMainImage = remainingImages.length > 0 ? remainingImages[0].url : null;
       await prisma.product.update({
         where: { id },
-        data: { mainImageUrl: nextMainImage }
+        data: { mainImageUrl: nextMainImage },
       });
     }
 
+    // 7. Always revalidate storefront and admin caches
+    revalidatePath('/');
+    revalidatePath('/category/all');
+    revalidatePath(`/product/${product.matCode}`);
+    revalidatePath('/admin/products');
+
     return NextResponse.json({ success: true, message: 'تم حذف الصورة بنجاح' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Delete image error:', error);
-    return NextResponse.json({ 
-      error: 'حدث خطأ أثناء حذف الصورة',
-      details: error instanceof Error ? error.message : String(error)
-    }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: 'حدث خطأ أثناء حذف الصورة',
+        details: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 }
+    );
   }
 }
 

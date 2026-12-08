@@ -1,5 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import NextAuth, { NextAuthOptions } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import prisma from "@/lib/db";
 import bcrypt from "bcrypt";
@@ -14,7 +14,11 @@ import {
   clearBruteForceLock,
 } from "@/lib/rateLimit";
 import { validateEnv } from "@/lib/env";
-import { isStaffRole, normalizeRole } from "@/lib/roles";
+import {
+  STAFF_SESSION_MAX_AGE_MS,
+  isStaffRole,
+  normalizeRole,
+} from "@/lib/roles";
 import { buildPhoneLookupCandidates, normalizeLebaneseCore } from "@/lib/phone";
 
 // Fail-Closed: Validate mandatory environment variables before NextAuth initialization
@@ -22,7 +26,38 @@ validateEnv();
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function extractClientIp(req: any): string {
+interface AuthenticatedUser {
+  id: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  role: string;
+  tokenVersion: number;
+  staffExpiresAt?: number | null;
+}
+
+interface ExtendedToken extends JWT {
+  id?: string;
+  role?: string;
+  phone?: string | null;
+  email?: string | null;
+  tokenVersion?: number;
+  staffExpiresAt?: number | null;
+}
+
+interface ExtendedSessionUser {
+  id?: string;
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  role?: string;
+  tokenVersion?: number;
+  staffExpiresAt?: number | null;
+}
+
+function extractClientIp(
+  req: { headers?: Record<string, unknown> } | undefined
+): string {
   const raw = req?.headers?.["x-forwarded-for"] || req?.headers?.["x-real-ip"] || "any-ip";
   if (Array.isArray(raw)) return String(raw[0] || "any-ip").trim();
   return String(raw).split(",")[0].trim() || "any-ip";
@@ -115,13 +150,16 @@ export const authOptions: NextAuthOptions = {
           clearBruteForceLock(staffLoginLockCache, ipEmailLockKey);
           clearBruteForceLock(staffLoginLockCache, ipLockKey);
 
-          return {
+          const staffAuthUser: AuthenticatedUser = {
             id: user!.id.toString(),
             name: user!.fullName,
             email: user!.email,
             phone: user!.phone,
             role,
-          } as any;
+            tokenVersion: user!.tokenVersion,
+            staffExpiresAt: Date.now() + STAFF_SESSION_MAX_AGE_MS,
+          };
+          return staffAuthUser;
         }
 
         // ============================================================
@@ -173,13 +211,16 @@ export const authOptions: NextAuthOptions = {
 
           resetRateLimit(loginCache, rateLimitKey);
 
-          return {
+          const customerAuthUser: AuthenticatedUser = {
             id: user.id.toString(),
             name: user.fullName,
             phone: user.phone,
             email: user.email,
             role: "CUSTOMER",
-          } as any;
+            tokenVersion: user.tokenVersion,
+            staffExpiresAt: null,
+          };
+          return customerAuthUser;
         }
 
         // Fail-Closed: Reject any authentication attempt without an explicit valid channel
@@ -189,20 +230,40 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async jwt({ token, user }) {
+      const extToken = token as ExtendedToken;
       if (user) {
-        token.role = ((user as any).role || "CUSTOMER").toUpperCase();
-        token.id = user.id;
-        token.phone = (user as any).phone ?? null;
-        token.email = user.email ?? null;
+        const authUser = user as unknown as AuthenticatedUser;
+        const normalized = normalizeRole(authUser.role) || "CUSTOMER";
+        extToken.role = normalized;
+        extToken.id = authUser.id;
+        extToken.phone = authUser.phone ?? null;
+        extToken.email = authUser.email ?? null;
+        extToken.tokenVersion =
+          typeof authUser.tokenVersion === "number" ? authUser.tokenVersion : 0;
+        extToken.staffExpiresAt = isStaffRole(normalized)
+          ? typeof authUser.staffExpiresAt === "number"
+            ? authUser.staffExpiresAt
+            : Date.now() + STAFF_SESSION_MAX_AGE_MS
+          : null;
       }
-      return token;
+      return extToken;
     },
     async session({ session, token }) {
+      const extToken = token as ExtendedToken;
       if (session.user) {
-        (session.user as any).role = ((token.role as string) || "CUSTOMER").toUpperCase();
-        (session.user as any).id = token.id;
-        (session.user as any).phone = token.phone ?? null;
-        session.user.email = (token.email as string | null) ?? null;
+        const extUser = session.user as ExtendedSessionUser;
+        extUser.role = normalizeRole(extToken.role) || "CUSTOMER";
+        extUser.id = extToken.id;
+        extUser.phone = extToken.phone ?? null;
+        extUser.email = extToken.email ?? null;
+        extUser.tokenVersion =
+          typeof extToken.tokenVersion === "number"
+            ? extToken.tokenVersion
+            : undefined;
+        extUser.staffExpiresAt =
+          typeof extToken.staffExpiresAt === "number"
+            ? extToken.staffExpiresAt
+            : null;
       }
       return session;
     },

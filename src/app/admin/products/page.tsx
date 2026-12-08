@@ -1,8 +1,9 @@
 import prisma from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Search } from "lucide-react";
-import { getCurrentStaffUser } from "@/lib/auth-guard";
+import { requireAdminPageAccess } from "@/lib/auth-guard";
 import {
   PRODUCT_HAS_IMAGE_WHERE,
   PRODUCT_NO_IMAGE_WHERE,
@@ -10,11 +11,17 @@ import {
 import Pagination from "@/components/ui/Pagination";
 import ProductListClient from "./ProductListClient";
 import type { AdminProductTab } from "./actions";
-import type { StaffRole } from "@/lib/roles";
+import { STAFF_ROLES, type StaffRole } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
 const ITEMS_PER_PAGE = 30;
+
+const PHOTOGRAPHER_FORBIDDEN_TABS = new Set([
+  "zero_price",
+  "reviewed",
+  "zero_stock",
+]);
 
 async function getAdminProductsData({
   q,
@@ -35,10 +42,13 @@ async function getAdminProductsData({
 
   let activeTab: AdminProductTab;
   if (isPhotographer) {
-    if (
+    if (tabParam && PHOTOGRAPHER_FORBIDDEN_TABS.has(tabParam)) {
+      activeTab = "in_stock";
+    } else if (
       tabParam === "in_stock" ||
       tabParam === "photographed" ||
-      tabParam === "new_items"
+      tabParam === "new_items" ||
+      tabParam === "pending_photo"
     ) {
       activeTab = tabParam;
     } else {
@@ -227,11 +237,9 @@ export default async function AdminProductsPage({
     page?: string;
   }>;
 }) {
-  const [query, staffUser] = await Promise.all([
-    searchParams,
-    getCurrentStaffUser(),
-  ]);
-  const userRole: StaffRole = staffUser?.role || "ADMIN";
+  const staffUser = await requireAdminPageAccess(STAFF_ROLES);
+  const query = await searchParams;
+  const userRole: StaffRole = staffUser.role;
 
   const q = (query.q || "").trim();
   const parsedCategoryId = query.categoryId
@@ -239,6 +247,18 @@ export default async function AdminProductsPage({
     : undefined;
   const validCategoryId =
     parsedCategoryId && !isNaN(parsedCategoryId) ? parsedCategoryId : undefined;
+
+  if (
+    userRole === "PHOTOGRAPHER" &&
+    query.tab &&
+    PHOTOGRAPHER_FORBIDDEN_TABS.has(query.tab)
+  ) {
+    const safeParams = new URLSearchParams();
+    safeParams.set("tab", "in_stock");
+    if (q) safeParams.set("q", q);
+    if (validCategoryId) safeParams.set("categoryId", String(validCategoryId));
+    redirect(`/admin/products?${safeParams.toString()}`);
+  }
 
   const {
     isPhotographer,

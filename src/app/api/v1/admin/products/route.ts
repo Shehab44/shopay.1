@@ -7,6 +7,12 @@ import {
   PRODUCT_NO_IMAGE_WHERE,
 } from '@/lib/storefront-stock';
 
+const PHOTOGRAPHER_FORBIDDEN_TABS = new Set([
+  'zero_price',
+  'reviewed',
+  'zero_stock',
+]);
+
 export async function GET(request: Request) {
   const authResult = await requireStaff();
   if (authResult instanceof NextResponse) return authResult;
@@ -15,7 +21,11 @@ export async function GET(request: Request) {
     const isPhotographer = authResult.role === 'PHOTOGRAPHER';
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get('q') || '').trim();
-    const tab = (searchParams.get('tab') || (isPhotographer ? 'pending_photo' : 'all')).trim();
+    const rawTab = (searchParams.get('tab') || (isPhotographer ? 'pending_photo' : 'all')).trim();
+    const tab =
+      isPhotographer && PHOTOGRAPHER_FORBIDDEN_TABS.has(rawTab)
+        ? 'in_stock'
+        : rawTab;
     const categoryIdRaw = searchParams.get('categoryId');
     const categoryId = categoryIdRaw ? parseInt(categoryIdRaw, 10) : undefined;
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);

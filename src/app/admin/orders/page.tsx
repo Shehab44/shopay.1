@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { requireAdminPageAccess } from "@/lib/auth-guard";
 import OrdersClient, { type AdminOrderRow } from "./OrdersClient";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await requireAdminPageAccess(["ADMIN", "ACCOUNTANT"]);
+
   const query = await searchParams;
   const rawTab = (query.status || "all").toLowerCase();
   const initialTab = (VALID_TABS.has(rawTab) ? rawTab : "all") as

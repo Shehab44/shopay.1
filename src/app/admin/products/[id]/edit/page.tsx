@@ -2,7 +2,8 @@ import Link from 'next/link';
 import prisma from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
-import { getCurrentStaffUser } from '@/lib/auth-guard';
+import { requireAdminPageAccess } from '@/lib/auth-guard';
+import { STAFF_ROLES } from '@/lib/roles';
 import EditProductClient from './EditProductClient';
 import ProductImageUpload from '../../ProductImageUpload';
 
@@ -13,14 +14,15 @@ export default async function EditProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ id }, staffUser] = await Promise.all([params, getCurrentStaffUser()]);
+  const staffUser = await requireAdminPageAccess(STAFF_ROLES);
+  const { id } = await params;
   const productId = parseInt(id, 10);
 
   if (isNaN(productId)) {
     notFound();
   }
 
-  const userRole = staffUser?.role || 'ADMIN';
+  const userRole = staffUser.role;
   const isPhotographer = userRole === 'PHOTOGRAPHER';
   const canUploadImages = userRole === 'ADMIN' || isPhotographer;
 

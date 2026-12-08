@@ -139,6 +139,17 @@ export async function PUT(
     }
 
     // ADMIN and ACCOUNTANT update flow
+    if (authResult.role === 'ACCOUNTANT' && body.stockQuantity !== undefined) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'صلاحية المحاسب لا تسمح بتعديل كمية المخزون. تعديل المخزون محصور بالمدير العام ومزامنة المنارة فقط.',
+        },
+        { status: 403 }
+      );
+    }
+
     const updateData: import('@prisma/client').Prisma.ProductUpdateInput = {};
 
     if (body.nameAr !== undefined) {
@@ -160,8 +171,12 @@ export async function PUT(
     if (body.allowOutOfStockOrder !== undefined) {
       updateData.allowOutOfStockOrder = Boolean(body.allowOutOfStockOrder);
     }
-    if (body.stockQuantity !== undefined) {
-      updateData.stockQuantity = parseInt(body.stockQuantity, 10);
+    if (body.stockQuantity !== undefined && authResult.role === 'ADMIN') {
+      const parsedStock = parseInt(String(body.stockQuantity), 10);
+      if (!Number.isFinite(parsedStock) || parsedStock < 0) {
+        return NextResponse.json({ error: 'كمية المخزون غير صالحة' }, { status: 400 });
+      }
+      updateData.stockQuantity = parsedStock;
     }
 
     let autoPublished = false;

@@ -1,6 +1,5 @@
-import { redirect } from 'next/navigation';
 import prisma from '@/lib/db';
-import { getCurrentStaffUser } from '@/lib/auth-guard';
+import { requireAdminPageAccess } from '@/lib/auth-guard';
 import { normalizeRole } from '@/lib/roles';
 import UsersClient from './UsersClient';
 
@@ -16,10 +15,7 @@ const STAFF_ROLE_MATCHES = [
 ];
 
 export default async function AdminUsersPage() {
-  const currentUser = await getCurrentStaffUser();
-  if (!currentUser || currentUser.role !== 'ADMIN') {
-    redirect('/admin');
-  }
+  const currentUser = await requireAdminPageAccess(['ADMIN']);
 
   const staffUsers = await prisma.user.findMany({
     where: { role: { in: STAFF_ROLE_MATCHES } },

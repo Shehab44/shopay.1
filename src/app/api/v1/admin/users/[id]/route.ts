@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
@@ -38,13 +39,8 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const updateData: {
-      fullName?: string;
-      email?: string;
-      role?: string;
-      isActive?: boolean;
-      passwordHash?: string;
-    } = {};
+    const updateData: Prisma.UserUpdateInput = {};
+    let shouldRevokeSessions = false;
 
     const isSelf = authResult.user.id === targetUserId;
 
@@ -88,6 +84,9 @@ export async function PATCH(
         );
       }
       updateData.role = nextRole;
+      if (nextRole !== normalizeRole(existing.role)) {
+        shouldRevokeSessions = true;
+      }
     }
 
     if (body.isActive !== undefined) {
@@ -99,6 +98,9 @@ export async function PATCH(
         );
       }
       updateData.isActive = nextActive;
+      if (!nextActive || nextActive !== existing.isActive) {
+        shouldRevokeSessions = true;
+      }
     }
 
     if (body.password !== undefined && String(body.password).length > 0) {
@@ -110,6 +112,11 @@ export async function PATCH(
         );
       }
       updateData.passwordHash = await bcrypt.hash(pwd, 12);
+      shouldRevokeSessions = true;
+    }
+
+    if (shouldRevokeSessions) {
+      updateData.tokenVersion = { increment: 1 };
     }
 
     const updated = await prisma.user.update({

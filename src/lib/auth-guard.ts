@@ -1,12 +1,25 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import { getServerSession, type Session } from 'next-auth';
+import { redirect } from 'next/navigation';
 import { NextResponse } from 'next/server';
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import prisma from '@/lib/db';
-import { STAFF_ROLES, StaffRole, isStaffRole, normalizeRole } from '@/lib/roles';
+import {
+  STAFF_ROLES,
+  StaffRole,
+  getDefaultAdminRoute,
+  isStaffRole,
+  normalizeRole,
+} from '@/lib/roles';
+
+interface SessionUserClaims {
+  id?: string | number;
+  role?: string;
+  tokenVersion?: number;
+  staffExpiresAt?: number | null;
+}
 
 export interface AuthorizedStaff {
-  session: any;
+  session: Session;
   user: {
     id: number;
     fullName: string;
@@ -14,13 +27,15 @@ export interface AuthorizedStaff {
     email: string | null;
     role: StaffRole;
     isActive: boolean;
+    tokenVersion: number;
   };
   role: StaffRole;
 }
 
 /**
  * Route-Level Defense-in-Depth RBAC Guard (Fail-Closed).
- * Verifies NextAuth session AND authoritative DB user status (isActive & role).
+ * Verifies NextAuth session, 7-day staff session expiry, AND authoritative DB state
+ * (isActive === true, tokenVersion match, and staff role authorization).
  */
 export async function requireRoles(
   allowedRoles: readonly StaffRole[]
@@ -34,11 +49,25 @@ export async function requireRoles(
     );
   }
 
-  const rawId = (session.user as any)?.id;
-  const userId = parseInt(String(rawId), 10);
+  const claims = session.user as SessionUserClaims;
+  const userId = parseInt(String(claims.id ?? ''), 10);
   if (isNaN(userId)) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized access' },
+      { status: 401 }
+    );
+  }
+
+  const sessionTokenVersion = claims.tokenVersion;
+  const sessionStaffExpiresAt = claims.staffExpiresAt;
+
+  if (
+    typeof sessionTokenVersion !== 'number' ||
+    typeof sessionStaffExpiresAt !== 'number' ||
+    sessionStaffExpiresAt <= Date.now()
+  ) {
+    return NextResponse.json(
+      { success: false, error: 'Unauthorized - Staff session expired or invalidated' },
       { status: 401 }
     );
   }
@@ -52,13 +81,14 @@ export async function requireRoles(
       email: true,
       role: true,
       isActive: true,
+      tokenVersion: true,
     },
   });
 
-  if (!dbUser || !dbUser.isActive) {
+  if (!dbUser || !dbUser.isActive || dbUser.tokenVersion !== sessionTokenVersion) {
     return NextResponse.json(
-      { success: false, error: 'Forbidden - Account is disabled or no longer exists' },
-      { status: 403 }
+      { success: false, error: 'Unauthorized - Session revoked or account inactive' },
+      { status: 401 }
     );
   }
 
@@ -95,10 +125,32 @@ export async function requireStaff(): Promise<AuthorizedStaff | NextResponse> {
 }
 
 /**
- * Helper for Server Components to inspect the current active staff role from DB.
+ * Helper for Server Components to inspect the current active staff user from DB.
+ * Returns null if session is missing, expired (>7 days), revoked (tokenVersion mismatch),
+ * or account is disabled (isActive === false).
  */
 export async function getCurrentStaffUser(): Promise<AuthorizedStaff['user'] | null> {
   const auth = await requireStaff();
   if (auth instanceof NextResponse) return null;
   return auth.user;
+}
+
+/**
+ * Fail-Closed Server Component Guard for all /admin/** pages.
+ * - Redirects immediately to /admin/login if unauthenticated, inactive, revoked, or expired.
+ * - Redirects authenticated staff lacking permission for this page to their default admin route.
+ */
+export async function requireAdminPageAccess(
+  allowedRoles: readonly StaffRole[]
+): Promise<AuthorizedStaff['user']> {
+  const staffUser = await getCurrentStaffUser();
+  if (!staffUser || !staffUser.isActive) {
+    redirect('/admin/login');
+  }
+
+  if (!allowedRoles.includes(staffUser.role)) {
+    redirect(getDefaultAdminRoute(staffUser.role));
+  }
+
+  return staffUser;
 }

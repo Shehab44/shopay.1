@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 import {
@@ -9,18 +8,26 @@ import {
   normalizeRole,
 } from "@/lib/roles";
 
+interface StaffMiddlewareToken {
+  role?: string;
+  tokenVersion?: number;
+  staffExpiresAt?: number | null;
+}
+
 export default withAuth(
   function middleware(req) {
     const { pathname, search } = req.nextUrl;
-    const token = req.nextauth.token;
-    const rawRole = (token as any)?.role as string | undefined;
-    const normalizedRole = normalizeRole(rawRole);
+    const token = req.nextauth.token as StaffMiddlewareToken | null;
+    const normalizedRole = normalizeRole(token?.role);
+    const hasValidStaffTokenWindow =
+      typeof token?.tokenVersion === "number" &&
+      typeof token?.staffExpiresAt === "number" &&
+      token.staffExpiresAt > Date.now();
 
     // 0. Dedicated isolated staff login page (/admin/login)
+    // Always allow rendering /admin/login without edge-only redirect so revoked/disabled
+    // staff sessions (whose DB tokenVersion/isActive changed) never enter a redirect loop.
     if (pathname === "/admin/login") {
-      if (token && isStaffRole(normalizedRole)) {
-        return NextResponse.redirect(new URL(getDefaultAdminRoute(normalizedRole), req.url));
-      }
       return NextResponse.next();
     }
 
@@ -40,6 +47,13 @@ export default withAuth(
         );
       }
 
+      if (!hasValidStaffTokenWindow) {
+        return NextResponse.json(
+          { success: false, error: "Unauthorized - Staff session expired" },
+          { status: 401 }
+        );
+      }
+
       if (!canAccessAdminApi(normalizedRole, pathname, req.method)) {
         return NextResponse.json(
           { success: false, error: "Forbidden - Insufficient permissions for this resource" },
@@ -50,9 +64,9 @@ export default withAuth(
       return NextResponse.next();
     }
 
-    // 2. Admin dashboard UI pages protection -> redirect unauthenticated/non-staff to /admin/login
+    // 2. Admin dashboard UI pages protection -> redirect unauthenticated/expired/non-staff to /admin/login
     if (pathname.startsWith("/admin")) {
-      if (!token || !isStaffRole(normalizedRole)) {
+      if (!token || !isStaffRole(normalizedRole) || !hasValidStaffTokenWindow) {
         const loginUrl = new URL("/admin/login", req.url);
         if (pathname !== "/admin") {
           loginUrl.searchParams.set("callbackUrl", `${pathname}${search}`);

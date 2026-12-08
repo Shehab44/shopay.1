@@ -1,5 +1,6 @@
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 import prisma from "@/lib/db";
+import { requireAdminPageAccess } from "@/lib/auth-guard";
 import { notFound } from "next/navigation";
 import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 import OrderQuickActions from "@/components/admin/OrderQuickActions";
@@ -13,6 +14,8 @@ export default async function AdminOrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdminPageAccess(["ADMIN", "ACCOUNTANT"]);
+
   const { id } = await params;
   const orderId = parseInt(id, 10);
 

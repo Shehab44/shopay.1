@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import prisma from "@/lib/db";
-import { getCurrentStaffUser } from "@/lib/auth-guard";
+import { requireAdminPageAccess } from "@/lib/auth-guard";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { ArrowUpLeft } from "lucide-react";
 
@@ -16,11 +15,7 @@ const ORDER_STATUS_META: Record<string, { label: string; className: string }> = 
 };
 
 export default async function AdminDashboard() {
-  const currentUser = await getCurrentStaffUser();
-
-  if (currentUser?.role === "PHOTOGRAPHER") {
-    redirect("/admin/products");
-  }
+  await requireAdminPageAccess(["ADMIN", "ACCOUNTANT"]);
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
