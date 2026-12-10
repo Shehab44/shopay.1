@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sync:manara:dry": "node scripts/manara-bridge/sync-worker.mjs --dry-run",
+    "sync:manara": "node scripts/manara-bridge/sync-worker.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1188.0",

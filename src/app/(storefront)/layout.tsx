@@ -15,7 +15,7 @@ export default async function StorefrontLayout({
     <StoreSettingsProvider settings={settings}>
       <SplashScreen>
         <Header settings={settings} />
-        <main className="flex-grow flex flex-col">
+        <main className="relative z-0 flex-grow flex flex-col">
           {children}
         </main>
         <Footer settings={settings} />

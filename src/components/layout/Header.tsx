@@ -77,7 +77,7 @@ export default async function Header({
       </div>
 
       {/* Main Clean Sticky White Header */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur border-b border-stone-100">
+      <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur border-b border-stone-100">
         <div className="container mx-auto px-4">
           <div className="h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
             {/* Start: Mobile Menu Button + ALNOOR STORE English Logo */}

@@ -39,7 +39,7 @@ export default function Navbar({
   return (
     <nav
       aria-label="التنقل الرئيسي"
-      className="hidden lg:block w-full border-t border-stone-100/90 bg-white/80"
+      className="hidden lg:block relative z-50 w-full border-t border-stone-100/90 bg-white/80"
     >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-center gap-8 h-11 text-[13.5px] font-semibold text-[#1C1917]">
@@ -76,7 +76,7 @@ export default function Navbar({
             </button>
 
             {dropdownOpen && (
-              <div className="absolute top-full right-1/2 translate-x-1/2 pt-1.5 z-50 w-[620px] max-w-[90vw]">
+              <div className="absolute top-full right-1/2 translate-x-1/2 pt-1.5 z-[100] w-[620px] max-w-[90vw]">
                 <div className="bg-white rounded-2xl shadow-xl border border-stone-200/80 p-4">
                   <div className="grid grid-cols-3 gap-2">
                     {categories.map((cat) => {

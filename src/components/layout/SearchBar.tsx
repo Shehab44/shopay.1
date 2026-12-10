@@ -120,7 +120,7 @@ function SearchBarInner({ className = "" }: { className?: string }) {
 
       {/* Auto-complete Dropdown */}
       {isOpen && query.trim().length > 0 && (
-        <div className="absolute top-full mt-2 w-full bg-white rounded-2xl shadow-xl border border-stone-100 overflow-hidden z-50">
+        <div className="absolute top-full mt-2 w-full bg-white rounded-2xl shadow-xl border border-stone-100 overflow-hidden z-[90]">
           {suggestions.length > 0 ? (
             <ul className="py-1.5 max-h-[360px] overflow-y-auto">
               {suggestions.map((product) => (

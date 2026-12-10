@@ -15,6 +15,7 @@ export interface ValidatedEnv {
   DATABASE_URL: string;
   NEXTAUTH_SECRET: string;
   NEXTAUTH_URL: string;
+  MANARA_SYNC_SECRET?: string;
   MANARA_SYNC_API_KEY?: string;
   MANARA_MARKUP_PERCENT: number;
   [key: string]: string | number | undefined;
@@ -32,15 +33,29 @@ export function getManaraMarkupPercent(): number {
   return parsed;
 }
 
-export function getManaraSyncConfig(): { apiKey: string; markupPercent: number } {
-  const apiKey = process.env.MANARA_SYNC_API_KEY?.trim();
-  if (!apiKey) {
+export function getManaraSyncSecrets(): string[] {
+  const candidates = [
+    process.env.MANARA_SYNC_SECRET?.trim(),
+    process.env.MANARA_SYNC_API_KEY?.trim(),
+  ].filter((val): val is string => Boolean(val));
+
+  return Array.from(new Set(candidates));
+}
+
+export function getManaraSyncConfig(): {
+  apiKey: string;
+  acceptedSecrets: string[];
+  markupPercent: number;
+} {
+  const acceptedSecrets = getManaraSyncSecrets();
+  if (acceptedSecrets.length === 0) {
     throw new Error(
-      '[Fail-Closed Environment Security] Missing or empty required environment variable: MANARA_SYNC_API_KEY'
+      '[Fail-Closed Environment Security] Missing or empty required environment variable: MANARA_SYNC_SECRET or MANARA_SYNC_API_KEY'
     );
   }
   return {
-    apiKey,
+    apiKey: acceptedSecrets[0],
+    acceptedSecrets,
     markupPercent: getManaraMarkupPercent(),
   };
 }
@@ -65,6 +80,7 @@ export function validateEnv(): ValidatedEnv {
     DATABASE_URL: process.env.DATABASE_URL!,
     NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET!,
     NEXTAUTH_URL: process.env.NEXTAUTH_URL!,
+    MANARA_SYNC_SECRET: process.env.MANARA_SYNC_SECRET?.trim() || undefined,
     MANARA_SYNC_API_KEY: process.env.MANARA_SYNC_API_KEY?.trim() || undefined,
     MANARA_MARKUP_PERCENT: getManaraMarkupPercent(),
   };
