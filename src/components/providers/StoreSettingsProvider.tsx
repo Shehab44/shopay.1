@@ -25,7 +25,7 @@ const DEFAULT_PUBLIC_SETTINGS: PublicStoreSettings = {
   tiktokUrl: OFFICIAL_TIKTOK_URL,
   facebookUrl: OFFICIAL_FACEBOOK_URL,
   defaultShippingFee: 3,
-  announcementText: "توصيل سريع لكافة المناطق اللبنانية • أسعار جملة ومفرق",
+  announcementText: "توصيل سريع لكافة المناطق اللبنانية • أسعار منافسة وتشكيلة متجددة",
 };
 
 const StoreSettingsContext = createContext<PublicStoreSettings>(

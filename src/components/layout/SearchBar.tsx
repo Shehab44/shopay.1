@@ -77,7 +77,7 @@ function SearchBarInner({ className = "" }: { className?: string }) {
 
   return (
     <div className={`relative w-full ${className}`} ref={dropdownRef}>
-      <form onSubmit={handleSearch} className="relative">
+      <form onSubmit={handleSearch} noValidate className="relative">
         <input
           name="q"
           type="text"

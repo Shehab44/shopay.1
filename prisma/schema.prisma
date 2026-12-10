@@ -83,7 +83,7 @@ model User {
   phone        String?    @unique
   email        String?    @unique
   passwordHash String     @map("password_hash")
-  role         String     @default("customer")
+  role         String     @default("CUSTOMER")
   isActive     Boolean    @default(true) @map("is_active")
   tokenVersion Int        @default(0) @map("token_version")
   createdAt    DateTime   @default(now()) @map("created_at")
@@ -230,7 +230,7 @@ model StoreSetting {
   facebookUrl         String   @default("https://www.facebook.com/share/19S3UMTfTX/") @map("facebook_url")
   manaraMarkupPercent Float    @default(30) @map("manara_markup_percent")
   defaultShippingFee  Float    @default(3) @map("default_shipping_fee")
-  announcementText    String?  @default("توصيل سريع لكافة المناطق اللبنانية • أسعار جملة ومفرق") @map("announcement_text")
+  announcementText    String?  @default("توصيل سريع لكافة المناطق اللبنانية • أسعار منافسة وتشكيلة متجددة") @map("announcement_text")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
   @@map("store_settings")

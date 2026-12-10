@@ -60,6 +60,10 @@ export default function EditProductClient({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.nameAr.trim()) {
+      toast.error('يرجى إدخال اسم المنتج باللغة العربية');
+      return;
+    }
     setLoading(true);
     try {
       const normalizedCompareAt =
@@ -130,7 +134,7 @@ export default function EditProductClient({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
         <label className="block text-xs font-semibold text-slate-700 mb-1">
           اسم المنتج (عربي)

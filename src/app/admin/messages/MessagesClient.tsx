@@ -242,6 +242,7 @@ export default function MessagesClient({
         <div className="p-3 border-b border-[#EAE4DC] bg-[#FAF7F2]">
           <form
             onSubmit={handleSearchSubmit}
+            noValidate
             className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-xl"
           >
             <div className="relative flex-1 min-w-0">

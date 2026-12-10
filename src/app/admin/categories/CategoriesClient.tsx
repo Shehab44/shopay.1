@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import {
   Loader2,
   Image as ImageIcon,
@@ -122,6 +123,7 @@ export default function CategoriesClient({
       {showCreateForm && (
         <form
           onSubmit={handleCreate}
+          noValidate
           className="bg-white rounded-md border border-[#EAE4DC] p-4 space-y-3.5"
         >
           <div className="flex items-center justify-between border-b border-[#EAE4DC] pb-2.5">
@@ -248,6 +250,7 @@ function CategoryCard({
   const [isSaving, setIsSaving] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const [editValues, setEditValues] = useState({
     nameAr: category.nameAr,
@@ -343,22 +346,24 @@ function CategoryCard({
     }
   };
 
-  const handleDelete = async () => {
+  const handleRequestDelete = () => {
     if (productCount > 0) {
       toast.error(
         `لا يمكن حذف القسم "${category.nameAr}" لأنه مرتبط بـ ${productCount} منتج. قم بنقل المنتجات أو إخفاء القسم بدلاً من حذفه.`
       );
       return;
     }
+    setConfirmDeleteOpen(true);
+  };
 
-    if (!window.confirm(`هل أنت متأكد من حذف القسم "${category.nameAr}" نهائياً؟`)) return;
-
+  const handleConfirmDelete = async () => {
     setIsDeleting(true);
     try {
       const res = await fetch(`/api/v1/admin/categories/${category.id}`, { method: "DELETE" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "تعذّر حذف القسم");
 
+      setConfirmDeleteOpen(false);
       onDeleted(category.id);
       toast.success(`تم حذف القسم "${category.nameAr}"`);
     } catch (error: unknown) {
@@ -419,7 +424,7 @@ function CategoryCard({
       </div>
 
       {isEditing && (
-        <form onSubmit={handleSaveEdit} className="bg-[#FAF7F2] rounded-md p-3 space-y-2 border border-[#EAE4DC]">
+        <form onSubmit={handleSaveEdit} noValidate className="bg-[#FAF7F2] rounded-md p-3 space-y-2 border border-[#EAE4DC]">
           <input
             type="text"
             required
@@ -520,7 +525,7 @@ function CategoryCard({
 
         <button
           type="button"
-          onClick={handleDelete}
+          onClick={handleRequestDelete}
           disabled={isDeleting}
           title={productCount > 0 ? `محمي لارتباطه بـ ${productCount} منتج` : "حذف القسم"}
           className={`text-xs font-semibold py-1.5 px-2.5 rounded-md border transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
@@ -539,6 +544,18 @@ function CategoryCard({
           <span>{productCount > 0 ? "محمي" : "حذف"}</span>
         </button>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmDeleteOpen}
+        title="تأكيد حذف القسم"
+        message={`هل أنت متأكد من حذف القسم "${category.nameAr}" نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`}
+        confirmLabel="حذف نهائياً"
+        cancelLabel="إلغاء"
+        variant="danger"
+        isLoading={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
     </div>
   );
 }

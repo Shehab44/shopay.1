@@ -13,7 +13,7 @@ import BrandLogo from "@/components/BrandLogo";
 export const metadata: Metadata = {
   title: "من نحن | ALNOOR STORE",
   description:
-    "تعرف على قصة ALNOOR STORE لتجارة الجملة والمفرق في لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+    "تعرف على قصة ALNOOR STORE للأدوات المنزلية والكهربائية ومستلزمات العائلة في لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
 };
 
 export default function AboutPage() {
@@ -52,7 +52,7 @@ export default function AboutPage() {
             <strong dir="ltr" className="text-[#1C1917]">
               ALNOOR STORE
             </strong>
-            ، وجهتكم الموثوقة لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار الجملة والمفرق.
+            ، وجهتكم الموثوقة لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأفضل الأسعار.
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export default function AboutPage() {
                 رؤيتنا
               </h3>
               <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed">
-                أن نكون الخيار الأول والأكثر موثوقية للتسوق الإلكتروني وتوريد الجملة والمفرق في لبنان.
+                أن نكون الخيار الأول والأكثر موثوقية للتسوق الإلكتروني والأدوات المنزلية في لبنان.
               </p>
             </div>
 
@@ -121,7 +121,7 @@ export default function AboutPage() {
               <li className="flex items-start gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#B87333] mt-2 shrink-0" />
                 <span>
-                  أسعار منافسة للجملة والمفرق مع تحديث مستمر للكميات.
+                  أسعار منافسة وتشكيلة متجددة مع تحديث مستمر للكميات.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -145,7 +145,7 @@ export default function AboutPage() {
                 جاهز لاكتشاف تشكيلتنا؟
               </h3>
               <p className="text-xs sm:text-sm text-[#57534E]">
-                تصفح المنتجات المتوفرة الآن أو تواصل معنا لطلبات الجملة.
+                تصفح المنتجات المتوفرة الآن أو تواصل معنا لأي استفسار أو طلبات خاصة.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">

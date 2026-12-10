@@ -153,6 +153,7 @@ function CustomerLoginForm() {
           <form
             method="post"
             onSubmit={handleSubmit}
+            noValidate
             autoComplete="on"
             className="space-y-4"
           >

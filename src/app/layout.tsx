@@ -11,9 +11,9 @@ const cairo = Cairo({
 });
 
 export const metadata: Metadata = {
-  title: "متجر النور | ALNOOR STORE — تجارة الجملة والمفرق",
+  title: "متجر النور | ALNOOR STORE — تسوّق الأدوات المنزلية والكهربائية",
   description:
-    "متجر النور (ALNOOR STORE) الرسمي لتجارة المفرق والجملة — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+    "متجر النور (ALNOOR STORE) الرسمي للأدوات المنزلية والكهربائية ومستلزمات العائلة — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.svg",

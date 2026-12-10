@@ -47,6 +47,15 @@ export default function UsersClient({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.fullName.trim()) {
+      toast.error("يرجى إدخال الاسم الكامل للموظف");
+      return;
+    }
+    const cleanEmail = form.email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("يرجى إدخال بريد إلكتروني صحيح");
+      return;
+    }
     if (form.password.length < 10) {
       toast.error("يجب أن تتكون كلمة مرور الموظف من 10 خانات على الأقل");
       return;
@@ -164,6 +173,15 @@ export default function UsersClient({
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editModalUser) return;
+    if (!editForm.fullName.trim()) {
+      toast.error("يرجى إدخال الاسم الكامل للموظف");
+      return;
+    }
+    const cleanEmail = editForm.email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("يرجى إدخال بريد إلكتروني صحيح");
+      return;
+    }
 
     setSavingEdit(true);
     try {
@@ -205,6 +223,7 @@ export default function UsersClient({
 
         <form
           onSubmit={handleCreate}
+          noValidate
           autoComplete="off"
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
         >
@@ -432,7 +451,7 @@ export default function UsersClient({
               )}
             </p>
 
-            <form onSubmit={handleSavePassword} autoComplete="off" className="space-y-3.5">
+            <form onSubmit={handleSavePassword} noValidate autoComplete="off" className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   كلمة المرور الجديدة (10 خانات على الأقل)
@@ -527,7 +546,7 @@ export default function UsersClient({
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} autoComplete="off" className="space-y-3.5">
+            <form onSubmit={handleSaveEdit} noValidate autoComplete="off" className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">الاسم الكامل</label>
                 <input

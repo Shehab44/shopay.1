@@ -29,6 +29,11 @@ function AdminLoginForm() {
       return;
     }
 
+    if (!password) {
+      setError("يرجى إدخال كلمة المرور.");
+      return;
+    }
+
     setShowPassword(false);
     setLoading(true);
     try {
@@ -90,7 +95,7 @@ function AdminLoginForm() {
             </div>
           )}
 
-          <form method="post" onSubmit={handleSubmit} autoComplete="on" className="space-y-4">
+          <form method="post" onSubmit={handleSubmit} noValidate autoComplete="on" className="space-y-4">
             <div>
               <label
                 htmlFor="admin-email"

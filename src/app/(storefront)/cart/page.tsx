@@ -246,7 +246,7 @@ export default function CartPage() {
 
               <div className="mt-4 flex items-center justify-center gap-2 text-xs text-[#57534E]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#B87333]" />
-                <span>أسعار الجملة والمفرق المباشرة • الدفع عند الاستلام</span>
+                <span>أسعار منافسة وتشكيلة متجددة • الدفع عند الاستلام</span>
               </div>
             </div>
           </div>

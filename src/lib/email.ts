@@ -89,7 +89,7 @@ function wrapBrandedEmailLayout({
                 ALNOOR <span style="color:#E5B887;">STORE</span>
               </div>
               <div style="font-size:12px;color:#EAE4DC;margin-top:6px;">
-                تجارة الجملة والمفرق — لبنان / البقاع / عنجر
+                متجر النور — لبنان / البقاع / عنجر
               </div>
             </td>
           </tr>
@@ -399,5 +399,80 @@ export async function sendOrderConfirmationEmail(
     html,
     text,
     devMeta: `ORDER CONFIRMATION #${params.orderId} (${currency}${params.total.toFixed(2)})`,
+  });
+}
+
+export interface AdminContactAlertParams {
+  to: string;
+  messageId: number;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  subject: string | null;
+  message: string;
+}
+
+/**
+ * Sends a branded notification email to store administrators when a new
+ * contact message is submitted from the storefront.
+ */
+export async function sendAdminContactNotificationEmail(
+  params: AdminContactAlertParams
+): Promise<SendEmailResult> {
+  const { appUrl } = getEmailConfig();
+  const adminMessagesUrl = `${appUrl}/admin/messages`;
+  const subject = `رسالة جديدة من زبون (#${params.messageId}) — ALNOOR STORE`;
+
+  const safeName = escapeHtml(params.fullName);
+  const safePhone = params.phone ? escapeHtml(params.phone) : "غير محدد";
+  const safeEmail = params.email ? escapeHtml(params.email) : "غير محدد";
+  const safeSubject = params.subject ? escapeHtml(params.subject) : "استفسار عام";
+  const safeMessage = escapeHtml(params.message).replace(/\n/g, "<br />");
+
+  const html = wrapBrandedEmailLayout({
+    title: subject,
+    preheader: `رسالة جديدة من ${params.fullName}: ${params.message.slice(0, 80)}`,
+    bodyHtml: `
+      <div style="display:inline-block;background-color:#FAF6F2;border:1px solid #B87333;color:#5C4033;font-size:12px;font-weight:800;padding:5px 14px;border-radius:999px;margin-bottom:14px;">
+        رسالة تواصل #${params.messageId}
+      </div>
+      <h1 style="margin:0 0 10px 0;font-size:20px;font-weight:800;color:#1C1917;">
+        وصلت رسالة جديدة من نموذج التواصل
+      </h1>
+      <div style="background-color:#FAF6F2;border:1px solid #EAE4DC;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:13px;line-height:1.9;color:#1C1917;">
+        <div><strong style="color:#5C4033;">المرسل:</strong> ${safeName}</div>
+        <div><strong style="color:#5C4033;">الهاتف:</strong> <span dir="ltr">${safePhone}</span></div>
+        <div><strong style="color:#5C4033;">البريد الإلكتروني:</strong> <span dir="ltr">${safeEmail}</span></div>
+        <div><strong style="color:#5C4033;">الموضوع:</strong> ${safeSubject}</div>
+      </div>
+      <div style="background-color:#FFFFFF;border:1px solid #EAE4DC;border-radius:12px;padding:16px;font-size:14px;line-height:1.85;color:#1C1917;">
+        ${safeMessage}
+      </div>
+      <div style="text-align:center;margin-top:22px;">
+        <a href="${escapeHtml(adminMessagesUrl)}" style="display:inline-block;background-color:#5C4033;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:700;padding:12px 26px;border-radius:10px;">
+          عرض الرسائل في لوحة الإدارة
+        </a>
+      </div>
+    `,
+  });
+
+  const text = [
+    `رسالة تواصل جديدة #${params.messageId} — ALNOOR STORE`,
+    `المرسل: ${params.fullName}`,
+    `الهاتف: ${params.phone || "غير محدد"}`,
+    `البريد الإلكتروني: ${params.email || "غير محدد"}`,
+    `الموضوع: ${params.subject || "استفسار عام"}`,
+    "",
+    params.message,
+    "",
+    `لوحة الرسائل: ${adminMessagesUrl}`,
+  ].join("\n");
+
+  return sendEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    devMeta: `ADMIN CONTACT ALERT #${params.messageId} from ${params.fullName}`,
   });
 }

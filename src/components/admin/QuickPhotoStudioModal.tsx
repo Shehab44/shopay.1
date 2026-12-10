@@ -18,6 +18,7 @@ import {
   Images,
 } from "lucide-react";
 import { toast } from "sonner";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 export type ProductImageType = "STUDIO_WHITE" | "LIFESTYLE";
 
@@ -197,6 +198,8 @@ export default function QuickPhotoStudioModal({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadQueue, setUploadQueue] = useState<UploadQueueItem[]>([]);
   const [busyImageKey, setBusyImageKey] = useState<string | null>(null);
+  const [pendingDeleteImage, setPendingDeleteImage] =
+    useState<StudioProductImage | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const onSyncedRef = useRef(onSynced);
@@ -270,7 +273,7 @@ export default function QuickPhotoStudioModal({
     document.body.style.overflow = "hidden";
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isUploading) {
+      if (e.key === "Escape" && !isUploading && !pendingDeleteImage) {
         onClose();
       }
     };
@@ -280,7 +283,7 @@ export default function QuickPhotoStudioModal({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, isUploading, onClose]);
+  }, [isOpen, isUploading, pendingDeleteImage, onClose]);
 
   const handleFilesSelected = useCallback(
     async (rawFiles: File[]) => {
@@ -579,9 +582,6 @@ export default function QuickPhotoStudioModal({
 
   const handleDelete = async (img: StudioProductImage) => {
     if (busyImageKey) return;
-    if (!window.confirm("هل أنت متأكد من حذف هذه الصورة نهائياً من السحابة؟")) {
-      return;
-    }
 
     setBusyImageKey(img.id);
     try {
@@ -608,6 +608,7 @@ export default function QuickPhotoStudioModal({
 
       setImages(nextList);
       setMainImageUrl(nextMain);
+      setPendingDeleteImage(null);
       notifyParent(nextMain, nextList);
       toast.success("تم حذف الصورة بنجاح");
     } catch (err: unknown) {
@@ -1015,7 +1016,7 @@ export default function QuickPhotoStudioModal({
                           <button
                             type="button"
                             disabled={Boolean(busyImageKey) || isUploading}
-                            onClick={() => handleDelete(img)}
+                            onClick={() => setPendingDeleteImage(img)}
                             title="حذف الصورة"
                             className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold bg-white border border-red-200 text-red-600 hover:bg-red-600 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
                           >
@@ -1047,6 +1048,22 @@ export default function QuickPhotoStudioModal({
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={pendingDeleteImage !== null}
+        title="تأكيد حذف الصورة"
+        message="هل أنت متأكد من حذف هذه الصورة نهائياً من السحابة؟ لا يمكن التراجع عن هذا الإجراء."
+        confirmLabel="حذف نهائياً"
+        cancelLabel="إلغاء"
+        variant="danger"
+        isLoading={
+          pendingDeleteImage !== null && busyImageKey === pendingDeleteImage.id
+        }
+        onConfirm={() => {
+          if (pendingDeleteImage) return handleDelete(pendingDeleteImage);
+        }}
+        onCancel={() => setPendingDeleteImage(null)}
+      />
     </div>
   );
 }

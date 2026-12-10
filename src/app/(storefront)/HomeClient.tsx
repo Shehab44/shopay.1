@@ -302,7 +302,7 @@ export default function HomeClient({
               <BrandLogo size="md" theme="light" />
 
               <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-[#1C1917] leading-snug">
-                كل ما يحتاجه منزلك وعائلتك بأفضل أسعار الجملة والمفرق
+                كل ما يحتاجه منزلك وعائلتك بأفضل الأسعار وتشكيلة متجددة
               </h1>
 
               <p className="text-xs sm:text-sm md:text-base text-[#57534E] leading-relaxed">
@@ -418,7 +418,7 @@ export default function HomeClient({
                 </div>
 
                 <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed">
-                  تشكيلة مختارة بعناية من قسم {categorySpotlight.category.nameAr} متوفرة مباشرة للطلب الفوري بأسعار الجملة والمفرق.
+                  تشكيلة مختارة بعناية من قسم {categorySpotlight.category.nameAr} متوفرة مباشرة للطلب الفوري بأفضل الأسعار.
                 </p>
               </div>
 
@@ -570,7 +570,7 @@ export default function HomeClient({
             <div className="max-w-2xl space-y-3.5">
               <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#B87333]">
                 <Store className="w-4 h-4 shrink-0" />
-                <span>صالة العرض الرئيسية • مبيع جملة ومفرق</span>
+                <span>صالة العرض الرئيسية • عنجر، البقاع</span>
               </div>
 
               <div className="pt-0.5">
@@ -582,7 +582,7 @@ export default function HomeClient({
               </h2>
 
               <p className="text-xs sm:text-sm md:text-[15px] text-[#57534E] leading-relaxed">
-                نستقبلكم يومياً في صالة عرض <span className="font-bold text-[#1C1917]" dir="ltr">ALNOOR STORE</span> لتجارة الجملة والمفرق، حيث تتوفر تشكيلة أوسع وأحدث الواردات من الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار منافسة وخدمة مباشرة.
+                نستقبلكم يومياً في صالة عرض <span className="font-bold text-[#1C1917]" dir="ltr">ALNOOR STORE</span>، حيث تتوفر تشكيلة أوسع وأحدث الواردات من الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار منافسة وخدمة مباشرة.
               </p>
 
               <div className="inline-flex items-start sm:items-center gap-2 bg-white border border-[#EAE4DC] rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold text-[#1C1917]">

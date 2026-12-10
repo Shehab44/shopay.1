@@ -108,7 +108,7 @@ export default async function ContactPage() {
             <span dir="ltr" className="font-bold text-[#1C1917]">
               ALNOOR STORE
             </span>{" "}
-            متاح دائماً للإجابة على استفساراتك، ومساعدتك في طلبات المفرق والجملة، ومتابعة التوصيل.
+            متاح دائماً للإجابة على استفساراتك، ومساعدتك في اختيار المنتجات، ومتابعة التوصيل.
           </p>
         </div>
 

@@ -13,7 +13,7 @@ import {
 import type { PublicStoreSettings } from "@/lib/store-settings";
 
 const DEFAULT_ANNOUNCEMENT =
-  "توصيل سريع لكافة المناطق اللبنانية • أسعار جملة ومفرق";
+  "توصيل سريع لكافة المناطق اللبنانية • أسعار منافسة وتشكيلة متجددة";
 
 export default async function Header({
   settings,

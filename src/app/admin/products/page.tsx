@@ -379,6 +379,7 @@ export default async function AdminProductsPage({
         {/* Instant Barcode / MatCode / Name Search Bar */}
         <div className="p-3 border-b border-[#EAE4DC] bg-[#FAF6F2]">
           <form
+            noValidate
             className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
             method="GET"
             action="/admin/products"

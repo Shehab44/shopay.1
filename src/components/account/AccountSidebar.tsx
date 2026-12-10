@@ -6,7 +6,6 @@ import {
   User,
   Package,
   MapPin,
-  Heart,
   Settings,
   LogOut,
 } from "lucide-react";
@@ -30,7 +29,6 @@ export default function AccountSidebar({ user }: { user: AccountSidebarUser }) {
       icon: MapPin,
       exact: false,
     },
-    { name: "المفضلة", href: "/account/wishlist", icon: Heart, exact: false },
     {
       name: "إعدادات الحساب",
       href: "/account/settings",

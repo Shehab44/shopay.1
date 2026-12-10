@@ -234,6 +234,7 @@ export default function AddressesClient({
         {showForm && (
           <form
             onSubmit={handleSave}
+            noValidate
             className="p-5 sm:p-6 bg-[#FAF6F2] border-b border-stone-200/80 space-y-4"
           >
             <div className="text-sm font-extrabold text-[#1C1917]">

@@ -124,6 +124,7 @@ function TrackOrderContent() {
         {/* Lookup Form */}
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="rounded-2xl bg-white border border-stone-200/80 shadow-[0_2px_12px_rgba(28,25,23,0.03)] p-5 sm:p-7 md:p-8 mb-8"
         >
           {error && (

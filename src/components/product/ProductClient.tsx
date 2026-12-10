@@ -738,7 +738,7 @@ export default function ProductClient({
               {/* Subtle Shipping Note */}
               <div className="pt-4 border-t border-stone-100 flex items-center gap-2 text-xs text-[#57534E]">
                 <Truck className="w-4 h-4 text-[#B87333] shrink-0" />
-                <span>توصيل سريع إلى كافة المناطق اللبنانية • مبيع جملة ومفرق</span>
+                <span>توصيل سريع إلى كافة المناطق اللبنانية • أسعار منافسة وتشكيلة متجددة</span>
               </div>
             </div>
 
@@ -786,7 +786,7 @@ export default function ProductClient({
               </h2>
               <div className="text-xs sm:text-sm text-[#57534E] leading-relaxed whitespace-pre-wrap">
                 {product.description?.trim() ||
-                  "منتج أصلي متوفر لدى ALNOOR STORE — للتفاصيل الإضافية أو طلبات الجملة يمكنكم التواصل معنا مباشرة عبر واتساب."}
+                  "منتج أصلي متوفر لدى ALNOOR STORE — للتفاصيل الإضافية أو الاستفسارات يمكنكم التواصل معنا مباشرة عبر واتساب."}
               </div>
             </div>
           </div>

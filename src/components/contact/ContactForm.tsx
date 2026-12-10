@@ -11,6 +11,7 @@ export default function ContactForm() {
     email: "",
     subject: "",
     message: "",
+    website: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -18,17 +19,35 @@ export default function ContactForm() {
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
-    if (!formData.fullName.trim()) newErrors.fullName = "الاسم الكامل مطلوب";
-    if (!formData.phone.trim() && !formData.email.trim()) {
-      newErrors.phone = "يرجى إدخال رقم الهاتف أو البريد الإلكتروني";
+    const cleanName = formData.fullName.trim();
+    const cleanPhone = formData.phone.trim();
+    const cleanEmail = formData.email.trim();
+    const cleanMessage = formData.message.trim();
+
+    if (!cleanName || cleanName.length < 2) {
+      newErrors.fullName = "الاسم الكامل مطلوب (حرفان على الأقل)";
+    } else if (cleanName.length > 100) {
+      newErrors.fullName = "الاسم الكامل يجب ألا يتجاوز 100 حرف";
     }
+
+    if (!cleanPhone && !cleanEmail) {
+      newErrors.phone = "يرجى إدخال رقم الهاتف أو البريد الإلكتروني";
+    } else if (cleanPhone && cleanPhone.length > 30) {
+      newErrors.phone = "رقم الهاتف طويل جداً";
+    }
+
     if (
-      formData.email.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+      cleanEmail &&
+      (cleanEmail.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))
     ) {
       newErrors.email = "صيغة البريد الإلكتروني غير صحيحة";
     }
-    if (!formData.message.trim()) newErrors.message = "نص الرسالة مطلوب";
+
+    if (!cleanMessage || cleanMessage.length < 5) {
+      newErrors.message = "نص الرسالة مطلوب (5 أحرف على الأقل)";
+    } else if (cleanMessage.length > 2000) {
+      newErrors.message = "نص الرسالة يجب ألا يتجاوز 2000 حرف";
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -81,6 +100,7 @@ export default function ContactForm() {
               email: "",
               subject: "",
               message: "",
+              website: "",
             });
           }}
           className="alnoor-btn-primary px-6 py-2.5 text-sm"
@@ -94,8 +114,21 @@ export default function ContactForm() {
   return (
     <form
       onSubmit={handleSubmit}
+      noValidate
       className="space-y-4 sm:space-y-5 rounded-2xl bg-white p-5 sm:p-7 md:p-8 shadow-[0_2px_12px_rgba(28,25,23,0.03)] border border-stone-200/80"
     >
+      {/* Hidden Honeypot Anti-Spam Field */}
+      <input
+        type="text"
+        name="website"
+        value={formData.website}
+        onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
+
       <div className="pb-3 border-b border-stone-100">
         <h3 className="text-lg sm:text-xl font-extrabold text-[#1C1917]">
           أرسل لنا رسالة
@@ -117,6 +150,7 @@ export default function ContactForm() {
         </label>
         <input
           type="text"
+          maxLength={100}
           value={formData.fullName}
           onChange={(e) =>
             setFormData({ ...formData, fullName: e.target.value })
@@ -141,6 +175,7 @@ export default function ContactForm() {
           <input
             type="tel"
             dir="ltr"
+            maxLength={30}
             value={formData.phone}
             onChange={(e) =>
               setFormData({ ...formData, phone: e.target.value })
@@ -164,6 +199,7 @@ export default function ContactForm() {
           <input
             type="email"
             dir="ltr"
+            maxLength={150}
             value={formData.email}
             onChange={(e) =>
               setFormData({ ...formData, email: e.target.value })
@@ -187,12 +223,13 @@ export default function ContactForm() {
         </label>
         <input
           type="text"
+          maxLength={150}
           value={formData.subject}
           onChange={(e) =>
             setFormData({ ...formData, subject: e.target.value })
           }
           className="alnoor-input"
-          placeholder="مثال: استفسار عن طلب جملة أو الطلب #1024"
+          placeholder="مثال: استفسار عن منتج أو الطلب #1024"
         />
       </div>
 
@@ -202,6 +239,7 @@ export default function ContactForm() {
         </label>
         <textarea
           rows={4}
+          maxLength={2000}
           value={formData.message}
           onChange={(e) =>
             setFormData({ ...formData, message: e.target.value })

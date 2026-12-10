@@ -232,7 +232,7 @@ export default function AccountSettingsPage() {
               <Loader2 className="w-6 h-6 animate-spin text-[#5C4033]" />
             </div>
           ) : (
-            <form onSubmit={handleProfileSubmit} className="space-y-5">
+            <form onSubmit={handleProfileSubmit} noValidate className="space-y-5">
               <div>
                 <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-1.5">
                   رقم الهاتف (ثابت)
@@ -338,7 +338,7 @@ export default function AccountSettingsPage() {
         </div>
 
         <div className="p-5 sm:p-6 max-w-xl">
-          <form onSubmit={handlePasswordSubmit} className="space-y-4">
+          <form onSubmit={handlePasswordSubmit} noValidate className="space-y-4">
             <div>
               <label
                 htmlFor="current-password"

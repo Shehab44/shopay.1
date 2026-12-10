@@ -7,7 +7,6 @@ import {
   Menu,
   X,
   User,
-  Heart,
   Truck,
   Home,
   Sparkles,
@@ -191,14 +190,6 @@ export default function MobileMenu({
           >
             <User className="w-4 h-4 text-[#5C4033]" />
             <span>حسابي</span>
-          </Link>
-          <Link
-            onClick={() => setIsOpen(false)}
-            href="/account/wishlist"
-            className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#1C1917] hover:bg-white hover:text-[#5C4033] text-sm font-semibold transition-colors"
-          >
-            <Heart className="w-4 h-4 text-[#5C4033]" />
-            <span>المفضلة</span>
           </Link>
           <Link
             onClick={() => setIsOpen(false)}

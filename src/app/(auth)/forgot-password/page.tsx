@@ -197,7 +197,7 @@ export default function ForgotPasswordPage() {
           )}
 
           {step === 1 ? (
-            <form onSubmit={handleRequestSubmit} autoComplete="on" className="space-y-4">
+            <form onSubmit={handleRequestSubmit} noValidate autoComplete="on" className="space-y-4">
               <div>
                 <label
                   htmlFor="forgot-email"
@@ -232,7 +232,7 @@ export default function ForgotPasswordPage() {
               </button>
             </form>
           ) : (
-            <form onSubmit={handleResetSubmit} autoComplete="on" className="space-y-4">
+            <form onSubmit={handleResetSubmit} noValidate autoComplete="on" className="space-y-4">
               <div className="flex items-center justify-between text-xs bg-[#FAF6F2] border border-stone-200/80 rounded-xl px-3.5 py-2.5">
                 <span className="text-[#57534E] truncate" dir="ltr">
                   {email}

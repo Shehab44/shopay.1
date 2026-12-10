@@ -33,7 +33,7 @@ export default function Footer({ settings }: { settings?: PublicStoreSettings })
               <BrandLogo size="md" theme="dark" />
             </Link>
             <p className="text-[#EAE4DC]/80 text-sm leading-relaxed mb-6">
-              ALNOOR STORE — خيارك الموثوق لتجارة الأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار المفرق والجملة وتوصيل سريع في كافة المناطق اللبنانية.
+              ALNOOR STORE — خيارك الموثوق للأدوات المنزلية والكهربائية ومستلزمات العائلة بأسعار منافسة وتوصيل سريع في كافة المناطق اللبنانية.
             </p>
             <FooterActions
               whatsappNumber={whatsappNumber}

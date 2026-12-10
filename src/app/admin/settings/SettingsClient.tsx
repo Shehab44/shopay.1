@@ -15,6 +15,11 @@ export default function SettingsClient({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.storeName.trim()) {
+      toast.error("يرجى إدخال اسم المتجر");
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await fetch("/api/v1/admin/settings", {
@@ -48,7 +53,7 @@ export default function SettingsClient({
 
   return (
     <div className="max-w-3xl space-y-4">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="bg-white rounded-md border border-[#EAE4DC] p-4 space-y-3.5">
           <h3 className="text-xs font-bold text-[#1C1917] pb-2.5 border-b border-[#EAE4DC]">
             الهوية والعنوان
@@ -164,7 +169,7 @@ export default function SettingsClient({
               onChange={(e) =>
                 setForm({ ...form, announcementText: e.target.value })
               }
-              placeholder="توصيل سريع لكافة المناطق اللبنانية • أسعار جملة ومفرق"
+              placeholder="توصيل سريع لكافة المناطق اللبنانية • أسعار منافسة وتشكيلة متجددة"
               className="w-full bg-white border border-[#EAE4DC] text-[#1C1917] px-3 py-1.5 rounded-md text-sm focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </div>

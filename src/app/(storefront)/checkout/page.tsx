@@ -465,6 +465,7 @@ export default function CheckoutPage() {
           <div className="flex-1 min-w-0 w-full">
             <form
               onSubmit={(e) => handleSubmit(e, false)}
+              noValidate
               className="rounded-2xl bg-white border border-stone-200/80 p-5 sm:p-7 md:p-8 shadow-[0_2px_12px_rgba(28,25,23,0.03)]"
             >
               <div className="flex items-center justify-between gap-3 mb-6 border-b border-stone-100 pb-4">
