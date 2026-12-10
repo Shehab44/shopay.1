@@ -17,7 +17,7 @@ export default async function ProductPage({
     include: {
       category: true,
       images: {
-        orderBy: { displayOrder: "asc" },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       },
     },
   });

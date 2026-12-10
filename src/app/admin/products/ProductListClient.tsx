@@ -16,9 +16,18 @@ import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { getMoreProducts, type AdminProductTab } from "./actions";
 import { toast } from "sonner";
 import type { StaffRole } from "@/lib/roles";
+import QuickPhotoStudioModal, {
+  type QuickPhotoStudioSyncPayload,
+} from "@/components/admin/QuickPhotoStudioModal";
 
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+];
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
 function CopyableCode({ value, emptyLabel = "—" }: { value?: string | null; emptyLabel?: string }) {
   const [copied, setCopied] = useState(false);
@@ -99,7 +108,7 @@ function StudioImageDropzone({
         return;
       }
       if (file.size > MAX_IMAGE_SIZE) {
-        toast.error("حجم الصورة يتجاوز الحد المسموح (5MB)");
+        toast.error("حجم الصورة يتجاوز الحد المسموح (10MB)");
         return;
       }
 
@@ -674,6 +683,7 @@ export default function ProductListClient({
   usePagination?: boolean;
 }) {
   const isPhotographer = userRole === "PHOTOGRAPHER";
+  const canManagePhotos = userRole === "ADMIN" || isPhotographer;
 
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [page, setPage] = useState(1);
@@ -681,6 +691,12 @@ export default function ProductListClient({
   const [prevInitial, setPrevInitial] = useState(initialProducts);
   const [isLoading, setIsLoading] = useState(false);
   const [hoveredRowId, setHoveredRowId] = useState<number | null>(null);
+  const [studioProduct, setStudioProduct] = useState<{
+    id: number;
+    nameAr: string;
+    matCode: string;
+    mainImageUrl: string | null;
+  } | null>(null);
   const loaderRef = useRef<HTMLDivElement>(null);
 
   if (initialProducts !== prevInitial) {
@@ -693,6 +709,28 @@ export default function ProductListClient({
   const handleProductUpdated = useCallback((updatedProduct: any) => {
     setProducts((prev) =>
       prev.map((p) => (p.id === updatedProduct.id ? { ...p, ...updatedProduct } : p))
+    );
+  }, []);
+
+  const handleStudioSynced = useCallback((payload: QuickPhotoStudioSyncPayload) => {
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === payload.productId
+          ? {
+              ...p,
+              mainImageUrl: payload.mainImageUrl,
+              _count: {
+                ...(p._count || {}),
+                images: payload.imagesCount,
+              },
+            }
+          : p
+      )
+    );
+    setStudioProduct((current) =>
+      current && current.id === payload.productId
+        ? { ...current, mainImageUrl: payload.mainImageUrl }
+        : current
     );
   }, []);
 
@@ -754,7 +792,7 @@ export default function ProductListClient({
         <table className="w-full text-right border-collapse">
           <thead className="bg-[#FAF7F2] text-slate-500 text-xs border-b border-[#EAE4DC]">
             <tr>
-              <th className="px-4 py-2.5 font-semibold w-24">الصورة (نقر / سحب / Ctrl+V)</th>
+              <th className="px-4 py-2.5 font-semibold w-44">الصورة والاستوديو</th>
               <th className="px-4 py-2.5 font-semibold">الاسم العربي (تعديل مباشر)</th>
               <th className="px-4 py-2.5 font-semibold w-44">كود المادة</th>
               <th className="px-4 py-2.5 font-semibold w-48">الباركود</th>
@@ -762,38 +800,73 @@ export default function ProductListClient({
           </thead>
 
           <tbody className="divide-y divide-[#EAE4DC] text-sm">
-            {products.map((product) => (
-              <tr
-                key={product.id}
-                onMouseEnter={() => setHoveredRowId(product.id)}
-                onMouseLeave={() => setHoveredRowId((cur) => (cur === product.id ? null : cur))}
-                className="hover:bg-slate-50/80 transition-colors"
-              >
-                <td className="px-4 py-2.5">
-                  <StudioImageDropzone
-                    productId={product.id}
-                    nameAr={product.nameAr}
-                    currentImageUrl={product.mainImageUrl}
-                    isRowHovered={hoveredRowId === product.id}
-                    onUploaded={(newUrl) =>
-                      handleProductUpdated({ id: product.id, mainImageUrl: newUrl })
-                    }
-                  />
-                </td>
+            {products.map((product) => {
+              const imagesCount =
+                product._count?.images ?? (product.mainImageUrl ? 1 : 0);
+              return (
+                <tr
+                  key={product.id}
+                  onMouseEnter={() => setHoveredRowId(product.id)}
+                  onMouseLeave={() => setHoveredRowId((cur) => (cur === product.id ? null : cur))}
+                  className="hover:bg-slate-50/80 transition-colors"
+                >
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <StudioImageDropzone
+                        productId={product.id}
+                        nameAr={product.nameAr}
+                        currentImageUrl={product.mainImageUrl}
+                        isRowHovered={hoveredRowId === product.id}
+                        onUploaded={(newUrl) =>
+                          handleProductUpdated({
+                            id: product.id,
+                            mainImageUrl: product.mainImageUrl || newUrl,
+                            _count: {
+                              ...(product._count || {}),
+                              images: (product._count?.images ?? 0) + 1,
+                            },
+                          })
+                        }
+                      />
 
-                <td className="px-4 py-2.5">
-                  <InlineNameCell product={product} onUpdated={handleProductUpdated} />
-                </td>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStudioProduct({
+                            id: product.id,
+                            nameAr: product.nameAr,
+                            matCode: product.matCode,
+                            mainImageUrl: product.mainImageUrl || null,
+                          })
+                        }
+                        title="فتح استوديو المصوّر السريع (تعدد الصور وتصنيفها)"
+                        className="inline-flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-md border border-[#EAE4DC] bg-white hover:bg-[#FAF6F2] hover:border-[#B87333] text-[#5C4033] text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+                      >
+                        <Camera className="w-3.5 h-3.5 text-[#B87333]" />
+                        <span>استوديو</span>
+                        {imagesCount > 0 && (
+                          <span className="text-[10px] font-mono tabular-nums text-slate-500 leading-none">
+                            ({imagesCount})
+                          </span>
+                        )}
+                      </button>
+                    </div>
+                  </td>
 
-                <td className="px-4 py-2.5 whitespace-nowrap">
-                  <CopyableCode value={product.matCode} />
-                </td>
+                  <td className="px-4 py-2.5">
+                    <InlineNameCell product={product} onUpdated={handleProductUpdated} />
+                  </td>
 
-                <td className="px-4 py-2.5 whitespace-nowrap">
-                  <CopyableCode value={product.barcode} />
-                </td>
-              </tr>
-            ))}
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    <CopyableCode value={product.matCode} />
+                  </td>
+
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    <CopyableCode value={product.barcode} />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
 
@@ -807,6 +880,18 @@ export default function ProductListClient({
           <div ref={loaderRef} className="py-5 flex justify-center">
             <Loader2 className="w-4 h-4 text-[var(--brand-primary)] animate-spin" />
           </div>
+        )}
+
+        {studioProduct && (
+          <QuickPhotoStudioModal
+            isOpen={true}
+            onClose={() => setStudioProduct(null)}
+            productId={studioProduct.id}
+            productName={studioProduct.nameAr}
+            matCode={studioProduct.matCode}
+            initialMainImageUrl={studioProduct.mainImageUrl}
+            onSynced={handleStudioSynced}
+          />
         )}
       </div>
     );
@@ -829,7 +914,7 @@ export default function ProductListClient({
             <th className="px-4 py-2.5 font-semibold w-56">سعر البيع المعتمد</th>
             <th className="px-4 py-2.5 font-semibold w-48">السعر قبل الخصم ($)</th>
             <th className="px-4 py-2.5 font-semibold w-24">الكمية</th>
-            <th className="px-4 py-2.5 font-semibold w-20 text-center">تعديل</th>
+            <th className="px-4 py-2.5 font-semibold w-36 text-center">إجراءات</th>
           </tr>
         </thead>
 
@@ -837,24 +922,56 @@ export default function ProductListClient({
           {products.map((product) => {
             const costPrice = Number(product.costPrice ?? 0);
             const stockQty = Number(product.stockQuantity ?? 0);
+            const imagesCount =
+              product._count?.images ?? (product.mainImageUrl ? 1 : 0);
 
             return (
               <tr key={product.id} className="hover:bg-slate-50/80 transition-colors">
                 {/* Col 1: Thumbnail + Name + matCode + barcode */}
                 <td className="px-4 py-2.5">
                   <div className="flex items-center gap-3 min-w-[260px]">
-                    <div className="w-11 h-11 rounded-md border border-[#EAE4DC] bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
-                      {product.mainImageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={product.mainImageUrl}
-                          alt={product.nameAr}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <ImageIcon className="w-4 h-4 text-slate-300" />
-                      )}
-                    </div>
+                    {canManagePhotos ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStudioProduct({
+                            id: product.id,
+                            nameAr: product.nameAr,
+                            matCode: product.matCode,
+                            mainImageUrl: product.mainImageUrl || null,
+                          })
+                        }
+                        title="فتح استوديو الصور السريع"
+                        className="group relative w-11 h-11 rounded-md border border-[#EAE4DC] hover:border-[#B87333] bg-slate-50 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      >
+                        {product.mainImageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={product.mainImageUrl}
+                            alt={product.nameAr}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ImageIcon className="w-4 h-4 text-slate-300" />
+                        )}
+                        <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                          <Camera className="w-3.5 h-3.5" />
+                        </div>
+                      </button>
+                    ) : (
+                      <div className="w-11 h-11 rounded-md border border-[#EAE4DC] bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                        {product.mainImageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={product.mainImageUrl}
+                            alt={product.nameAr}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ImageIcon className="w-4 h-4 text-slate-300" />
+                        )}
+                      </div>
+                    )}
 
                     <div className="min-w-0 flex-1">
                       <InlineNameCell product={product} onUpdated={handleProductUpdated} />
@@ -911,15 +1028,41 @@ export default function ProductListClient({
                   </span>
                 </td>
 
-                {/* Col 6: Full Edit Page Link */}
+                {/* Col 6: Quick Photo Studio + Full Edit Page Link */}
                 <td className="px-4 py-2.5 whitespace-nowrap text-center">
-                  <Link
-                    href={`/admin/products/${product.id}/edit`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#EAE4DC] bg-white hover:bg-[#FAF6F2] hover:border-[#B87333]/60 text-xs font-semibold text-[#5C4033] transition-colors"
-                  >
-                    <Pencil className="w-3 h-3" />
-                    <span>تعديل</span>
-                  </Link>
+                  <div className="inline-flex items-center justify-center gap-1.5">
+                    {canManagePhotos && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStudioProduct({
+                            id: product.id,
+                            nameAr: product.nameAr,
+                            matCode: product.matCode,
+                            mainImageUrl: product.mainImageUrl || null,
+                          })
+                        }
+                        title="استوديو المصوّر السريع"
+                        aria-label={`استوديو صور ${product.nameAr}`}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#EAE4DC] bg-[#FAF6F2] hover:bg-[#5C4033] hover:border-[#5C4033] text-[#5C4033] hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <Camera className="w-3.5 h-3.5" />
+                        {imagesCount > 0 && (
+                          <span className="font-mono text-[11px] tabular-nums">
+                            {imagesCount}
+                          </span>
+                        )}
+                      </button>
+                    )}
+
+                    <Link
+                      href={`/admin/products/${product.id}/edit`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#EAE4DC] bg-white hover:bg-[#FAF6F2] hover:border-[#B87333]/60 text-xs font-semibold text-[#5C4033] transition-colors"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>تعديل</span>
+                    </Link>
+                  </div>
                 </td>
               </tr>
             );
@@ -937,6 +1080,18 @@ export default function ProductListClient({
         <div ref={loaderRef} className="py-5 flex justify-center">
           <Loader2 className="w-4 h-4 text-[var(--brand-primary)] animate-spin" />
         </div>
+      )}
+
+      {studioProduct && (
+        <QuickPhotoStudioModal
+          isOpen={true}
+          onClose={() => setStudioProduct(null)}
+          productId={studioProduct.id}
+          productName={studioProduct.nameAr}
+          matCode={studioProduct.matCode}
+          initialMainImageUrl={studioProduct.mainImageUrl}
+          onSynced={handleStudioSynced}
+        />
       )}
     </div>
   );

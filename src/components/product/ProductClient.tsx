@@ -8,11 +8,14 @@ import {
   Plus,
   Share2,
   ChevronLeft,
+  ChevronRight,
   ShoppingBag,
   CheckCircle2,
   AlertCircle,
   Truck,
   Tag,
+  Sparkles,
+  Sun,
 } from "lucide-react";
 import { useCartStore } from "@/lib/store/cartStore";
 import { toast } from "sonner";
@@ -30,6 +33,15 @@ type ProductWithDetails = Prisma.ProductGetPayload<{
   };
 }>;
 
+type GalleryImageType = "STUDIO_WHITE" | "LIFESTYLE";
+
+interface GalleryImageItem {
+  url: string;
+  type: GalleryImageType;
+  sortOrder: number;
+  isMain: boolean;
+}
+
 export default function ProductClient({
   product,
 }: {
@@ -40,25 +52,75 @@ export default function ProductClient({
   const { whatsappNumber } = useStoreSettings();
   const [quantity, setQuantity] = useState(1);
 
-  // Combine main studio photo and additional real gallery images (deduplicated)
-  const galleryImages = useMemo(() => {
-    const urls: string[] = [];
-    if (product.mainImageUrl && product.mainImageUrl.trim() !== "") {
-      urls.push(product.mainImageUrl.trim());
-    }
+  // Combine product.images (sorted by sortOrder) + mainImageUrl (deduplicated)
+  const galleryImages = useMemo<GalleryImageItem[]>(() => {
+    const mainUrl = (product.mainImageUrl || "").trim();
+    const seen = new Set<string>();
+    const items: GalleryImageItem[] = [];
+
     if (product.images && product.images.length > 0) {
-      for (const img of product.images) {
+      const sorted = [...product.images].sort((a, b) => {
+        const orderDiff = (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+        if (orderDiff !== 0) return orderDiff;
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      });
+
+      for (const img of sorted) {
         const clean = (img.url || "").trim();
-        if (clean && !urls.includes(clean)) {
-          urls.push(clean);
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          items.push({
+            url: clean,
+            type: img.type === "LIFESTYLE" ? "LIFESTYLE" : "STUDIO_WHITE",
+            sortOrder: img.sortOrder ?? 0,
+            isMain: clean === mainUrl,
+          });
         }
       }
     }
-    return urls;
+
+    // Legacy fallback: include mainImageUrl if not already in ProductImage records
+    if (mainUrl && !seen.has(mainUrl)) {
+      items.unshift({
+        url: mainUrl,
+        type: "STUDIO_WHITE",
+        sortOrder: -1,
+        isMain: true,
+      });
+    }
+
+    return items;
   }, [product.mainImageUrl, product.images]);
 
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const activeImageUrl = galleryImages[activeImageIndex] || null;
+  const defaultImageIndex = useMemo(() => {
+    const mainUrl = (product.mainImageUrl || "").trim();
+    if (!mainUrl) return 0;
+    const idx = galleryImages.findIndex((item) => item.url === mainUrl);
+    return idx >= 0 ? idx : 0;
+  }, [galleryImages, product.mainImageUrl]);
+
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(
+    null
+  );
+  const activeImageIndex =
+    selectedImageIndex !== null && selectedImageIndex < galleryImages.length
+      ? selectedImageIndex
+      : defaultImageIndex;
+  const activeImage = galleryImages[activeImageIndex] || null;
+  const activeImageUrl = activeImage?.url || null;
+  const hasMultipleImages = galleryImages.length > 1;
+
+  const handlePrevImage = () => {
+    if (!hasMultipleImages) return;
+    setSelectedImageIndex(
+      (activeImageIndex - 1 + galleryImages.length) % galleryImages.length
+    );
+  };
+
+  const handleNextImage = () => {
+    if (!hasMultipleImages) return;
+    setSelectedImageIndex((activeImageIndex + 1) % galleryImages.length);
+  };
 
   const isOutOfStock =
     product.stockQuantity <= 0 && !product.allowOutOfStockOrder;
@@ -199,28 +261,85 @@ export default function ProductClient({
                 </span>
               ) : null}
 
+              {/* Subtle Image Type Badge — shown ONLY when product has > 1 image */}
+              {hasMultipleImages && activeImage && (
+                <span
+                  className={`absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm shadow-xs border ${
+                    activeImage.type === "LIFESTYLE"
+                      ? "bg-[#5C4033]/90 text-[#FAF6F2] border-[#B87333]/40"
+                      : "bg-white/90 text-[#5C4033] border-stone-200/90"
+                  }`}
+                >
+                  {activeImage.type === "LIFESTYLE" ? (
+                    <>
+                      <Sun className="w-3 h-3 text-[#E5B887]" />
+                      <span>في الاستخدام</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3 h-3 text-[#B87333]" />
+                      <span>صورة استوديو</span>
+                    </>
+                  )}
+                </span>
+              )}
+
               <ProductImage
                 matCode={product.matCode}
                 databaseImageUrl={activeImageUrl}
                 alt={product.nameAr}
                 fill
-                className={`object-contain p-5 sm:p-8 transition-transform duration-500 ${
+                className={`object-contain ${
+                  activeImage?.type === "LIFESTYLE" ? "p-2 sm:p-4" : "p-5 sm:p-8"
+                } transition-transform duration-500 ${
                   isOutOfStock ? "opacity-75" : ""
                 }`}
               />
+
+              {/* Gallery Prev / Next Controls & Slide Counter */}
+              {hasMultipleImages && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrevImage}
+                    aria-label="الصورة السابقة"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#5C4033] border border-stone-200/80 shadow-xs flex items-center justify-center transition-all cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextImage}
+                    aria-label="الصورة التالية"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#5C4033] border border-stone-200/80 shadow-xs flex items-center justify-center transition-all cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  <span
+                    dir="ltr"
+                    className="absolute bottom-3 left-3 z-20 bg-[#1C1917]/70 backdrop-blur-xs text-white text-[11px] font-semibold font-mono tabular-nums px-2.5 py-0.5 rounded-full"
+                  >
+                    {activeImageIndex + 1} / {galleryImages.length}
+                  </span>
+                </>
+              )}
             </div>
 
-            {/* Thumbnail Switcher (Studio & Real/Gallery Photos) */}
-            {galleryImages.length > 1 && (
+            {/* Thumbnail Switcher (Studio & Lifestyle Gallery Photos) */}
+            {hasMultipleImages && (
               <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
-                {galleryImages.map((imgUrl, idx) => {
+                {galleryImages.map((item, idx) => {
                   const isActive = idx === activeImageIndex;
+                  const typeLabel =
+                    item.type === "LIFESTYLE" ? "في الاستخدام" : "استوديو";
                   return (
                     <button
-                      key={`${imgUrl}-${idx}`}
+                      key={`${item.url}-${idx}`}
                       type="button"
-                      onClick={() => setActiveImageIndex(idx)}
-                      aria-label={`عرض الصورة ${idx + 1}`}
+                      onClick={() => setSelectedImageIndex(idx)}
+                      aria-label={`عرض الصورة ${idx + 1} — ${typeLabel}`}
+                      title={typeLabel}
                       className={`relative w-16 h-16 sm:w-20 sm:h-20 aspect-square shrink-0 rounded-xl bg-[#F7F3EF] overflow-hidden border-2 transition-all cursor-pointer ${
                         isActive
                           ? "border-[#B87333] shadow-xs"
@@ -229,10 +348,19 @@ export default function ProductClient({
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={imgUrl}
+                        src={item.url}
                         alt={`${product.nameAr} - ${idx + 1}`}
                         className="w-full h-full object-contain p-1.5"
                       />
+                      <span
+                        className={`absolute bottom-1 inset-x-1 text-[9px] font-bold text-center leading-tight py-0.5 rounded-md truncate ${
+                          item.type === "LIFESTYLE"
+                            ? "bg-[#5C4033]/85 text-[#FAF6F2]"
+                            : "bg-white/90 text-[#5C4033]"
+                        }`}
+                      >
+                        {typeLabel}
+                      </span>
                     </button>
                   );
                 })}

@@ -5,8 +5,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateProduct } from '../../actions';
 import { toast } from 'sonner';
-import { Loader2, Save } from 'lucide-react';
+import { Camera, Image as ImageIcon, Loader2, Save } from 'lucide-react';
 import type { StaffRole } from '@/lib/roles';
+import QuickPhotoStudioModal from '@/components/admin/QuickPhotoStudioModal';
 
 export default function EditProductClient({
   product,
@@ -17,7 +18,15 @@ export default function EditProductClient({
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [isStudioOpen, setIsStudioOpen] = useState(false);
+  const [mainImageUrl, setMainImageUrl] = useState<string | null>(
+    product.mainImageUrl || null
+  );
+  const [imagesCount, setImagesCount] = useState<number>(
+    product._count?.images ?? (product.mainImageUrl ? 1 : 0)
+  );
   const canEditBusinessFields = userRole === 'ADMIN' || userRole === 'ACCOUNTANT';
+  const canManagePhotos = userRole === 'ADMIN' || userRole === 'PHOTOGRAPHER';
 
   const [formData, setFormData] = useState({
     nameAr: product.nameAr,
@@ -79,7 +88,49 @@ export default function EditProductClient({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+    <div className="space-y-5 max-w-2xl">
+      {canManagePhotos && (
+        <div className="rounded-lg border border-[#EAE4DC] bg-[#FAF6F2] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-16 h-16 rounded-md border border-[#EAE4DC] bg-white overflow-hidden flex items-center justify-center shrink-0">
+              {mainImageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={mainImageUrl}
+                  alt={product.nameAr}
+                  className="w-full h-full object-contain p-1"
+                />
+              ) : (
+                <ImageIcon className="w-5 h-5 text-slate-300" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-xs font-bold text-[#1C1917]">
+                  صور المنتج ومعرض الاستوديو
+                </h3>
+                <span className="text-[11px] font-semibold bg-white border border-[#EAE4DC] text-[#5C4033] px-2 py-0.5 rounded-full tabular-nums">
+                  {imagesCount} صورة
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                ارفع عدة صور دفعة واحدة، صنّفها (خلفية بيضاء / في الاستخدام)، وحدّد الصورة الرئيسية والترتيب.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsStudioOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-[#5C4033] hover:bg-[#4a3328] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            <Camera className="w-3.5 h-3.5 text-[#E5B887]" />
+            <span>فتح استوديو المصوّر السريع</span>
+          </button>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <label className="block text-xs font-semibold text-slate-700 mb-1">
           اسم المنتج (عربي)
@@ -213,5 +264,22 @@ export default function EditProductClient({
         </button>
       </div>
     </form>
+
+      {canManagePhotos && (
+        <QuickPhotoStudioModal
+          isOpen={isStudioOpen}
+          onClose={() => setIsStudioOpen(false)}
+          productId={product.id}
+          productName={formData.nameAr || product.nameAr}
+          matCode={product.matCode}
+          initialMainImageUrl={mainImageUrl}
+          onSynced={({ mainImageUrl: nextMain, imagesCount: nextCount }) => {
+            setMainImageUrl(nextMain);
+            setImagesCount(nextCount);
+            router.refresh();
+          }}
+        />
+      )}
+    </div>
   );
 }

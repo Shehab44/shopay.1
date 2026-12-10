@@ -5,7 +5,6 @@ import { ArrowRight } from 'lucide-react';
 import { requireAdminPageAccess } from '@/lib/auth-guard';
 import { STAFF_ROLES } from '@/lib/roles';
 import EditProductClient from './EditProductClient';
-import ProductImageUpload from '../../ProductImageUpload';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +23,6 @@ export default async function EditProductPage({
 
   const userRole = staffUser.role;
   const isPhotographer = userRole === 'PHOTOGRAPHER';
-  const canUploadImages = userRole === 'ADMIN' || isPhotographer;
 
   const product = isPhotographer
     ? await prisma.product.findUnique({
@@ -37,11 +35,15 @@ export default async function EditProductPage({
           description: true,
           mainImageUrl: true,
           category: { select: { id: true, codePrefix: true, nameAr: true } },
+          _count: { select: { images: true } },
         },
       })
     : await prisma.product.findUnique({
         where: { id: productId },
-        include: { category: true },
+        include: {
+          category: true,
+          _count: { select: { images: true } },
+        },
       });
 
   if (!product) {
@@ -63,19 +65,6 @@ export default async function EditProductPage({
           <p className="text-xs font-mono text-slate-500 tabular-nums">#{product.matCode}</p>
         </div>
       </div>
-
-      {canUploadImages && (
-        <div className="bg-white p-4 rounded-md border border-[#EAE4DC]">
-          <h3 className="text-xs font-bold text-[#1C1917] mb-3 pb-2 border-b border-[#EAE4DC]">
-            صور المنتج
-          </h3>
-          <ProductImageUpload
-            productId={product.id}
-            matCode={product.matCode}
-            currentImageUrl={product.mainImageUrl}
-          />
-        </div>
-      )}
 
       <div className="bg-white p-4 rounded-md border border-[#EAE4DC]">
         <EditProductClient product={product} userRole={userRole} />

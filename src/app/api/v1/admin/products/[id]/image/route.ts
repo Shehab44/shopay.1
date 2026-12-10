@@ -11,6 +11,100 @@ import {
   uploadOptimizedImage,
 } from '@/lib/storage';
 
+type ProductImageType = 'STUDIO_WHITE' | 'LIFESTYLE';
+
+function parseProductImageType(
+  raw: unknown,
+  fallback?: ProductImageType
+): ProductImageType | null {
+  if (raw === undefined || raw === null || raw === '') {
+    return fallback ?? null;
+  }
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const normalized = raw.trim().toUpperCase();
+  if (normalized === 'STUDIO_WHITE' || normalized === 'LIFESTYLE') {
+    return normalized;
+  }
+  return null;
+}
+
+function parseFormBoolean(raw: unknown): boolean {
+  if (typeof raw === 'boolean') return raw;
+  if (typeof raw === 'string') {
+    const normalized = raw.trim().toLowerCase();
+    return normalized === 'true' || normalized === '1' || normalized === 'yes';
+  }
+  return false;
+}
+
+function revalidateProductMediaPaths(productId: number, matCode: string) {
+  revalidatePath('/');
+  revalidatePath('/category/all');
+  revalidatePath(`/product/${matCode}`);
+  revalidatePath('/admin/products');
+  revalidatePath(`/admin/products/${productId}/edit`);
+}
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const authResult = await requireRoles(['ADMIN', 'PHOTOGRAPHER']);
+    if (authResult instanceof NextResponse) return authResult;
+
+    const resolvedParams = await params;
+    const id = parseInt(resolvedParams.id, 10);
+    if (isNaN(id) || id <= 0) {
+      return NextResponse.json({ error: 'معرف المنتج غير صحيح' }, { status: 400 });
+    }
+
+    const product = await prisma.product.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        matCode: true,
+        nameAr: true,
+        mainImageUrl: true,
+        images: {
+          select: {
+            id: true,
+            url: true,
+            type: true,
+            sortOrder: true,
+            createdAt: true,
+          },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        },
+      },
+    });
+
+    if (!product) {
+      return NextResponse.json({ error: 'المنتج غير موجود' }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      product: {
+        id: product.id,
+        matCode: product.matCode,
+        nameAr: product.nameAr,
+        mainImageUrl: product.mainImageUrl,
+      },
+      mainImageUrl: product.mainImageUrl,
+      images: product.images,
+    });
+  } catch (error: unknown) {
+    console.error('Get product images error:', error);
+    return NextResponse.json(
+      { error: 'حدث خطأ أثناء جلب صور المنتج' },
+      { status: 500 }
+    );
+  }
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -35,7 +129,7 @@ export async function POST(
       return NextResponse.json({ error: 'المنتج غير موجود' }, { status: 404 });
     }
 
-    // 4. Extract & Validate File from Request
+    // 4. Extract & Validate File + Metadata from Request
     const formData = await request.formData();
     const rawFile = formData.get('file');
     const file = rawFile instanceof File ? rawFile : null;
@@ -43,6 +137,16 @@ export async function POST(
     if (!file) {
       return NextResponse.json({ error: 'لم يتم العثور على صورة' }, { status: 400 });
     }
+
+    const imageType = parseProductImageType(formData.get('type'), 'STUDIO_WHITE');
+    if (!imageType) {
+      return NextResponse.json(
+        { error: 'نوع الصورة غير صالح. القيم المسموحة: STUDIO_WHITE أو LIFESTYLE' },
+        { status: 400 }
+      );
+    }
+
+    const setAsMain = parseFormBoolean(formData.get('setAsMain'));
 
     if (file.size <= 0) {
       return NextResponse.json({ error: 'ملف الصورة فارغ' }, { status: 400 });
@@ -73,52 +177,72 @@ export async function POST(
       filenameHint: product.matCode,
     });
 
-    // 6. Save uploaded image to ProductImage table (Gallery)
-    await prisma.productImage.create({
-      data: {
-        url: uploadResult.url,
-        productId: id,
-      },
-    });
-
-    // 7. Set mainImageUrl if currently empty, and auto-publish ONLY when both conditions are met:
-    //    (has image + price > 0) for inactive unpublished products (isActive === false && publishedAt === null)
-    const productUpdateData: {
-      mainImageUrl?: string;
-      isActive?: boolean;
-      publishedAt?: Date;
-    } = {};
-
-    if (!product.mainImageUrl) {
-      productUpdateData.mainImageUrl = uploadResult.url;
-    }
-
+    // 6. Save uploaded image to ProductImage table with automatic sortOrder + update Product atomically
     const canAutoPublish =
       product.isActive === false &&
       product.publishedAt === null &&
       product.price > 0;
 
-    if (canAutoPublish) {
-      productUpdateData.isActive = true;
-      productUpdateData.publishedAt = new Date();
-    }
-
-    if (Object.keys(productUpdateData).length > 0) {
-      await prisma.product.update({
-        where: { id },
-        data: productUpdateData,
+    const { createdImage, nextMainImageUrl } = await prisma.$transaction(async (tx) => {
+      const aggregate = await tx.productImage.aggregate({
+        where: { productId: id },
+        _max: { sortOrder: true },
       });
-    }
+      const nextSortOrder = (aggregate._max.sortOrder ?? -1) + 1;
 
-    // 8. Always revalidate storefront and admin caches even for 2nd/3rd gallery images
-    revalidatePath('/');
-    revalidatePath('/category/all');
-    revalidatePath(`/product/${product.matCode}`);
-    revalidatePath('/admin/products');
+      const created = await tx.productImage.create({
+        data: {
+          url: uploadResult.url,
+          type: imageType,
+          sortOrder: nextSortOrder,
+          displayOrder: nextSortOrder,
+          productId: id,
+        },
+        select: {
+          id: true,
+          url: true,
+          type: true,
+          sortOrder: true,
+          createdAt: true,
+        },
+      });
+
+      const productUpdateData: {
+        mainImageUrl?: string;
+        isActive?: boolean;
+        publishedAt?: Date;
+      } = {};
+
+      if (setAsMain || !product.mainImageUrl) {
+        productUpdateData.mainImageUrl = uploadResult.url;
+      }
+
+      if (canAutoPublish) {
+        productUpdateData.isActive = true;
+        productUpdateData.publishedAt = new Date();
+      }
+
+      if (Object.keys(productUpdateData).length > 0) {
+        await tx.product.update({
+          where: { id },
+          data: productUpdateData,
+        });
+      }
+
+      return {
+        createdImage: created,
+        nextMainImageUrl: productUpdateData.mainImageUrl ?? product.mainImageUrl,
+      };
+    });
+
+    // 7. Always revalidate storefront and admin caches even for 2nd/3rd gallery images
+    revalidateProductMediaPaths(id, product.matCode);
 
     return NextResponse.json({
       success: true,
       imageUrl: uploadResult.url,
+      image: createdImage,
+      mainImageUrl: nextMainImageUrl,
       bytes: uploadResult.bytes,
       width: uploadResult.width,
       height: uploadResult.height,
@@ -151,6 +275,217 @@ export async function POST(
   }
 }
 
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    // 1. Verify Authentication & RBAC
+    const authResult = await requireRoles(['ADMIN', 'PHOTOGRAPHER']);
+    if (authResult instanceof NextResponse) return authResult;
+
+    // 2. Validate Product ID & Payload
+    const resolvedParams = await params;
+    const id = parseInt(resolvedParams.id, 10);
+    if (isNaN(id) || id <= 0) {
+      return NextResponse.json({ error: 'معرف المنتج غير صحيح' }, { status: 400 });
+    }
+
+    let body: {
+      imageId?: unknown;
+      imageUrl?: unknown;
+      setAsMain?: unknown;
+      type?: unknown;
+      sortOrder?: unknown;
+    };
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'بيانات الطلب غير صالحة' }, { status: 400 });
+    }
+
+    const imageId = typeof body.imageId === 'string' ? body.imageId.trim() : '';
+    const imageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
+
+    if (!imageId && !imageUrl) {
+      return NextResponse.json(
+        { error: 'يجب تحديد معرف الصورة (imageId) أو رابطها (imageUrl)' },
+        { status: 400 }
+      );
+    }
+
+    if (body.setAsMain !== undefined && typeof body.setAsMain !== 'boolean') {
+      return NextResponse.json({ error: 'قيمة setAsMain يجب أن تكون منطقية' }, { status: 400 });
+    }
+    const setAsMain = body.setAsMain === true;
+
+    let nextType: ProductImageType | undefined;
+    if (body.type !== undefined) {
+      const parsedType = parseProductImageType(body.type);
+      if (!parsedType) {
+        return NextResponse.json(
+          { error: 'نوع الصورة غير صالح. القيم المسموحة: STUDIO_WHITE أو LIFESTYLE' },
+          { status: 400 }
+        );
+      }
+      nextType = parsedType;
+    }
+
+    let nextSortOrder: number | undefined;
+    if (body.sortOrder !== undefined) {
+      const parsedOrder = Number(body.sortOrder);
+      if (!Number.isInteger(parsedOrder) || parsedOrder < 0) {
+        return NextResponse.json(
+          { error: 'ترتيب الصورة (sortOrder) يجب أن يكون عدداً صحيحاً غير سالب' },
+          { status: 400 }
+        );
+      }
+      nextSortOrder = parsedOrder;
+    }
+
+    if (!setAsMain && nextType === undefined && nextSortOrder === undefined) {
+      return NextResponse.json(
+        { error: 'لم يتم تحديد أي تعديل مطلوب (setAsMain أو type أو sortOrder)' },
+        { status: 400 }
+      );
+    }
+
+    // 3. Anti-IDOR Ownership Check BEFORE modifying anything
+    const product = await prisma.product.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        matCode: true,
+        mainImageUrl: true,
+        images: {
+          select: {
+            id: true,
+            url: true,
+            type: true,
+            sortOrder: true,
+            createdAt: true,
+          },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        },
+      },
+    });
+
+    if (!product) {
+      return NextResponse.json({ error: 'المنتج غير موجود' }, { status: 404 });
+    }
+
+    const matchedImage = imageId
+      ? product.images.find(
+          (img) => img.id === imageId && (!imageUrl || img.url === imageUrl)
+        )
+      : product.images.find((img) => img.url === imageUrl);
+
+    const matchesLegacyMainOnly =
+      !matchedImage && Boolean(imageUrl) && product.mainImageUrl === imageUrl;
+
+    if (!matchedImage && !matchesLegacyMainOnly) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden - هذه الصورة لا تنتمي إلى هذا المنتج' },
+        { status: 403 }
+      );
+    }
+
+    const targetUrl = matchedImage ? matchedImage.url : imageUrl;
+
+    // 4. Execute requested updates atomically
+    const { updatedImage, nextMainImageUrl, updatedImages } = await prisma.$transaction(
+      async (tx) => {
+        let imageRecord = matchedImage ?? null;
+
+        if (matchedImage) {
+          if (nextType !== undefined || nextSortOrder !== undefined) {
+            imageRecord = await tx.productImage.update({
+              where: { id: matchedImage.id },
+              data: {
+                ...(nextType !== undefined ? { type: nextType } : {}),
+                ...(nextSortOrder !== undefined
+                  ? { sortOrder: nextSortOrder, displayOrder: nextSortOrder }
+                  : {}),
+              },
+              select: {
+                id: true,
+                url: true,
+                type: true,
+                sortOrder: true,
+                createdAt: true,
+              },
+            });
+          }
+        } else if (matchesLegacyMainOnly) {
+          const order = nextSortOrder ?? 0;
+          imageRecord = await tx.productImage.create({
+            data: {
+              url: targetUrl,
+              productId: id,
+              type: nextType ?? 'STUDIO_WHITE',
+              sortOrder: order,
+              displayOrder: order,
+            },
+            select: {
+              id: true,
+              url: true,
+              type: true,
+              sortOrder: true,
+              createdAt: true,
+            },
+          });
+        }
+
+        let finalMainUrl = product.mainImageUrl;
+        if (setAsMain && product.mainImageUrl !== targetUrl) {
+          await tx.product.update({
+            where: { id },
+            data: { mainImageUrl: targetUrl },
+          });
+          finalMainUrl = targetUrl;
+        }
+
+        const allImages = await tx.productImage.findMany({
+          where: { productId: id },
+          select: {
+            id: true,
+            url: true,
+            type: true,
+            sortOrder: true,
+            createdAt: true,
+          },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        });
+
+        return {
+          updatedImage: imageRecord,
+          nextMainImageUrl: finalMainUrl,
+          updatedImages: allImages,
+        };
+      }
+    );
+
+    // 5. Revalidate storefront and admin caches
+    revalidateProductMediaPaths(id, product.matCode);
+
+    return NextResponse.json({
+      success: true,
+      image: updatedImage,
+      mainImageUrl: nextMainImageUrl,
+      images: updatedImages,
+    });
+  } catch (error: unknown) {
+    console.error('Update product image error:', error);
+    return NextResponse.json(
+      {
+        error: 'حدث خطأ أثناء تحديث بيانات الصورة',
+        details: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -167,11 +502,12 @@ export async function DELETE(
       return NextResponse.json({ error: 'معرف المنتج غير صحيح' }, { status: 400 });
     }
 
-    const body: { imageUrl?: unknown } = await request.json();
-    const imageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
+    const body: { imageUrl?: unknown; imageId?: unknown } = await request.json();
+    const rawImageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
+    const rawImageId = typeof body.imageId === 'string' ? body.imageId.trim() : '';
 
-    if (!imageUrl) {
-      return NextResponse.json({ error: 'لم يتم توفير رابط الصورة' }, { status: 400 });
+    if (!rawImageUrl && !rawImageId) {
+      return NextResponse.json({ error: 'لم يتم توفير رابط أو معرف الصورة' }, { status: 400 });
     }
 
     // 3. Anti-IDOR Ownership Check BEFORE touching Cloud Storage or DB
@@ -182,8 +518,8 @@ export async function DELETE(
         matCode: true,
         mainImageUrl: true,
         images: {
-          select: { id: true, url: true },
-          orderBy: { createdAt: 'asc' },
+          select: { id: true, url: true, sortOrder: true, createdAt: true },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         },
       },
     });
@@ -192,11 +528,18 @@ export async function DELETE(
       return NextResponse.json({ error: 'المنتج غير موجود' }, { status: 404 });
     }
 
-    const belongsToProduct =
-      product.mainImageUrl === imageUrl ||
-      product.images.some((img) => img.url === imageUrl);
+    const matchedById = rawImageId
+      ? product.images.find((img) => img.id === rawImageId)
+      : undefined;
 
-    if (!belongsToProduct) {
+    const imageUrl = rawImageUrl || matchedById?.url || '';
+
+    const belongsToProduct =
+      Boolean(imageUrl) &&
+      (product.mainImageUrl === imageUrl ||
+        product.images.some((img) => img.url === imageUrl));
+
+    if (!belongsToProduct || (rawImageId && !matchedById)) {
       return NextResponse.json(
         { success: false, error: 'Forbidden - هذه الصورة لا تنتمي إلى هذا المنتج' },
         { status: 403 }
@@ -205,7 +548,12 @@ export async function DELETE(
 
     // 4. Delete from DB (ProductImage) and promote next mainImageUrl atomically
     const remainingImages = product.images.filter((img) => img.url !== imageUrl);
-    const nextMainImage = remainingImages.length > 0 ? remainingImages[0].url : null;
+    const nextMainImage =
+      product.mainImageUrl === imageUrl
+        ? remainingImages.length > 0
+          ? remainingImages[0].url
+          : null
+        : product.mainImageUrl;
 
     await prisma.$transaction(async (tx) => {
       await tx.productImage.deleteMany({
@@ -227,12 +575,13 @@ export async function DELETE(
     await deleteImageByUrl(imageUrl);
 
     // 6. Always revalidate storefront and admin caches
-    revalidatePath('/');
-    revalidatePath('/category/all');
-    revalidatePath(`/product/${product.matCode}`);
-    revalidatePath('/admin/products');
+    revalidateProductMediaPaths(id, product.matCode);
 
-    return NextResponse.json({ success: true, message: 'تم حذف الصورة بنجاح' });
+    return NextResponse.json({
+      success: true,
+      message: 'تم حذف الصورة بنجاح',
+      mainImageUrl: nextMainImage,
+    });
   } catch (error: unknown) {
     console.error('Delete image error:', error);
     return NextResponse.json(
