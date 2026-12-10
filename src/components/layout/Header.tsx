@@ -3,12 +3,11 @@ import { User, MapPin } from "lucide-react";
 import MobileMenu, { type NavCategoryItem } from "./MobileMenu";
 import Navbar from "./Navbar";
 import { SocialLinks } from "./SocialIcons";
-import prisma from "@/lib/db";
 import CartIcon from "./CartIcon";
 import SearchBar from "./SearchBar";
 import BrandLogo from "@/components/BrandLogo";
 import {
-  STOREFRONT_VISIBLE_WHERE,
+  getCachedStorefrontCategories,
   hasActiveStorefrontOffers,
 } from "@/lib/storefront-stock";
 import type { PublicStoreSettings } from "@/lib/store-settings";
@@ -21,28 +20,17 @@ export default async function Header({
 }: {
   settings?: PublicStoreSettings;
 }) {
-  const [rawCategories, hasOffers] = await Promise.all([
-    prisma.category.findMany({
-      where: { isActive: true },
-      orderBy: { displayOrder: "asc" },
-      include: {
-        products: {
-          where: STOREFRONT_VISIBLE_WHERE,
-          select: { mainImageUrl: true },
-          take: 1,
-          orderBy: { id: "desc" },
-        },
-      },
-    }),
+  const [cachedCategories, hasOffers] = await Promise.all([
+    getCachedStorefrontCategories(),
     hasActiveStorefrontOffers(),
   ]);
 
-  const categories: NavCategoryItem[] = rawCategories.map((cat) => ({
+  const categories: NavCategoryItem[] = cachedCategories.map((cat) => ({
     id: cat.id,
     codePrefix: cat.codePrefix,
     nameAr: cat.nameAr,
     imageUrl: cat.imageUrl,
-    previewImageUrl: cat.products?.[0]?.mainImageUrl ?? null,
+    previewImageUrl: cat.previewImageUrl,
   }));
 
   const announcementText =

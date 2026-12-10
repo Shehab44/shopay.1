@@ -463,8 +463,10 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          (error instanceof Error ? error.message : String(error)) ||
-          "فشل في حفظ الطلب",
+          process.env.NODE_ENV === "production"
+            ? "حدث خطأ أثناء حفظ الطلب، يرجى المحاولة لاحقاً"
+            : (error instanceof Error ? error.message : String(error)) ||
+              "فشل في حفظ الطلب",
       },
       { status: 500 }
     );

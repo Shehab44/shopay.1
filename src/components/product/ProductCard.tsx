@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Plus, MessageCircle } from "lucide-react";
 import ProductImage from "../ui/ProductImage";
@@ -8,6 +9,12 @@ import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import { useCartStore } from "@/lib/store/cartStore";
 import { toast } from "sonner";
 import type { Product } from "@prisma/client";
+
+type ProductCardGalleryImage = {
+  url: string;
+  type?: string | null;
+  sortOrder?: number | null;
+};
 
 type ProductCardProps = {
   product: Pick<
@@ -21,12 +28,16 @@ type ProductCardProps = {
     | "allowOutOfStockOrder"
   > & {
     compareAtPrice?: number | null;
+    images?: ProductCardGalleryImage[];
   };
 };
 
 export default function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
   const { whatsappNumber } = useStoreSettings();
+  const [shouldLoadSecondary, setShouldLoadSecondary] = useState(false);
+  const [isHoverSwapActive, setIsHoverSwapActive] = useState(false);
+
   const isOutOfStock =
     product.stockQuantity <= 0 && !product.allowOutOfStockOrder;
   const whatsappUrl = buildWhatsAppInquiryUrl(
@@ -34,6 +45,26 @@ export default function ProductCard({ product }: ProductCardProps) {
     product.matCode,
     whatsappNumber
   );
+
+  // Pick secondary image for Hover Swap (prefer LIFESTYLE, else 2nd sorted gallery photo)
+  const secondaryImageUrl = useMemo(() => {
+    const mainUrl = (product.mainImageUrl || "").trim();
+    const gallery = product.images;
+    if (!gallery || gallery.length === 0) return null;
+
+    const distinct = gallery
+      .filter((img) => {
+        const clean = (img.url || "").trim();
+        return clean.length > 0 && clean !== mainUrl;
+      })
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+    if (distinct.length === 0) return null;
+    const lifestyle = distinct.find((img) => img.type === "LIFESTYLE");
+    return (lifestyle ?? distinct[0]).url.trim();
+  }, [product.mainImageUrl, product.images]);
+
+  const hasSecondary = Boolean(secondaryImageUrl);
 
   const hasDiscount =
     product.compareAtPrice !== null &&
@@ -46,6 +77,26 @@ export default function ProductCard({ product }: ProductCardProps) {
           100
       )
     : 0;
+
+  const handlePointerEnter = (e: React.PointerEvent) => {
+    if (!hasSecondary) return;
+    // Lazy-load secondary image ONLY on devices supporting true hover (hover: hover)
+    const supportsHover =
+      e.pointerType === "mouse" ||
+      (typeof window !== "undefined" &&
+        window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+    if (!supportsHover) return;
+    if (!shouldLoadSecondary) {
+      setShouldLoadSecondary(true);
+    }
+    setIsHoverSwapActive(true);
+  };
+
+  const handlePointerLeave = () => {
+    if (isHoverSwapActive) {
+      setIsHoverSwapActive(false);
+    }
+  };
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -76,6 +127,8 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <Link
       href={`/product/${product.matCode}`}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
       className="group rounded-2xl bg-white border border-stone-200/80 hover:border-[#B87333]/70 hover:shadow-[0_8px_24px_rgba(28,25,23,0.06)] p-3 sm:p-3.5 transition-all duration-200 relative h-full flex flex-col"
     >
       {/* Top Status Badges */}
@@ -92,21 +145,63 @@ export default function ProductCard({ product }: ProductCardProps) {
         </span>
       ) : null}
 
-      {/* Fixed 1:1 Square Product Image Container */}
+      {/* Fixed 1:1 Square Product Image Container with Lazy Hover Swap */}
       <div className="relative aspect-square w-full bg-[#F7F3EF] rounded-xl overflow-hidden border border-stone-200/50 mb-3 flex items-center justify-center shrink-0">
+        {/* Primary Image */}
         <div
-          className={`relative w-full h-full transition-transform duration-300 group-hover:scale-[1.04] ${
-            isOutOfStock ? "opacity-75" : ""
-          }`}
+          className={`relative w-full h-full transition-all duration-300 ${
+            isHoverSwapActive && shouldLoadSecondary
+              ? "opacity-0 scale-100"
+              : "opacity-100 group-hover:scale-[1.04]"
+          } ${isOutOfStock ? "opacity-75" : ""}`}
         >
           <ProductImage
             matCode={product.matCode}
             databaseImageUrl={product.mainImageUrl}
             alt={product.nameAr}
             fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className="object-contain p-2.5"
           />
         </div>
+
+        {/* Secondary Image — mounted lazily ONLY after first desktop hover */}
+        {hasSecondary && shouldLoadSecondary && (
+          <div
+            aria-hidden="true"
+            className={`absolute inset-0 w-full h-full transition-opacity duration-300 ease-out pointer-events-none ${
+              isHoverSwapActive ? "opacity-100" : "opacity-0"
+            } ${isOutOfStock ? "opacity-75" : ""}`}
+          >
+            <ProductImage
+              matCode={product.matCode}
+              databaseImageUrl={secondaryImageUrl}
+              alt={`${product.nameAr} — معاينة إضافية`}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-contain p-2.5"
+            />
+          </div>
+        )}
+
+        {/* Lightweight passive multi-photo dot indicator (mobile-safe, zero scroll conflict) */}
+        {hasSecondary && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded-full bg-white/85 backdrop-blur-xs border border-stone-200/70 px-1.5 py-1 shadow-2xs"
+          >
+            <span
+              className={`h-1.5 rounded-full transition-all duration-200 ${
+                isHoverSwapActive ? "w-1.5 bg-stone-300" : "w-3 bg-[#5C4033]"
+              }`}
+            />
+            <span
+              className={`h-1.5 rounded-full transition-all duration-200 ${
+                isHoverSwapActive ? "w-3 bg-[#B87333]" : "w-1.5 bg-stone-300"
+              }`}
+            />
+          </div>
+        )}
       </div>
 
       {/* Product Title & Price Block (Consistent heights across row) */}

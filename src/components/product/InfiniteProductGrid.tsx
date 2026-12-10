@@ -17,6 +17,11 @@ type GridProduct = Pick<
   | "allowOutOfStockOrder"
 > & {
   compareAtPrice?: number | null;
+  images?: Array<{
+    url: string;
+    type?: string | null;
+    sortOrder?: number | null;
+  }>;
 };
 
 interface InfiniteProductGridProps {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { requireRoles } from '@/lib/auth-guard';
+import { isValidProductImageUrl } from '@/lib/storefront-stock';
 import {
   ALLOWED_UPLOAD_MIME_TYPES,
   MAX_UPLOAD_INPUT_BYTES,
@@ -209,12 +210,17 @@ export async function POST(
 
       const productUpdateData: {
         mainImageUrl?: string;
+        hasImage?: boolean;
         isActive?: boolean;
         publishedAt?: Date;
       } = {};
 
       if (setAsMain || !product.mainImageUrl) {
         productUpdateData.mainImageUrl = uploadResult.url;
+      }
+
+      if (isValidProductImageUrl(uploadResult.url) && !product.hasImage) {
+        productUpdateData.hasImage = true;
       }
 
       if (canAutoPublish) {
@@ -437,12 +443,19 @@ export async function PATCH(
         }
 
         let finalMainUrl = product.mainImageUrl;
+        const patchProductData: { mainImageUrl?: string; hasImage?: boolean } = {};
         if (setAsMain && product.mainImageUrl !== targetUrl) {
+          patchProductData.mainImageUrl = targetUrl;
+          finalMainUrl = targetUrl;
+        }
+        if (isValidProductImageUrl(targetUrl)) {
+          patchProductData.hasImage = true;
+        }
+        if (Object.keys(patchProductData).length > 0) {
           await tx.product.update({
             where: { id },
-            data: { mainImageUrl: targetUrl },
+            data: patchProductData,
           });
-          finalMainUrl = targetUrl;
         }
 
         const allImages = await tx.productImage.findMany({
@@ -477,10 +490,12 @@ export async function PATCH(
   } catch (error: unknown) {
     console.error('Update product image error:', error);
     return NextResponse.json(
-      {
-        error: 'حدث خطأ أثناء تحديث بيانات الصورة',
-        details: error instanceof Error ? error.message : String(error),
-      },
+      process.env.NODE_ENV === 'production'
+        ? { error: 'حدث خطأ أثناء تحديث بيانات الصورة، يرجى المحاولة لاحقاً' }
+        : {
+            error: 'حدث خطأ أثناء تحديث بيانات الصورة',
+            details: error instanceof Error ? error.message : String(error),
+          },
       { status: 500 }
     );
   }
@@ -546,7 +561,7 @@ export async function DELETE(
       );
     }
 
-    // 4. Delete from DB (ProductImage) and promote next mainImageUrl atomically
+    // 4. Delete from DB (ProductImage), promote next mainImageUrl, and sync hasImage atomically
     const remainingImages = product.images.filter((img) => img.url !== imageUrl);
     const nextMainImage =
       product.mainImageUrl === imageUrl
@@ -554,6 +569,9 @@ export async function DELETE(
           ? remainingImages[0].url
           : null
         : product.mainImageUrl;
+    const nextHasImage =
+      isValidProductImageUrl(nextMainImage) ||
+      remainingImages.some((img) => isValidProductImageUrl(img.url));
 
     await prisma.$transaction(async (tx) => {
       await tx.productImage.deleteMany({
@@ -563,12 +581,13 @@ export async function DELETE(
         },
       });
 
-      if (product.mainImageUrl === imageUrl) {
-        await tx.product.update({
-          where: { id },
-          data: { mainImageUrl: nextMainImage },
-        });
-      }
+      await tx.product.update({
+        where: { id },
+        data: {
+          ...(product.mainImageUrl === imageUrl ? { mainImageUrl: nextMainImage } : {}),
+          hasImage: nextHasImage,
+        },
+      });
     });
 
     // 5. Delete verified product asset from cloud storage safely (Cloudinary or R2)
@@ -585,10 +604,12 @@ export async function DELETE(
   } catch (error: unknown) {
     console.error('Delete image error:', error);
     return NextResponse.json(
-      {
-        error: 'حدث خطأ أثناء حذف الصورة',
-        details: error instanceof Error ? error.message : String(error),
-      },
+      process.env.NODE_ENV === 'production'
+        ? { error: 'حدث خطأ أثناء حذف الصورة، يرجى المحاولة لاحقاً' }
+        : {
+            error: 'حدث خطأ أثناء حذف الصورة',
+            details: error instanceof Error ? error.message : String(error),
+          },
       { status: 500 }
     );
   }

@@ -21,13 +21,18 @@ model Category {
 }
 
 model Banner {
-  id           Int       @id @default(autoincrement())
-  imageUrl     String    @map("image_url")
-  linkUrl      String?   @map("link_url")
-  isActive     Boolean   @default(true) @map("is_active")
-  displayOrder Int       @default(0) @map("display_order")
-  createdAt    DateTime  @default(now()) @map("created_at")
+  id             Int       @id @default(autoincrement())
+  title          String?
+  imageUrl       String    @map("image_url")
+  mobileImageUrl String?   @map("mobile_image_url")
+  linkUrl        String?   @map("link_url")
+  isActive       Boolean   @default(true) @map("is_active")
+  displayOrder   Int       @default(0) @map("display_order")
+  startsAt       DateTime? @map("starts_at")
+  endsAt         DateTime? @map("ends_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
 
+  @@index([isActive, displayOrder])
   @@map("banners")
 }
 
@@ -39,6 +44,7 @@ model Product {
   subCategoryLabel String?   @map("sub_category_label")
   description    String?
   mainImageUrl   String?     @map("main_image_url")
+  hasImage       Boolean     @default(false) @map("has_image")
   price          Float       @default(0)
   compareAtPrice Float?      @map("compare_at_price")
   costPrice        Float       @default(0) @map("cost_price")
@@ -63,6 +69,11 @@ model Product {
   images         ProductImage[]
 
   @@index([barcode])
+  @@index([isActive, price, stockQuantity])
+  @@index([categoryId, isActive, price])
+  @@index([hasImage, isActive])
+  @@index([createdAt])
+  @@index([isFeatured])
   @@map("products")
 }
 
@@ -95,6 +106,7 @@ model Address {
   user        User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
   orders      Order[]
 
+  @@index([userId])
   @@map("addresses")
 }
 
@@ -117,6 +129,8 @@ model Order {
   address         Address?    @relation(fields: [addressId], references: [id])
   user            User?       @relation(fields: [userId], references: [id])
 
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
   @@map("orders")
 }
 
@@ -129,6 +143,8 @@ model OrderItem {
   product          Product? @relation(fields: [productId], references: [id])
   order            Order?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
+  @@index([orderId])
+  @@index([productId])
   @@map("order_items")
 }
 

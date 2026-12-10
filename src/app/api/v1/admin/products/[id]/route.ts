@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { requireAdmin, requireStaff } from '@/lib/auth-guard';
 import { deleteImageByUrl } from '@/lib/storage';
+import { isValidProductImageUrl } from '@/lib/storefront-stock';
 
 const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'price',
@@ -180,6 +181,16 @@ export async function PUT(
       updateData.stockQuantity = parsedStock;
     }
 
+    if (body.mainImageUrl !== undefined && authResult.role === 'ADMIN') {
+      const nextUrl =
+        typeof body.mainImageUrl === 'string' && body.mainImageUrl.trim() !== ''
+          ? body.mainImageUrl.trim()
+          : null;
+      updateData.mainImageUrl = nextUrl;
+      updateData.hasImage =
+        isValidProductImageUrl(nextUrl) || product._count.images > 0;
+    }
+
     let autoPublished = false;
     if (body.price !== undefined) {
       const parsedPrice = parseFloat(body.price);
@@ -194,9 +205,16 @@ export async function PUT(
         updateData.isPriceLocked = true;
         updateData.isReviewed = true;
 
+        const effectiveMainUrl =
+          updateData.mainImageUrl !== undefined
+            ? (updateData.mainImageUrl as string | null)
+            : product.mainImageUrl;
         const hasImage =
-          Boolean(product.mainImageUrl && product.mainImageUrl.trim() !== '') ||
-          product._count.images > 0;
+          isValidProductImageUrl(effectiveMainUrl) || product._count.images > 0;
+
+        if (hasImage !== product.hasImage && updateData.hasImage === undefined) {
+          updateData.hasImage = hasImage;
+        }
 
         if (hasImage && product.isActive === false && product.publishedAt === null) {
           updateData.isActive = true;

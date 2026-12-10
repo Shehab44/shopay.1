@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Layers, ArrowLeft } from "lucide-react";
+import ProductImage from "@/components/ui/ProductImage";
 import type { NavCategoryItem } from "./MobileMenu";
 
 export default function Navbar({
@@ -88,14 +89,17 @@ export default function Navbar({
                           onClick={() => setDropdownOpen(false)}
                           className="group flex items-center gap-2.5 p-2 rounded-xl hover:bg-[#F7F3EF] transition-colors"
                         >
-                          <span className="w-9 h-9 rounded-full bg-[#F7F3EF] border border-stone-200/80 group-hover:border-[#B87333]/60 overflow-hidden flex items-center justify-center shrink-0 transition-colors">
+                          <span className="relative w-9 h-9 rounded-full bg-[#F7F3EF] border border-stone-200/80 group-hover:border-[#B87333]/60 overflow-hidden flex items-center justify-center shrink-0 transition-colors">
                             {thumb ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={thumb}
+                              <ProductImage
+                                databaseImageUrl={thumb}
                                 alt={cat.nameAr}
-                                className="w-full h-full object-cover"
-                                loading="lazy"
+                                fill
+                                sizes="36px"
+                                className="object-cover"
+                                fallbackIcon={
+                                  <Layers className="w-4 h-4 text-[#5C4033]/70" />
+                                }
                               />
                             ) : (
                               <Layers className="w-4 h-4 text-[#5C4033]/70" />

@@ -1,43 +1,41 @@
+import { cache } from 'react';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
 
-const INVALID_IMAGE_VALUES = ['', '[]', 'null', 'undefined'];
+const INVALID_IMAGE_VALUES = new Set(['', '[]', 'null', 'undefined']);
 
 /**
- * Condition for products that have at least one genuine uploaded image
- * (excluding null, empty strings, "[]", or placeholder/default images).
+ * Checks whether a single image URL points to a genuine uploaded asset
+ * (excluding null, empty strings, "[]", or placeholder/default paths).
+ */
+export function isValidProductImageUrl(url?: string | null): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed || INVALID_IMAGE_VALUES.has(trimmed)) return false;
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.includes('placeholder') ||
+    lower.includes('no-image') ||
+    lower.includes('default')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Indexed condition for products that have at least one genuine uploaded image.
+ * Backed by `Product.hasImage` (`@@index([hasImage, isActive])`).
  */
 export const PRODUCT_HAS_IMAGE_WHERE: Prisma.ProductWhereInput = {
-  OR: [
-    {
-      AND: [
-        { mainImageUrl: { not: null } },
-        { NOT: { mainImageUrl: { in: INVALID_IMAGE_VALUES } } },
-        { NOT: { mainImageUrl: { contains: 'placeholder' } } },
-        { NOT: { mainImageUrl: { contains: 'no-image' } } },
-        { NOT: { mainImageUrl: { contains: 'default' } } },
-      ],
-    },
-    {
-      images: {
-        some: {
-          AND: [
-            { NOT: { url: { in: INVALID_IMAGE_VALUES } } },
-            { NOT: { url: { contains: 'placeholder' } } },
-            { NOT: { url: { contains: 'no-image' } } },
-            { NOT: { url: { contains: 'default' } } },
-          ],
-        },
-      },
-    },
-  ],
+  hasImage: true,
 };
 
 /**
- * Exact logical complement of PRODUCT_HAS_IMAGE_WHERE for products without a real image.
+ * Exact indexed logical complement of PRODUCT_HAS_IMAGE_WHERE.
  */
 export const PRODUCT_NO_IMAGE_WHERE: Prisma.ProductWhereInput = {
-  NOT: PRODUCT_HAS_IMAGE_WHERE,
+  hasImage: false,
 };
 
 /**
@@ -80,6 +78,78 @@ export const STOREFRONT_VISIBLE_WHERE: Prisma.ProductWhereInput = {
     },
   ],
 };
+
+const STOREFRONT_CARD_INCLUDE = {
+  category: true,
+  images: {
+    select: {
+      url: true,
+      type: true,
+      sortOrder: true,
+    },
+    orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
+    take: 3,
+  },
+} satisfies Prisma.ProductInclude;
+
+export interface StorefrontNavCategory {
+  id: number;
+  codePrefix: string;
+  nameAr: string;
+  nameEn: string | null;
+  imageUrl: string | null;
+  previewImageUrl: string | null;
+  displayOrder: number;
+}
+
+/**
+ * Per-request memoized (React.cache) storefront categories query shared between
+ * Header and HomePage so Prisma executes it only ONCE per SSR render.
+ */
+export const getCachedStorefrontCategories = cache(
+  async (): Promise<StorefrontNavCategory[]> => {
+    const rawCategories = await prisma.category.findMany({
+      where: { isActive: true },
+      orderBy: { displayOrder: 'asc' },
+      include: {
+        products: {
+          where: STOREFRONT_VISIBLE_WHERE,
+          select: { mainImageUrl: true },
+          take: 1,
+          orderBy: { id: 'desc' },
+        },
+      },
+    });
+
+    return rawCategories.map((cat) => ({
+      id: cat.id,
+      codePrefix: cat.codePrefix,
+      nameAr: cat.nameAr,
+      nameEn: cat.nameEn,
+      imageUrl: cat.imageUrl,
+      previewImageUrl: cat.products?.[0]?.mainImageUrl ?? null,
+      displayOrder: cat.displayOrder,
+    }));
+  }
+);
+
+/**
+ * Per-request memoized (React.cache) scheduled active hero banners query.
+ * Respects `isActive = true` AND optional `startsAt` / `endsAt` scheduling window.
+ */
+export const getCachedActiveBanners = cache(async () => {
+  const now = new Date();
+  return prisma.banner.findMany({
+    where: {
+      isActive: true,
+      AND: [
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+        { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+      ],
+    },
+    orderBy: [{ displayOrder: 'asc' }, { id: 'desc' }],
+  });
+});
 
 /**
  * Fetches storefront products with strict stock-first ordering:
@@ -124,7 +194,7 @@ export async function findStorefrontProductsStockFirst({
     const inStockTake = Math.min(take, inStockCount - skip);
     const inStockItems = await prisma.product.findMany({
       where: inStockWhere,
-      include: { category: true },
+      include: STOREFRONT_CARD_INCLUDE,
       orderBy,
       skip,
       take: inStockTake,
@@ -137,7 +207,7 @@ export async function findStorefrontProductsStockFirst({
     const oosSkip = Math.max(0, skip - inStockCount);
     const oosItems = await prisma.product.findMany({
       where: outOfStockWhere,
-      include: { category: true },
+      include: STOREFRONT_CARD_INCLUDE,
       orderBy,
       skip: oosSkip,
       take: remaining,
@@ -157,10 +227,11 @@ export async function countStorefrontProducts(extraWhere?: Prisma.ProductWhereIn
 }
 
 /**
- * Checks whether any active storefront-visible product has a genuine discount
- * (`compareAtPrice > price`) in the database.
+ * Per-request memoized (React.cache) discounted storefront products pool
+ * shared between Header (`hasActiveStorefrontOffers`) and Home/Category pages
+ * (`findStorefrontOfferProducts`) to eliminate duplicate offer queries.
  */
-export async function hasActiveStorefrontOffers(): Promise<boolean> {
+const getCachedDiscountedProducts = cache(async () => {
   const candidates = await prisma.product.findMany({
     where: {
       AND: [
@@ -168,30 +239,7 @@ export async function hasActiveStorefrontOffers(): Promise<boolean> {
         { compareAtPrice: { not: null, gt: 0 } },
       ],
     },
-    select: {
-      price: true,
-      compareAtPrice: true,
-    },
-  });
-
-  return candidates.some(
-    (p) => p.compareAtPrice !== null && p.compareAtPrice > p.price
-  );
-}
-
-/**
- * Fetches storefront-visible discounted products (`compareAtPrice > price`)
- * with available in-stock items prioritized first.
- */
-export async function findStorefrontOfferProducts(take = 8) {
-  const candidates = await prisma.product.findMany({
-    where: {
-      AND: [
-        STOREFRONT_VISIBLE_WHERE,
-        { compareAtPrice: { not: null, gt: 0 } },
-      ],
-    },
-    include: { category: true },
+    include: STOREFRONT_CARD_INCLUDE,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
 
@@ -208,6 +256,24 @@ export async function findStorefrontOfferProducts(take = 8) {
     return bPct - aPct;
   });
 
+  return discounted;
+});
+
+/**
+ * Checks whether any active storefront-visible product has a genuine discount
+ * (`compareAtPrice > price`) in the database.
+ */
+export async function hasActiveStorefrontOffers(): Promise<boolean> {
+  const discounted = await getCachedDiscountedProducts();
+  return discounted.length > 0;
+}
+
+/**
+ * Fetches storefront-visible discounted products (`compareAtPrice > price`)
+ * with available in-stock items prioritized first.
+ */
+export async function findStorefrontOfferProducts(take = 8) {
+  const discounted = await getCachedDiscountedProducts();
   return discounted.slice(0, take);
 }
 
@@ -247,7 +313,7 @@ export async function findMostOrderedStorefrontProducts(take = 8) {
         { id: { in: rankedIds } },
       ],
     },
-    include: { category: true },
+    include: STOREFRONT_CARD_INCLUDE,
   });
 
   products.sort((a, b) => {
@@ -331,7 +397,7 @@ export async function findCategorySpotlight(): Promise<CategorySpotlightData | n
           stockQuantity: true,
           allowOutOfStockOrder: true,
           images: {
-            orderBy: { displayOrder: 'asc' },
+            orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
             take: 1,
             select: { url: true },
           },

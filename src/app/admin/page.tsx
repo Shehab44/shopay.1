@@ -2,6 +2,7 @@ import Link from "next/link";
 import prisma from "@/lib/db";
 import { requireAdminPageAccess } from "@/lib/auth-guard";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
+import { PRODUCT_HAS_IMAGE_WHERE } from "@/lib/storefront-stock";
 import { ArrowUpLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -40,16 +41,10 @@ export default async function AdminDashboard() {
     }),
     prisma.product.count({
       where: {
-        isActive: true,
-        price: { gt: 0 },
-        OR: [
-          {
-            AND: [
-              { mainImageUrl: { not: null } },
-              { NOT: { mainImageUrl: "" } },
-            ],
-          },
-          { images: { some: {} } },
+        AND: [
+          { isActive: true },
+          { price: { gt: 0 } },
+          PRODUCT_HAS_IMAGE_WHERE,
         ],
       },
     }),

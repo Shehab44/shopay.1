@@ -1,6 +1,6 @@
-import prisma from "@/lib/db";
 import {
-  STOREFRONT_VISIBLE_WHERE,
+  getCachedActiveBanners,
+  getCachedStorefrontCategories,
   findStorefrontProductsStockFirst,
   findStorefrontOfferProducts,
   findMostOrderedStorefrontProducts,
@@ -12,17 +12,14 @@ export const dynamic = "force-dynamic";
 
 async function getHomeData() {
   const [
-    banners,
+    rawBanners,
     newestProducts,
     offerProducts,
     mostOrderedProducts,
     categorySpotlight,
-    rawCategories,
+    categories,
   ] = await Promise.all([
-    prisma.banner.findMany({
-      where: { isActive: true },
-      orderBy: [{ displayOrder: "asc" }, { id: "desc" }],
-    }),
+    getCachedActiveBanners(),
     findStorefrontProductsStockFirst({
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 8,
@@ -30,28 +27,16 @@ async function getHomeData() {
     findStorefrontOfferProducts(8),
     findMostOrderedStorefrontProducts(8),
     findCategorySpotlight(),
-    prisma.category.findMany({
-      where: { isActive: true },
-      orderBy: { displayOrder: "asc" },
-      include: {
-        products: {
-          where: STOREFRONT_VISIBLE_WHERE,
-          select: { mainImageUrl: true },
-          take: 1,
-          orderBy: { id: "desc" },
-        },
-      },
-    }),
+    getCachedStorefrontCategories(),
   ]);
 
-  const categories = rawCategories.map((cat) => ({
-    id: cat.id,
-    codePrefix: cat.codePrefix,
-    nameAr: cat.nameAr,
-    nameEn: cat.nameEn,
-    imageUrl: cat.imageUrl,
-    previewImageUrl: cat.products?.[0]?.mainImageUrl ?? null,
-    displayOrder: cat.displayOrder,
+  const banners = rawBanners.map((b) => ({
+    id: b.id,
+    title: b.title,
+    imageUrl: b.imageUrl,
+    mobileImageUrl: b.mobileImageUrl,
+    linkUrl: b.linkUrl,
+    displayOrder: b.displayOrder,
   }));
 
   return {

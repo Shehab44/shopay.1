@@ -27,7 +27,11 @@ function normalizeLebanesePhone(raw: string): string {
 
 export async function POST(request: Request) {
   try {
-    const ip = request.headers.get('x-forwarded-for') || 'unknown-ip';
+    const rawFwd =
+      request.headers.get('x-forwarded-for') ||
+      request.headers.get('x-real-ip') ||
+      'unknown-ip';
+    const ip = rawFwd.split(',')[0].trim() || 'unknown-ip';
     const rate = checkRateLimit(trackOrderCache, `track_${ip}`, 15);
     if (!rate.success) {
       return NextResponse.json(

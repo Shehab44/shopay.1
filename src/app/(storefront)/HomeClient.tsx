@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   Layers,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   MessageCircle,
   Package,
@@ -19,6 +21,15 @@ import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import type { CategorySpotlightData } from "@/lib/storefront-stock";
 
 type PicksTabId = "newest" | "offers" | "most_ordered";
+
+interface HomeBannerItem {
+  id: number;
+  title?: string | null;
+  imageUrl: string;
+  mobileImageUrl?: string | null;
+  linkUrl?: string | null;
+  displayOrder?: number;
+}
 
 interface HomeCategoryItem {
   id: number;
@@ -38,7 +49,7 @@ export default function HomeClient({
   categorySpotlight = null,
   categories = [],
 }: {
-  banners: any[];
+  banners: HomeBannerItem[];
   newestProducts?: any[];
   offerProducts?: any[];
   mostOrderedProducts?: any[];
@@ -50,6 +61,31 @@ export default function HomeClient({
     whatsappNumber,
     "مرحباً، أود الاستفسار عن منتجات ومواعيد صالة عرض ALNOOR STORE في عنجر."
   );
+
+  // Hero Banner Carousel State
+  const [activeBannerIdx, setActiveBannerIdx] = useState(0);
+  const [isBannerPaused, setIsBannerPaused] = useState(false);
+  const bannerTouchStartX = useRef<number | null>(null);
+  const bannerCount = banners?.length || 0;
+  const safeBannerIdx = bannerCount > 0 ? activeBannerIdx % bannerCount : 0;
+
+  useEffect(() => {
+    if (bannerCount <= 1 || isBannerPaused) return;
+    const timer = window.setInterval(() => {
+      setActiveBannerIdx((prev) => (prev + 1) % bannerCount);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [bannerCount, isBannerPaused]);
+
+  const handlePrevBanner = () => {
+    if (bannerCount <= 1) return;
+    setActiveBannerIdx((prev) => (prev - 1 + bannerCount) % bannerCount);
+  };
+
+  const handleNextBanner = () => {
+    if (bannerCount <= 1) return;
+    setActiveBannerIdx((prev) => (prev + 1) % bannerCount);
+  };
 
   // Dynamically construct tabs strictly from real non-empty DB datasets
   const availableTabs = useMemo(() => {
@@ -143,43 +179,121 @@ export default function HomeClient({
         </section>
       )}
 
-      {/* 2. Responsive Main Hero / Banners Section */}
-      <section className="container mx-auto px-4">
+      {/* 2. Responsive Main Hero / Banners Carousel Section */}
+      <section className="container mx-auto px-4" aria-label="العروض والبانرات الرئيسية">
         {banners && banners.length > 0 ? (
-          <div className="flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar">
-            {banners.map((banner, idx) => {
-              const bannerHref = normalizeHref(banner.linkUrl, "/category/all");
-              const isExternal = /^https?:\/\//i.test(bannerHref);
-              return isExternal ? (
-                <a
-                  key={banner.id}
-                  href={bannerHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full md:min-w-0 md:flex-1 shrink-0 snap-center block relative rounded-xl sm:rounded-2xl overflow-hidden border border-stone-200/80 bg-[#F7F3EF]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+          <div
+            className="relative group"
+            onMouseEnter={() => setIsBannerPaused(true)}
+            onMouseLeave={() => setIsBannerPaused(false)}
+            onTouchStart={(e) => {
+              bannerTouchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (bannerTouchStartX.current === null || bannerCount <= 1) return;
+              const endX = e.changedTouches[0]?.clientX ?? bannerTouchStartX.current;
+              const delta = endX - bannerTouchStartX.current;
+              bannerTouchStartX.current = null;
+              if (Math.abs(delta) < 40) return;
+              if (delta > 0) handlePrevBanner();
+              else handleNextBanner();
+            }}
+          >
+            {(() => {
+              const banner = banners[safeBannerIdx];
+              const hasLink = Boolean(banner.linkUrl && banner.linkUrl.trim() !== "");
+              const bannerHref = hasLink ? normalizeHref(banner.linkUrl, "/category/all") : "";
+              const isExternal = hasLink && /^https?:\/\//i.test(bannerHref);
+              const altText =
+                banner.title?.trim() || `عرض ALNOOR STORE ${safeBannerIdx + 1}`;
+
+              const bannerPicture = (
+                <picture className="block w-full">
+                  {banner.mobileImageUrl && (
+                    <source
+                      media="(max-width: 639px)"
+                      srcSet={banner.mobileImageUrl}
+                    />
+                  )}
                   <img
                     src={banner.imageUrl}
-                    alt={`عرض ALNOOR STORE ${idx + 1}`}
-                    className="w-full h-auto max-h-[220px] sm:max-h-[340px] md:max-h-[420px] object-cover block"
+                    alt={altText}
+                    className="w-full h-auto block object-contain bg-[#FAF6F2]"
                   />
-                </a>
-              ) : (
-                <Link
-                  key={banner.id}
-                  href={bannerHref}
-                  className="w-full md:min-w-0 md:flex-1 shrink-0 snap-center block relative rounded-xl sm:rounded-2xl overflow-hidden border border-stone-200/80 bg-[#F7F3EF]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={banner.imageUrl}
-                    alt={`عرض ALNOOR STORE ${idx + 1}`}
-                    className="w-full h-auto max-h-[220px] sm:max-h-[340px] md:max-h-[420px] object-cover block"
-                  />
+                </picture>
+              );
+
+              const frameClass =
+                "block w-full relative rounded-xl sm:rounded-2xl overflow-hidden border border-[#EAE4DC] bg-[#FAF6F2] shadow-[0_4px_20px_rgba(28,25,23,0.04)]";
+
+              if (!hasLink) {
+                return <div className={frameClass}>{bannerPicture}</div>;
+              }
+              if (isExternal) {
+                return (
+                  <a
+                    href={bannerHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={frameClass}
+                  >
+                    {bannerPicture}
+                  </a>
+                );
+              }
+              return (
+                <Link href={bannerHref} className={frameClass}>
+                  {bannerPicture}
                 </Link>
               );
-            })}
+            })()}
+
+            {/* Prev / Next Controls + Dots when more than 1 banner */}
+            {bannerCount > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePrevBanner}
+                  aria-label="البانر السابق"
+                  className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#5C4033] hover:text-[#B87333] border border-[#EAE4DC] shadow-sm flex items-center justify-center transition-all cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNextBanner}
+                  aria-label="البانر التالي"
+                  className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#5C4033] hover:text-[#B87333] border border-[#EAE4DC] shadow-sm flex items-center justify-center transition-all cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+
+                <div
+                  className="flex items-center justify-center gap-2 mt-3"
+                  role="tablist"
+                  aria-label="مؤشرات البانرات"
+                >
+                  {banners.map((b, idx) => {
+                    const isCurrent = idx === safeBannerIdx;
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isCurrent}
+                        aria-label={`عرض البانر ${idx + 1}`}
+                        onClick={() => setActiveBannerIdx(idx)}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                          isCurrent
+                            ? "w-7 bg-[#5C4033]"
+                            : "w-2 bg-stone-300 hover:bg-[#B87333]/70"
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <div className="relative rounded-2xl overflow-hidden border border-stone-200/80 bg-gradient-to-bl from-[#FAF6F2] via-white to-[#F7F3EF] px-5 py-7 sm:px-8 sm:py-10 md:px-12 md:py-12">

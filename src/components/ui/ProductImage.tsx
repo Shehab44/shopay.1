@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Image, { ImageProps } from "next/image";
 import { Package } from "lucide-react";
 
@@ -8,11 +8,13 @@ interface ProductImageProps extends Omit<ImageProps, "src"> {
   matCode?: string;
   alt: string;
   databaseImageUrl?: string | null;
+  fallbackIcon?: ReactNode;
 }
 
 export default function ProductImage({
   alt,
   databaseImageUrl,
+  fallbackIcon,
   className,
   unoptimized,
   ...props
@@ -32,7 +34,7 @@ export default function ProductImage({
           className || ""
         }`}
       >
-        <Package className="w-8 h-8" />
+        {fallbackIcon ?? <Package className="w-8 h-8" />}
       </div>
     );
   }

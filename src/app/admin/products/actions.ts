@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import {
   PRODUCT_HAS_IMAGE_WHERE,
   PRODUCT_NO_IMAGE_WHERE,
+  isValidProductImageUrl,
 } from '@/lib/storefront-stock';
 
 const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
@@ -266,8 +267,13 @@ export async function updateProduct(id: number, data: AdminProductUpdateInput) {
       updateData.isReviewed = true;
 
       const hasImage =
-        Boolean(existing.mainImageUrl && existing.mainImageUrl.trim() !== '') ||
+        existing.hasImage ||
+        isValidProductImageUrl(existing.mainImageUrl) ||
         existing._count.images > 0;
+
+      if (hasImage !== existing.hasImage) {
+        updateData.hasImage = hasImage;
+      }
 
       if (hasImage && existing.isActive === false && existing.publishedAt === null) {
         updateData.isActive = true;
