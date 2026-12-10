@@ -1,63 +1,32 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
-import { v2 as cloudinary } from 'cloudinary';
 import { requireRoles } from '@/lib/auth-guard';
-
-// Configure Cloudinary
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
-
-function extractCloudinaryPublicId(imageUrl: string): string {
-  try {
-    const parsed = new URL(imageUrl);
-    if (parsed.hostname !== 'res.cloudinary.com') {
-      return '';
-    }
-    const pathSegments = parsed.pathname.split('/').filter(Boolean);
-    const uploadIndex = pathSegments.indexOf('upload');
-    if (uploadIndex === -1 || uploadIndex + 1 >= pathSegments.length) {
-      return '';
-    }
-    const afterUpload = pathSegments.slice(uploadIndex + 1);
-    const firstSegment = afterUpload[0] || '';
-    const withoutVersion = /^v\d+$/.test(firstSegment)
-      ? afterUpload.slice(1)
-      : afterUpload;
-    if (withoutVersion.length === 0) {
-      return '';
-    }
-    const joined = withoutVersion.join('/');
-    return joined.replace(/\.[^/.]+$/, '');
-  } catch {
-    return '';
-  }
-}
+import {
+  ALLOWED_UPLOAD_MIME_TYPES,
+  MAX_UPLOAD_INPUT_BYTES,
+  StorageError,
+  deleteImageByUrl,
+  getActiveStorageProvider,
+  uploadOptimizedImage,
+} from '@/lib/storage';
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // 0. Fail Closed: Check Cloudinary Environment Variables
-    if (!process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET || !process.env.CLOUDINARY_CLOUD_NAME) {
-      return NextResponse.json(
-        { error: 'Server configuration error: Cloudinary keys missing' },
-        { status: 500 }
-      );
-    }
-
     // 1. Verify Authentication & RBAC (Defense-in-Depth)
     const authResult = await requireRoles(['ADMIN', 'PHOTOGRAPHER']);
     if (authResult instanceof NextResponse) return authResult;
 
-    // 2. Validate Product
+    // 2. Fail Closed: Verify active storage provider configuration
+    getActiveStorageProvider();
+
+    // 3. Validate Product
     const resolvedParams = await params;
     const id = parseInt(resolvedParams.id, 10);
-    if (isNaN(id)) {
+    if (isNaN(id) || id <= 0) {
       return NextResponse.json({ error: 'معرف المنتج غير صحيح' }, { status: 400 });
     }
 
@@ -66,7 +35,7 @@ export async function POST(
       return NextResponse.json({ error: 'المنتج غير موجود' }, { status: 404 });
     }
 
-    // 3. Extract File from Request
+    // 4. Extract & Validate File from Request
     const formData = await request.formData();
     const rawFile = formData.get('file');
     const file = rawFile instanceof File ? rawFile : null;
@@ -75,41 +44,44 @@ export async function POST(
       return NextResponse.json({ error: 'لم يتم العثور على صورة' }, { status: 400 });
     }
 
-    // Strict Size Validation (Max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      return NextResponse.json({ error: 'File size exceeds 5MB limit' }, { status: 400 });
+    if (file.size <= 0) {
+      return NextResponse.json({ error: 'ملف الصورة فارغ' }, { status: 400 });
     }
 
-    // Strict MIME Type Validation
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json({ error: 'Invalid file type. Only JPEG, PNG, and WebP are allowed' }, { status: 400 });
+    if (file.size > MAX_UPLOAD_INPUT_BYTES) {
+      return NextResponse.json(
+        { error: 'حجم الصورة يتجاوز الحد الأقصى المسموح (10MB قبل الضغط)' },
+        { status: 400 }
+      );
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    if (file.type && !ALLOWED_UPLOAD_MIME_TYPES.has(file.type.toLowerCase())) {
+      return NextResponse.json(
+        { error: 'صيغة الملف غير مدعومة. يرجى رفع صورة بصيغة JPEG أو PNG أو WebP' },
+        { status: 400 }
+      );
+    }
 
-    // 4. Convert to Base64 and upload (More reliable than upload_stream to prevent 499 Request Timeout)
-    const base64Data = buffer.toString('base64');
-    const mimeType = file.type;
-    const dataUri = `data:${mimeType};base64,${base64Data}`;
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
 
-    const uploadResult = await cloudinary.uploader.upload(dataUri, {
+    // 5. Optimize (EXIF rotate + strip metadata + 1200x1200 WebP) and Upload
+    const uploadResult = await uploadOptimizedImage({
+      buffer,
       folder: 'shopay/products',
-      public_id: `${product.matCode}_${Date.now()}`,
-      overwrite: true,
-      timeout: 120000, // 120 seconds to prevent hanging
+      preset: 'product',
+      filenameHint: product.matCode,
     });
 
-    // 5. Save uploaded image to ProductImage table (Gallery)
+    // 6. Save uploaded image to ProductImage table (Gallery)
     await prisma.productImage.create({
       data: {
-        url: uploadResult.secure_url,
+        url: uploadResult.url,
         productId: id,
       },
     });
 
-    // 6. Set mainImageUrl if currently empty, and auto-publish ONLY when both conditions are met:
+    // 7. Set mainImageUrl if currently empty, and auto-publish ONLY when both conditions are met:
     //    (has image + price > 0) for inactive unpublished products (isActive === false && publishedAt === null)
     const productUpdateData: {
       mainImageUrl?: string;
@@ -118,7 +90,7 @@ export async function POST(
     } = {};
 
     if (!product.mainImageUrl) {
-      productUpdateData.mainImageUrl = uploadResult.secure_url;
+      productUpdateData.mainImageUrl = uploadResult.url;
     }
 
     const canAutoPublish =
@@ -138,7 +110,7 @@ export async function POST(
       });
     }
 
-    // Always revalidate storefront and admin caches even for 2nd/3rd gallery images
+    // 8. Always revalidate storefront and admin caches even for 2nd/3rd gallery images
     revalidatePath('/');
     revalidatePath('/category/all');
     revalidatePath(`/product/${product.matCode}`);
@@ -146,12 +118,19 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      imageUrl: uploadResult.secure_url,
+      imageUrl: uploadResult.url,
+      bytes: uploadResult.bytes,
+      width: uploadResult.width,
+      height: uploadResult.height,
       autoPublished: canAutoPublish,
       awaitingPricing: product.price <= 0,
     });
   } catch (error: unknown) {
     console.error('Upload image error:', error);
+
+    if (error instanceof StorageError && error.statusCode === 400) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
 
     if (process.env.NODE_ENV === 'production') {
       return NextResponse.json(
@@ -162,7 +141,9 @@ export async function POST(
 
     return NextResponse.json(
       {
-        error: (error instanceof Error ? error.message : String(error)) || 'حدث خطأ أثناء رفع الصورة',
+        error:
+          (error instanceof Error ? error.message : String(error)) ||
+          'حدث خطأ أثناء رفع الصورة',
         stack: error instanceof Error ? error.stack : String(error),
       },
       { status: 500 }
@@ -175,14 +156,6 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // 0. Fail Closed: Check Cloudinary Environment Variables
-    if (!process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET || !process.env.CLOUDINARY_CLOUD_NAME) {
-      return NextResponse.json(
-        { error: 'Server configuration error: Cloudinary keys missing' },
-        { status: 500 }
-      );
-    }
-
     // 1. Verify Authentication & RBAC
     const authResult = await requireRoles(['ADMIN', 'PHOTOGRAPHER']);
     if (authResult instanceof NextResponse) return authResult;
@@ -190,7 +163,7 @@ export async function DELETE(
     // 2. Validate Product ID & Payload
     const resolvedParams = await params;
     const id = parseInt(resolvedParams.id, 10);
-    if (isNaN(id)) {
+    if (isNaN(id) || id <= 0) {
       return NextResponse.json({ error: 'معرف المنتج غير صحيح' }, { status: 400 });
     }
 
@@ -201,7 +174,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'لم يتم توفير رابط الصورة' }, { status: 400 });
     }
 
-    // 3. Anti-IDOR Ownership Check BEFORE touching Cloudinary
+    // 3. Anti-IDOR Ownership Check BEFORE touching Cloud Storage or DB
     const product = await prisma.product.findUnique({
       where: { id },
       select: {
@@ -230,31 +203,30 @@ export async function DELETE(
       );
     }
 
-    // 4. Delete verified product asset from Cloudinary
-    const publicId = extractCloudinaryPublicId(imageUrl);
-    if (publicId) {
-      await cloudinary.uploader.destroy(publicId);
-    }
+    // 4. Delete from DB (ProductImage) and promote next mainImageUrl atomically
+    const remainingImages = product.images.filter((img) => img.url !== imageUrl);
+    const nextMainImage = remainingImages.length > 0 ? remainingImages[0].url : null;
 
-    // 5. Delete from DB (ProductImage)
-    await prisma.productImage.deleteMany({
-      where: {
-        productId: id,
-        url: imageUrl,
-      },
+    await prisma.$transaction(async (tx) => {
+      await tx.productImage.deleteMany({
+        where: {
+          productId: id,
+          url: imageUrl,
+        },
+      });
+
+      if (product.mainImageUrl === imageUrl) {
+        await tx.product.update({
+          where: { id },
+          data: { mainImageUrl: nextMainImage },
+        });
+      }
     });
 
-    // 6. If deleted image was mainImageUrl, promote next remaining gallery image or set null
-    if (product.mainImageUrl === imageUrl) {
-      const remainingImages = product.images.filter((img) => img.url !== imageUrl);
-      const nextMainImage = remainingImages.length > 0 ? remainingImages[0].url : null;
-      await prisma.product.update({
-        where: { id },
-        data: { mainImageUrl: nextMainImage },
-      });
-    }
+    // 5. Delete verified product asset from cloud storage safely (Cloudinary or R2)
+    await deleteImageByUrl(imageUrl);
 
-    // 7. Always revalidate storefront and admin caches
+    // 6. Always revalidate storefront and admin caches
     revalidatePath('/');
     revalidatePath('/category/all');
     revalidatePath(`/product/${product.matCode}`);
@@ -272,4 +244,3 @@ export async function DELETE(
     );
   }
 }
-

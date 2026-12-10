@@ -1,24 +1,51 @@
 import { NextResponse } from 'next/server';
-import { v2 as cloudinary } from 'cloudinary';
 import { requireAdmin } from '@/lib/auth-guard';
+import {
+  ALLOWED_UPLOAD_MIME_TYPES,
+  MAX_UPLOAD_INPUT_BYTES,
+  StorageError,
+  getActiveStorageProvider,
+  uploadOptimizedImage,
+} from '@/lib/storage';
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+type UploadRoutePreset = 'category' | 'banner' | 'general';
+
+const ALLOWED_PRESETS: ReadonlySet<UploadRoutePreset> = new Set([
+  'category',
+  'banner',
+  'general',
+]);
+
+const PRESET_FOLDERS: Record<UploadRoutePreset, string> = {
+  category: 'shopay/categories',
+  banner: 'shopay/banners',
+  general: 'shopay/general',
+};
+
+function resolveUploadPreset(rawPreset: unknown): UploadRoutePreset | null {
+  if (rawPreset === null || rawPreset === undefined) {
+    return 'general';
+  }
+  if (typeof rawPreset !== 'string') {
+    return null;
+  }
+  const normalized = rawPreset.trim().toLowerCase();
+  if (!normalized) {
+    return 'general';
+  }
+  if (ALLOWED_PRESETS.has(normalized as UploadRoutePreset)) {
+    return normalized as UploadRoutePreset;
+  }
+  return null;
+}
 
 export async function POST(request: Request) {
   try {
-    if (!process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET || !process.env.CLOUDINARY_CLOUD_NAME) {
-      return NextResponse.json(
-        { error: 'Server configuration error: Cloudinary keys missing' },
-        { status: 500 }
-      );
-    }
-
     const authResult = await requireAdmin();
     if (authResult instanceof NextResponse) return authResult;
+
+    // Fail-closed: verify active storage provider credentials before reading file bytes
+    getActiveStorageProvider();
 
     const formData = await request.formData();
     const rawFile = formData.get('file');
@@ -28,39 +55,73 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'لم يتم العثور على صورة' }, { status: 400 });
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      return NextResponse.json({ error: 'File size exceeds 5MB limit' }, { status: 400 });
+    const queryPreset = new URL(request.url).searchParams.get('preset');
+    const preset = resolveUploadPreset(formData.get('preset') ?? queryPreset);
+    if (!preset) {
+      return NextResponse.json(
+        { error: 'معامل preset غير صالح. القيم المسموحة: category, banner, general' },
+        { status: 400 }
+      );
     }
 
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json({ error: 'Invalid file type. Only JPEG, PNG, and WebP are allowed' }, { status: 400 });
+    if (file.size <= 0) {
+      return NextResponse.json({ error: 'ملف الصورة فارغ' }, { status: 400 });
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    if (file.size > MAX_UPLOAD_INPUT_BYTES) {
+      return NextResponse.json(
+        { error: 'حجم الصورة يتجاوز الحد الأقصى المسموح (10MB قبل الضغط)' },
+        { status: 400 }
+      );
+    }
 
-    const base64Data = buffer.toString('base64');
-    const mimeType = file.type;
-    const dataUri = `data:${mimeType};base64,${base64Data}`;
+    if (file.type && !ALLOWED_UPLOAD_MIME_TYPES.has(file.type.toLowerCase())) {
+      return NextResponse.json(
+        { error: 'صيغة الملف غير مدعومة. يرجى رفع صورة بصيغة JPEG أو PNG أو WebP' },
+        { status: 400 }
+      );
+    }
 
-    const uploadResult = await cloudinary.uploader.upload(dataUri, {
-      folder: 'shopay/general',
-      overwrite: true,
-      timeout: 120000,
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    const uploadResult = await uploadOptimizedImage({
+      buffer,
+      folder: PRESET_FOLDERS[preset],
+      preset,
+      filenameHint: file.name || preset,
     });
 
     return NextResponse.json({
       success: true,
-      url: uploadResult.secure_url,
+      url: uploadResult.url,
+      bytes: uploadResult.bytes,
+      width: uploadResult.width,
+      height: uploadResult.height,
     });
   } catch (error: unknown) {
     console.error('Upload image error:', error);
+
+    if (error instanceof StorageError) {
+      if (error.statusCode === 400) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+      if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json(
+          { error: 'حدث خطأ أثناء رفع الصورة. يرجى المحاولة لاحقاً.' },
+          { status: 500 }
+        );
+      }
+      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+    }
+
     return NextResponse.json(
       {
         error:
-          (error instanceof Error ? error.message : String(error)) ||
-          'حدث خطأ أثناء رفع الصورة',
+          process.env.NODE_ENV === 'production'
+            ? 'حدث خطأ أثناء رفع الصورة'
+            : (error instanceof Error ? error.message : String(error)) ||
+              'حدث خطأ أثناء رفع الصورة',
       },
       { status: 500 }
     );

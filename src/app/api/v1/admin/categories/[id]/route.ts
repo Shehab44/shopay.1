@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { requireAdmin } from '@/lib/auth-guard';
+import { deleteImageByUrl } from '@/lib/storage';
 
 export async function PATCH(
   request: Request,
@@ -129,6 +130,17 @@ export async function PATCH(
       },
     });
 
+    const previousImageUrl = existing.imageUrl?.trim() || null;
+    const nextImageUrl = updated.imageUrl?.trim() || null;
+    if (
+      updateData.imageUrl !== undefined &&
+      previousImageUrl !== null &&
+      previousImageUrl !== nextImageUrl
+    ) {
+      await deleteImageByUrl(previousImageUrl);
+    }
+
+    revalidatePath('/');
     revalidatePath('/', 'layout');
     revalidatePath('/admin/categories');
 
@@ -161,7 +173,7 @@ export async function DELETE(
 
     const existing = await prisma.category.findUnique({
       where: { id: categoryId },
-      select: { id: true, nameAr: true },
+      select: { id: true, nameAr: true, imageUrl: true },
     });
 
     if (!existing) {
@@ -190,6 +202,11 @@ export async function DELETE(
       where: { id: categoryId },
     });
 
+    if (existing.imageUrl) {
+      await deleteImageByUrl(existing.imageUrl);
+    }
+
+    revalidatePath('/');
     revalidatePath('/', 'layout');
     revalidatePath('/admin/categories');
 

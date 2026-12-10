@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { requireAdmin, requireStaff } from '@/lib/auth-guard';
+import { deleteImageByUrl } from '@/lib/storage';
 
 const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'price',
@@ -272,11 +273,47 @@ export async function DELETE(
   try {
     const { id } = await params;
     const productId = parseInt(id, 10);
-    if (isNaN(productId)) {
+    if (isNaN(productId) || productId <= 0) {
       return NextResponse.json({ error: 'معرف منتج غير صالح' }, { status: 400 });
     }
 
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: {
+        id: true,
+        matCode: true,
+        mainImageUrl: true,
+        images: {
+          select: { url: true },
+        },
+      },
+    });
+
+    if (!product) {
+      return NextResponse.json({ error: 'المنتج غير موجود' }, { status: 404 });
+    }
+
     await prisma.product.delete({ where: { id: productId } });
+
+    const imageUrls = new Set<string>();
+    if (product.mainImageUrl?.trim()) {
+      imageUrls.add(product.mainImageUrl.trim());
+    }
+    for (const img of product.images) {
+      if (img.url?.trim()) {
+        imageUrls.add(img.url.trim());
+      }
+    }
+
+    if (imageUrls.size > 0) {
+      await Promise.allSettled(
+        Array.from(imageUrls).map((url) => deleteImageByUrl(url))
+      );
+    }
+
+    revalidatePath('/');
+    revalidatePath('/category/all');
+    revalidatePath(`/product/${product.matCode}`);
     revalidatePath('/admin/products');
     return NextResponse.json({ success: true, message: 'تم حذف المنتج بنجاح' });
   } catch (error: unknown) {

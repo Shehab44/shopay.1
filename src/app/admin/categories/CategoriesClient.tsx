@@ -265,11 +265,13 @@ function CategoryCard({
     setIsUploading(true);
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("preset", "category");
 
     try {
       const uploadRes = await fetch("/api/v1/upload", { method: "POST", body: formData });
-      if (!uploadRes.ok) throw new Error("فشل رفع الصورة");
-      const { url } = await uploadRes.json();
+      const uploadData = await uploadRes.json().catch(() => ({}));
+      if (!uploadRes.ok) throw new Error(uploadData.error || "فشل رفع الصورة");
+      const { url } = uploadData;
 
       const updateRes = await fetch(`/api/v1/admin/categories/${category.id}`, {
         method: "PATCH",

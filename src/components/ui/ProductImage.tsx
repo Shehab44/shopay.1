@@ -14,6 +14,7 @@ export default function ProductImage({
   alt,
   databaseImageUrl,
   className,
+  unoptimized,
   ...props
 }: ProductImageProps) {
   const src = (databaseImageUrl || "").trim();
@@ -22,6 +23,7 @@ export default function ProductImage({
 
   const hasError = !src || failedSrc === src;
   const isLoading = Boolean(src) && !hasError && loadedSrc !== src;
+  const shouldBypassOptimization = unoptimized ?? /^(data|blob):/i.test(src);
 
   if (hasError) {
     return (
@@ -45,7 +47,7 @@ export default function ProductImage({
         alt={alt}
         onError={() => setFailedSrc(src)}
         onLoad={() => setLoadedSrc(src)}
-        unoptimized
+        unoptimized={shouldBypassOptimization}
         className={`${className || ""} ${
           isLoading ? "opacity-0" : "opacity-100"
         } transition-opacity duration-300`}
