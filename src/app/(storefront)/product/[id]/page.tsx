@@ -1,7 +1,19 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { getCachedSocialPosts } from "@/lib/storefront-stock";
+import {
+  buildBreadcrumbJsonLd,
+  buildProductJsonLd,
+  getCategoryCanonicalPath,
+  getProductCanonicalPath,
+  toAbsoluteUrl,
+  truncateMetaDescription,
+  type BreadcrumbJsonLdItem,
+} from "@/lib/seo";
+import JsonLd from "@/components/seo/JsonLd";
 import ProductClient, {
   type ProductPageData,
 } from "@/components/product/ProductClient";
@@ -100,16 +112,19 @@ function serializeComparisonItem(item: SimilarRaw): ComparisonProductItem {
   };
 }
 
-export default async function ProductPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const decoded = decodeURIComponent(id || "").trim();
-  if (!decoded) {
-    notFound();
+/**
+ * Per-request memoized (React.cache) storefront product loader shared between
+ * `generateMetadata` and `ProductPage` so Prisma executes the lookup ONCE.
+ */
+const getCachedStorefrontProduct = cache(async (rawParam: string) => {
+  let decoded = "";
+  try {
+    decoded = decodeURIComponent(rawParam || "").trim();
+  } catch {
+    return null;
   }
+
+  if (!decoded) return null;
 
   const numId = /^\d+$/.test(decoded) ? parseInt(decoded, 10) : NaN;
 
@@ -121,7 +136,7 @@ export default async function ProductPage({
   });
 
   if (!product || !product.isActive || product.price <= 0) {
-    notFound();
+    return null;
   }
 
   const hasImage =
@@ -133,6 +148,83 @@ export default async function ProductPage({
     !product.allowOutOfStockOrder &&
     !hasImage
   ) {
+    return null;
+  }
+
+  return product;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const product = await getCachedStorefrontProduct(id);
+
+  if (!product) {
+    return {
+      title: "الصنف غير متوفر",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const priceText = `$${product.price.toFixed(2)}`;
+  const title = `${product.nameAr} — ${priceText}`;
+  const categoryPhrase = product.category?.nameAr
+    ? `من قسم ${product.category.nameAr} `
+    : "";
+  const fallbackDescription = `تسوّق ${product.nameAr} ${categoryPhrase}بسعر ${priceText} من متجر النور — أسعار مفرق واضحة، توصيل سريع لكافة المناطق اللبنانية والدفع عند الاستلام.`;
+  const description = truncateMetaDescription(
+    product.description || fallbackDescription,
+    160
+  );
+
+  // Unified canonical URL eliminates duplicate content between /product/[id] and /product/[matCode]
+  const canonicalPath = getProductCanonicalPath(product.matCode);
+  const ogImage = toAbsoluteUrl(
+    product.mainImageUrl || product.images[0]?.url || null
+  );
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      type: "website",
+      locale: "ar_LB",
+      title: `${title} | متجر النور`,
+      description,
+      url: canonicalPath,
+      ...(ogImage
+        ? {
+            images: [{ url: ogImage, alt: product.nameAr }],
+          }
+        : {}),
+    },
+    twitter: {
+      card: ogImage ? "summary_large_image" : "summary",
+      title: `${title} | متجر النور`,
+      description,
+      ...(ogImage ? { images: [ogImage] } : {}),
+    },
+  };
+}
+
+export default async function ProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const product = await getCachedStorefrontProduct(id);
+
+  if (!product) {
     notFound();
   }
 
@@ -252,11 +344,49 @@ export default async function ProductPage({
     caption: p.caption,
   }));
 
+  const productJsonLd = buildProductJsonLd({
+    matCode: product.matCode,
+    sku: serializedProduct.sku,
+    nameAr: product.nameAr,
+    description: product.description,
+    price: product.price,
+    stockQuantity: product.stockQuantity,
+    allowOutOfStockOrder: product.allowOutOfStockOrder,
+    mainImageUrl: product.mainImageUrl,
+    galleryImageUrls: product.images.map((img) => img.url),
+    categoryName: product.category?.nameAr ?? null,
+  });
+
+  const breadcrumbItems: BreadcrumbJsonLdItem[] = [
+    { name: "الرئيسية", path: "/" },
+  ];
+  if (product.category?.parent) {
+    breadcrumbItems.push({
+      name: product.category.parent.nameAr,
+      path: getCategoryCanonicalPath(product.category.parent.codePrefix),
+    });
+  }
+  if (product.category) {
+    breadcrumbItems.push({
+      name: product.category.nameAr,
+      path: getCategoryCanonicalPath(product.category.codePrefix),
+    });
+  }
+  breadcrumbItems.push({
+    name: product.nameAr,
+    path: getProductCanonicalPath(product.matCode),
+  });
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems);
+
   return (
-    <ProductClient
-      product={serializedProduct}
-      similarProducts={similarProducts}
-      socialPosts={socialPosts}
-    />
+    <>
+      <JsonLd data={productJsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
+      <ProductClient
+        product={serializedProduct}
+        similarProducts={similarProducts}
+        socialPosts={socialPosts}
+      />
+    </>
   );
 }

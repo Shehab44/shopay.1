@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import {
   getCachedHomeSections,
@@ -9,6 +10,9 @@ import {
   findMostOrderedStorefrontProducts,
   type StorefrontBannerItem,
 } from "@/lib/storefront-stock";
+import { getPublicStoreSettings } from "@/lib/store-settings";
+import { buildStoreJsonLd } from "@/lib/seo";
+import JsonLd from "@/components/seo/JsonLd";
 import type {
   HomeBannerData,
   HomeCategoryNode,
@@ -20,6 +24,12 @@ import type {
 import HomeClient from "./HomeClient";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 function serializeBanner(b: StorefrontBannerItem): HomeBannerData {
   return {
@@ -74,10 +84,12 @@ function serializeProduct(raw: {
 }
 
 export default async function Home() {
-  const [rawHomeSections, rawHeaderCategories] = await Promise.all([
-    getCachedHomeSections(),
-    getCachedHeaderCategories(),
-  ]);
+  const [rawHomeSections, rawHeaderCategories, storeSettings] =
+    await Promise.all([
+      getCachedHomeSections(),
+      getCachedHeaderCategories(),
+      getPublicStoreSettings(),
+    ]);
 
   const underPriceSection = rawHomeSections.find(
     (s) => s.type === "UNDER_PRICE_GRID"
@@ -291,18 +303,23 @@ export default async function Home() {
     },
   ];
 
+  const storeJsonLd = buildStoreJsonLd(storeSettings);
+
   return (
-    <HomeClient
-      homeSections={homeSections}
-      heroBanners={heroBanners}
-      countdownBanner={countdownBanner}
-      showroomBanner={showroomBanner}
-      categories={categories}
-      popularProducts={popularProducts}
-      newestProducts={newestProducts}
-      offerProducts={offerProducts}
-      underPriceProducts={underPriceProducts}
-      secondaryTabs={secondaryTabs}
-    />
+    <>
+      <JsonLd data={storeJsonLd} />
+      <HomeClient
+        homeSections={homeSections}
+        heroBanners={heroBanners}
+        countdownBanner={countdownBanner}
+        showroomBanner={showroomBanner}
+        categories={categories}
+        popularProducts={popularProducts}
+        newestProducts={newestProducts}
+        offerProducts={offerProducts}
+        underPriceProducts={underPriceProducts}
+        secondaryTabs={secondaryTabs}
+      />
+    </>
   );
 }

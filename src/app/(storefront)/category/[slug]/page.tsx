@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import prisma from "@/lib/db";
 import {
@@ -10,6 +11,13 @@ import {
   normalizeCatalogSort,
   queryStorefrontCatalog,
 } from "@/lib/storefront-catalog";
+import {
+  buildBreadcrumbJsonLd,
+  getCategoryCanonicalPath,
+  toAbsoluteUrl,
+  type BreadcrumbJsonLdItem,
+} from "@/lib/seo";
+import JsonLd from "@/components/seo/JsonLd";
 import CategoryCatalogClient, {
   type CategoryCircleShortcut,
 } from "@/components/category/CategoryCatalogClient";
@@ -46,6 +54,81 @@ function findNodeBySlug(
     if (found) return found;
   }
   return null;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug: rawSlug } = await params;
+  let slug = "";
+  try {
+    slug = decodeURIComponent(rawSlug || "").trim();
+  } catch {
+    return {
+      title: "القسم غير موجود",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  if (slug === "all") {
+    const title = "جميع المنتجات";
+    const description =
+      "تصفّح جميع منتجات متجر النور من الأدوات المنزلية والمطبخ والديكور والهدايا بأسعار مفرق واضحة وتوصيل سريع لكافة المناطق اللبنانية.";
+    const canonicalPath = "/category/all";
+
+    return {
+      title,
+      description,
+      alternates: { canonical: canonicalPath },
+      openGraph: {
+        type: "website",
+        locale: "ar_LB",
+        title: `${title} | متجر النور`,
+        description,
+        url: canonicalPath,
+      },
+    };
+  }
+
+  const categoryTree = await getCachedHeaderCategories();
+  const match = findNodeBySlug(categoryTree, slug);
+  if (!match) {
+    return {
+      title: "القسم غير موجود",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const { node } = match;
+  const title = node.nameAr;
+  const countPhrase =
+    node.productCount > 0
+      ? `أكثر من ${node.productCount.toLocaleString("en-US")} صنف متوفر في `
+      : "";
+  const description = `${countPhrase}قسم ${node.nameAr} لدى متجر النور — تشكيلة متجددة بأسعار مفرق واضحة وتوصيل سريع لكافة المناطق اللبنانية مع الدفع عند الاستلام.`;
+  // Clean canonical without filter query params to prevent faceted duplicate indexing
+  const canonicalPath = getCategoryCanonicalPath(node.codePrefix);
+  const ogImage = toAbsoluteUrl(
+    node.bannerImageUrl || node.imageUrl || node.previewImageUrl
+  );
+
+  return {
+    title,
+    description,
+    alternates: { canonical: canonicalPath },
+    openGraph: {
+      type: "website",
+      locale: "ar_LB",
+      title: `${title} | متجر النور`,
+      description,
+      url: canonicalPath,
+      ...(ogImage
+        ? { images: [{ url: ogImage, alt: node.nameAr }] }
+        : {}),
+    },
+  };
 }
 
 export default async function CategoryPage({
@@ -210,47 +293,73 @@ export default async function CategoryPage({
       count: node.productCount,
     }));
 
+  const breadcrumbItems: BreadcrumbJsonLdItem[] = [
+    { name: "الرئيسية", path: "/" },
+    { name: "جميع الأقسام", path: "/collections" },
+  ];
+  if (!isAll && parentNode) {
+    breadcrumbItems.push({
+      name: parentNode.nameAr,
+      path: getCategoryCanonicalPath(parentNode.codePrefix),
+    });
+  }
+  if (!isAll && currentNode) {
+    breadcrumbItems.push({
+      name: currentNode.nameAr,
+      path: getCategoryCanonicalPath(currentNode.codePrefix),
+    });
+  } else {
+    breadcrumbItems.push({
+      name: "جميع المنتجات",
+      path: "/category/all",
+    });
+  }
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems);
+
   return (
-    <CategoryCatalogClient
-      slug={slug}
-      isAll={isAll}
-      categoryTitle={categoryTitle}
-      categoryDescription={categoryDescription}
-      parentCategory={
-        parentNode
-          ? { codePrefix: parentNode.codePrefix, nameAr: parentNode.nameAr }
-          : null
-      }
-      bannerImageUrl={bannerImageUrl}
-      bannerFallbackMatCode={bannerFallbackMatCode}
-      circleCategories={circleCategories}
-      legacySubCategories={legacySubCategories}
-      subCategoryOptions={subCategoryOptions}
-      subCategorySectionTitle={isAll ? "الأقسام" : "الأقسام الفرعية"}
-      filters={{
-        availability,
-        minPrice,
-        maxPrice,
-        offers,
-        selectedSubs,
-        subCategoryLabel,
-      }}
-      sort={sort}
-      inStockCount={catalogResult.inStockCount}
-      outOfStockCount={catalogResult.outOfStockCount}
-      totalProducts={catalogResult.total}
-      initialProducts={catalogResult.items}
-      limit={ITEMS_PER_PAGE}
-      infiniteSearchParams={{
-        q: "",
-        categoryIds: scopedCategoryIds,
-        subCategoryLabel,
-        availability,
-        offers,
-        minPrice,
-        maxPrice,
-        sort,
-      }}
-    />
+    <>
+      <JsonLd data={breadcrumbJsonLd} />
+      <CategoryCatalogClient
+        slug={slug}
+        isAll={isAll}
+        categoryTitle={categoryTitle}
+        categoryDescription={categoryDescription}
+        parentCategory={
+          parentNode
+            ? { codePrefix: parentNode.codePrefix, nameAr: parentNode.nameAr }
+            : null
+        }
+        bannerImageUrl={bannerImageUrl}
+        bannerFallbackMatCode={bannerFallbackMatCode}
+        circleCategories={circleCategories}
+        legacySubCategories={legacySubCategories}
+        subCategoryOptions={subCategoryOptions}
+        subCategorySectionTitle={isAll ? "الأقسام" : "الأقسام الفرعية"}
+        filters={{
+          availability,
+          minPrice,
+          maxPrice,
+          offers,
+          selectedSubs,
+          subCategoryLabel,
+        }}
+        sort={sort}
+        inStockCount={catalogResult.inStockCount}
+        outOfStockCount={catalogResult.outOfStockCount}
+        totalProducts={catalogResult.total}
+        initialProducts={catalogResult.items}
+        limit={ITEMS_PER_PAGE}
+        infiniteSearchParams={{
+          q: "",
+          categoryIds: scopedCategoryIds,
+          subCategoryLabel,
+          availability,
+          offers,
+          minPrice,
+          maxPrice,
+          sort,
+        }}
+      />
+    </>
   );
 }

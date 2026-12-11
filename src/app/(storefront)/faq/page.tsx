@@ -2,9 +2,12 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "الأسئلة الشائعة | متجر النور (ALNOOR STORE)",
+  title: "الأسئلة الشائعة",
   description:
-    "إجابات على الأسئلة الشائعة حول الطلبات، الشحن، الاستبدال والإرجاع، وطرق الدفع في متجر النور.",
+    "إجابات على الأسئلة الشائعة حول الطلبات، الشحن والتوصيل، الاستبدال والإرجاع، وطرق الدفع في متجر النور.",
+  alternates: {
+    canonical: "/faq",
+  },
 };
 
 const faqData = [

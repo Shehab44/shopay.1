@@ -24,9 +24,12 @@ import { WhatsAppIcon } from "@/components/layout/SocialIcons";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "من نحن | متجر النور",
+  title: "من نحن",
   description:
     "تعرّف على قصة متجر النور في عنجر — البقاع: تشكيلة متجددة من الأدوات المنزلية والهدايا والتنظيم بأسعار مفرق منافسة وتوصيل سريع في كافة المناطق اللبنانية.",
+  alternates: {
+    canonical: "/about",
+  },
 };
 
 const HIGHLIGHTS = [

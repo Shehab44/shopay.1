@@ -21,9 +21,12 @@ import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "تواصل معنا | متجر النور",
+  title: "تواصل معنا",
   description:
     "تواصل مع فريق خدمة الزبائن في متجر النور — عنجر، البقاع، لبنان. أرسل رسالتك أو تحدث معنا مباشرة عبر واتساب.",
+  alternates: {
+    canonical: "/contact",
+  },
 };
 
 export default async function ContactPage() {

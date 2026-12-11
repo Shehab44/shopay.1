@@ -2,9 +2,12 @@
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "الشروط والأحكام | متجر النور (ALNOOR STORE)",
+  title: "الشروط والأحكام",
   description:
     "الشروط والأحكام المنظمة لاستخدام متجر النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+  alternates: {
+    canonical: "/terms",
+  },
 };
 
 export default function TermsPage() {

@@ -8,9 +8,12 @@ import {
 import ProductImage from "@/components/ui/ProductImage";
 
 export const metadata: Metadata = {
-  title: "جميع الأقسام | متجر النور",
+  title: "جميع الأقسام",
   description:
-    "استعرض دليل جميع الأقسام والتصنيفات المتوفرة في متجر النور مع عدد الأصناف المتاحة في كل قسم.",
+    "استعرض دليل جميع الأقسام والتصنيفات المتوفرة في متجر النور مع عدد الأصناف المتاحة في كل قسم بأسعار مفرق واضحة وتوصيل سريع في لبنان.",
+  alternates: {
+    canonical: "/collections",
+  },
 };
 
 function sumTreeProducts(node: HeaderCategoryNode): number {

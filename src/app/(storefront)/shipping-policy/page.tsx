@@ -3,9 +3,12 @@ import Link from "next/link";
 import { Truck, Clock, Banknote, MapPin } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "سياسة الشحن والتوصيل | متجر النور (ALNOOR STORE)",
+  title: "سياسة الشحن والتوصيل",
   description:
     "تفاصيل الشحن والتوصيل إلى جميع المناطق اللبنانية والدفع عند الاستلام (COD) في متجر النور.",
+  alternates: {
+    canonical: "/shipping-policy",
+  },
 };
 
 export default function ShippingPolicyPage() {

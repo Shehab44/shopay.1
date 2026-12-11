@@ -2,9 +2,12 @@
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "سياسة الاستبدال والإرجاع | متجر النور (ALNOOR STORE)",
+  title: "سياسة الاستبدال والإرجاع",
   description:
     "سياسة الاستبدال والإرجاع المعتمدة في متجر النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+  alternates: {
+    canonical: "/return-policy",
+  },
 };
 
 export default function ReturnPolicyPage() {

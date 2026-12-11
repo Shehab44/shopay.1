@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "سياسة الخصوصية | متجر النور (ALNOOR STORE)",
+  title: "سياسة الخصوصية",
   description:
     "سياسة الخصوصية وحماية بيانات العملاء في متجر النور — لبنان / البقاع / عنجر / الطريق العام / بجانب حي الفردوس.",
+  alternates: {
+    canonical: "/privacy-policy",
+  },
 };
 
 export default function PrivacyPolicyPage() {
