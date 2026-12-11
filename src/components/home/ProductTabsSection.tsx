@@ -4,36 +4,48 @@ import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import ProductCard from "@/components/product/ProductCard";
-import type { HomeProductItem, HomeSectionData } from "./types";
-
-type TabId = "popular" | "newest" | "offers";
+import type {
+  HomeProductItem,
+  HomeSectionData,
+  ProductTabDefinition,
+} from "./types";
 
 interface ProductTabsSectionProps {
   section: HomeSectionData;
-  popularProducts: HomeProductItem[];
-  newestProducts: HomeProductItem[];
-  offerProducts: HomeProductItem[];
+  popularProducts?: HomeProductItem[];
+  newestProducts?: HomeProductItem[];
+  offerProducts?: HomeProductItem[];
+  customTabs?: ProductTabDefinition[];
+  defaultTitle?: string;
 }
 
 export default function ProductTabsSection({
   section,
-  popularProducts,
-  newestProducts,
-  offerProducts,
+  popularProducts = [],
+  newestProducts = [],
+  offerProducts = [],
+  customTabs,
+  defaultTitle = "مختارات النور",
 }: ProductTabsSectionProps) {
   const railRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0.18);
 
   const limit = Math.min(20, Math.max(4, section.config.limit ?? 10));
 
-  const tabs = useMemo(() => {
+  const tabs = useMemo<ProductTabDefinition[]>(() => {
     const tabLabels = section.config.tabLabels || [];
-    const result: Array<{
-      id: TabId;
-      label: string;
-      href: string;
-      products: HomeProductItem[];
-    }> = [];
+
+    if (customTabs && customTabs.length > 0) {
+      return customTabs
+        .filter((t) => t.products.length > 0)
+        .map((t, idx) => ({
+          ...t,
+          label: tabLabels[idx] || t.label,
+          products: t.products.slice(0, limit),
+        }));
+    }
+
+    const result: ProductTabDefinition[] = [];
 
     const effectivePopular =
       popularProducts.length > 0 ? popularProducts : newestProducts;
@@ -66,9 +78,16 @@ export default function ProductTabsSection({
     }
 
     return result;
-  }, [popularProducts, newestProducts, offerProducts, section.config.tabLabels, limit]);
+  }, [
+    customTabs,
+    popularProducts,
+    newestProducts,
+    offerProducts,
+    section.config.tabLabels,
+    limit,
+  ]);
 
-  const [selectedTabId, setSelectedTabId] = useState<TabId>(
+  const [selectedTabId, setSelectedTabId] = useState<string>(
     tabs[0]?.id ?? "popular"
   );
 
@@ -102,18 +121,15 @@ export default function ProductTabsSection({
     railRef.current?.scrollBy({ left: delta, behavior: "smooth" });
   };
 
+  const heading = section.titleAr?.trim() || defaultTitle;
+
   return (
-    <section
-      aria-label={section.titleAr || "مختارات النور"}
-      className="w-full"
-    >
+    <section aria-label={heading} className="w-full">
       <div className="max-w-7xl mx-auto px-4">
         {/* Header Row */}
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#5C4033]">
-              {section.titleAr || "مختارات النور"}
-            </h2>
+            <h2 className="text-2xl font-extrabold text-[#5C4033]">{heading}</h2>
             {section.subtitleAr && (
               <p className="text-xs sm:text-sm text-[#5C4033]/70 mt-1">
                 {section.subtitleAr}
@@ -123,7 +139,7 @@ export default function ProductTabsSection({
 
           <div
             role="tablist"
-            aria-label="تبويبات المنتجات"
+            aria-label={`تبويبات ${heading}`}
             className="flex items-center gap-6"
           >
             {tabs.map((tab) => {
@@ -155,7 +171,7 @@ export default function ProductTabsSection({
         >
           {activeTab.products.map((product) => (
             <div
-              key={`${activeTab.id}-${product.id}`}
+              key={`${section.id}-${activeTab.id}-${product.id}`}
               className="w-[47%] sm:w-[31%] lg:w-[19%] shrink-0 snap-start"
             >
               <ProductCard product={product} />

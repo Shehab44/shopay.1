@@ -23,6 +23,24 @@ export interface HomeProductItem {
   } | null;
 }
 
+export interface HomeUnderPriceItem {
+  id: number;
+  slug: string;
+  matCode: string;
+  nameAr: string;
+  price: number;
+  compareAtPrice: number | null;
+  mainImageUrl: string | null;
+  stockQuantity: number;
+}
+
+export interface ProductTabDefinition {
+  id: string;
+  label: string;
+  href: string;
+  products: HomeProductItem[];
+}
+
 export interface HomeBannerData {
   id: number;
   placement: string;

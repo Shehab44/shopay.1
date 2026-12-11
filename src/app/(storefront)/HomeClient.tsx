@@ -6,32 +6,45 @@ import ProductTabsSection from "@/components/home/ProductTabsSection";
 import SpotlightSplitSection from "@/components/home/SpotlightSplitSection";
 import CountdownBannerSection from "@/components/home/CountdownBannerSection";
 import LifestyleFourCardsSection from "@/components/home/LifestyleFourCardsSection";
+import UnderPriceGridSection from "@/components/home/UnderPriceGridSection";
+import BentoCategoriesSection from "@/components/home/BentoCategoriesSection";
+import PopularSearchesStrip from "@/components/home/PopularSearchesStrip";
+import ShowroomCollageSection from "@/components/home/ShowroomCollageSection";
+import FeaturedCollectionsSplitSection from "@/components/home/FeaturedCollectionsSplitSection";
 import FloatingWhatsApp from "@/components/home/FloatingWhatsApp";
 import type {
   HomeBannerData,
   HomeCategoryNode,
   HomeProductItem,
   HomeSectionData,
+  HomeUnderPriceItem,
+  ProductTabDefinition,
 } from "@/components/home/types";
 
 interface HomeClientProps {
   homeSections: HomeSectionData[];
   heroBanners: HomeBannerData[];
   countdownBanner: HomeBannerData | null;
+  showroomBanner: HomeBannerData | null;
   categories: HomeCategoryNode[];
   popularProducts: HomeProductItem[];
   newestProducts: HomeProductItem[];
   offerProducts: HomeProductItem[];
+  underPriceProducts: HomeUnderPriceItem[];
+  secondaryTabs: ProductTabDefinition[];
 }
 
 export default function HomeClient({
   homeSections,
   heroBanners,
   countdownBanner,
+  showroomBanner,
   categories,
   popularProducts,
   newestProducts,
   offerProducts,
+  underPriceProducts,
+  secondaryTabs,
 }: HomeClientProps) {
   const renderSection = (section: HomeSectionData) => {
     switch (section.type) {
@@ -95,13 +108,56 @@ export default function HomeClient({
           />
         );
 
-      // Modules reserved for Task 9.5
       case "UNDER_PRICE_GRID":
+        return (
+          <UnderPriceGridSection
+            key={section.id}
+            section={section}
+            products={underPriceProducts}
+          />
+        );
+
       case "BENTO_CATEGORIES":
+        return (
+          <BentoCategoriesSection
+            key={section.id}
+            section={section}
+            categories={categories}
+          />
+        );
+
       case "SECONDARY_TABS":
+        return (
+          <ProductTabsSection
+            key={section.id}
+            section={section}
+            customTabs={secondaryTabs}
+            defaultTitle="تشكيلات متجددة باستمرار"
+          />
+        );
+
       case "POPULAR_SEARCHES":
+        return <PopularSearchesStrip key={section.id} section={section} />;
+
       case "SHOWROOM_COLLAGE":
+        return (
+          <ShowroomCollageSection
+            key={section.id}
+            section={section}
+            banner={showroomBanner}
+          />
+        );
+
       case "FEATURED_COLLECTIONS_SPLIT":
+        return (
+          <FeaturedCollectionsSplitSection
+            key={section.id}
+            section={section}
+            categories={categories}
+          />
+        );
+
+      // Reserved for Task 9.8 (Trust Marquee + Footer)
       case "TRUST_MARQUEE":
         return null;
     }

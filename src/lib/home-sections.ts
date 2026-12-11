@@ -123,6 +123,7 @@ export interface HomeSectionConfig {
   perks?: string[];
   tabLabels?: string[];
   terms?: string[];
+  popularSearches?: string[];
   items?: TrustMarqueeItem[];
 }
 
