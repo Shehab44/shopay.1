@@ -148,11 +148,13 @@ export const getCachedStorefrontCategories = cache(
 
 export interface MegaMenuProductPreview {
   id: number;
+  slug: string;
   matCode: string;
   nameAr: string;
   price: number;
   compareAtPrice: number | null;
   mainImageUrl: string | null;
+  stockQuantity: number;
 }
 
 export interface StorefrontCategoryTreeNode extends StorefrontNavCategory {
@@ -187,6 +189,7 @@ export const getCachedCategoryTree = cache(
             price: true,
             compareAtPrice: true,
             mainImageUrl: true,
+            stockQuantity: true,
           },
           take: 8,
           orderBy: [
@@ -214,11 +217,13 @@ export const getCachedCategoryTree = cache(
         productCount: cat._count.products,
         featuredProducts: cat.products.map((p) => ({
           id: p.id,
+          slug: p.matCode,
           matCode: p.matCode,
           nameAr: p.nameAr,
           price: p.price,
           compareAtPrice: p.compareAtPrice,
           mainImageUrl: p.mainImageUrl,
+          stockQuantity: p.stockQuantity,
         })),
         children: [],
       });

@@ -2,11 +2,11 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Plus, MessageCircle } from "lucide-react";
+import { Eye, ShoppingBag } from "lucide-react";
 import ProductImage from "../ui/ProductImage";
-import { CURRENCY_SYMBOL, buildWhatsAppInquiryUrl } from "@/lib/constants";
-import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
+import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { useCartStore } from "@/lib/store/cartStore";
+import { useQuickView } from "@/components/providers/QuickViewProvider";
 import { toast } from "sonner";
 import type { Product } from "@prisma/client";
 
@@ -34,17 +34,12 @@ type ProductCardProps = {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
-  const { whatsappNumber } = useStoreSettings();
+  const { openQuickView } = useQuickView();
   const [shouldLoadSecondary, setShouldLoadSecondary] = useState(false);
   const [isHoverSwapActive, setIsHoverSwapActive] = useState(false);
 
   const isOutOfStock =
     product.stockQuantity <= 0 && !product.allowOutOfStockOrder;
-  const whatsappUrl = buildWhatsAppInquiryUrl(
-    product.nameAr,
-    product.matCode,
-    whatsappNumber
-  );
 
   // Pick secondary image for Hover Swap (prefer LIFESTYLE, else 2nd sorted gallery photo)
   const secondaryImageUrl = useMemo(() => {
@@ -80,7 +75,6 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const handlePointerEnter = (e: React.PointerEvent) => {
     if (!hasSecondary) return;
-    // Lazy-load secondary image ONLY on devices supporting true hover (hover: hover)
     const supportsHover =
       e.pointerType === "mouse" ||
       (typeof window !== "undefined" &&
@@ -98,9 +92,17 @@ export default function ProductCard({ product }: ProductCardProps) {
     }
   };
 
+  const handleQuickView = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openQuickView(product.id);
+  };
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isOutOfStock) return;
+
     const res = addItem({
       productId: product.id,
       nameAr: product.nameAr,
@@ -112,16 +114,10 @@ export default function ProductCard({ product }: ProductCardProps) {
       allowOutOfStockOrder: Boolean(product.allowOutOfStockOrder),
     });
     if (!res.ok) {
-      toast.error(res.error || "تعذر إضافة المنتج للسلة");
+      toast.error(res.error || "تعذّر إضافة الصنف إلى السلة");
       return;
     }
-    toast.success("تم إضافة المنتج للسلة");
-  };
-
-  const handleWhatsAppInquiry = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    toast.success("تمت إضافة الصنف إلى السلة");
   };
 
   return (
@@ -129,30 +125,41 @@ export default function ProductCard({ product }: ProductCardProps) {
       href={`/product/${product.matCode}`}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
-      className="group rounded-2xl bg-white border border-stone-200/80 hover:border-[#B87333]/70 hover:shadow-[0_8px_24px_rgba(28,25,23,0.06)] p-3 sm:p-3.5 transition-all duration-200 relative h-full flex flex-col"
+      className="group relative flex flex-col h-full rounded-2xl bg-white transition-colors duration-200 focus:outline-none"
     >
-      {/* Top Status Badges */}
-      {isOutOfStock ? (
-        <span className="absolute top-4 right-4 z-20 bg-[#1C1917] text-white text-[10.5px] font-bold px-2.5 py-1 rounded-full border border-[#B87333]/50">
-          نفد من المخزون
-        </span>
-      ) : hasDiscount && discountPct > 0 ? (
-        <span
-          dir="ltr"
-          className="absolute top-4 right-4 z-20 bg-[#B87333] text-white text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full shadow-xs"
-        >
-          -{discountPct}%
-        </span>
-      ) : null}
+      {/* 1:1 Square Media Container */}
+      <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#FAF6F2] border border-[#E7E0D8]/60 mb-3 flex items-center justify-center shrink-0">
+        {/* Top-Right Status Badge (RTL) */}
+        {isOutOfStock ? (
+          <span className="absolute top-2.5 right-2.5 z-10 bg-[#5C4033] text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-xs">
+            نفدت الكمية
+          </span>
+        ) : hasDiscount && discountPct > 0 ? (
+          <span
+            dir="ltr"
+            className="absolute top-2.5 right-2.5 z-10 bg-[#B87333] text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-xs"
+          >
+            -{discountPct}%
+          </span>
+        ) : null}
 
-      {/* Fixed 1:1 Square Product Image Container with Lazy Hover Swap */}
-      <div className="relative aspect-square w-full bg-[#F7F3EF] rounded-xl overflow-hidden border border-stone-200/50 mb-3 flex items-center justify-center shrink-0">
-        {/* Primary Image */}
+        {/* Top-Left Circular Quick View Trigger (RTL) */}
+        <button
+          type="button"
+          onClick={handleQuickView}
+          aria-label="معاينة سريعة"
+          title="معاينة سريعة"
+          className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-full bg-white/95 text-[#5C4033] shadow-sm border border-[#E7E0D8]/80 hover:bg-[#5C4033] hover:text-white inline-flex items-center justify-center cursor-pointer opacity-90 lg:opacity-0 lg:scale-90 lg:group-hover:opacity-100 lg:group-hover:scale-100 lg:group-focus-within:opacity-100 lg:group-focus-within:scale-100 transition-[transform,opacity,background-color,color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+        >
+          <Eye className="w-4 h-4" />
+        </button>
+
+        {/* Primary Product Image */}
         <div
-          className={`relative w-full h-full transition-all duration-300 ${
+          className={`relative w-full h-full transition-[transform,opacity] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
             isHoverSwapActive && shouldLoadSecondary
               ? "opacity-0 scale-100"
-              : "opacity-100 group-hover:scale-[1.04]"
+              : "opacity-100 group-hover:scale-[1.03]"
           } ${isOutOfStock ? "opacity-75" : ""}`}
         >
           <ProductImage
@@ -161,95 +168,90 @@ export default function ProductCard({ product }: ProductCardProps) {
             alt={product.nameAr}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-contain p-2.5"
+            className="object-contain p-3"
           />
         </div>
 
-        {/* Secondary Image — mounted lazily ONLY after first desktop hover */}
+        {/* Secondary Image — Lazy-Mounted Hover Swap (200ms Crossfade) */}
         {hasSecondary && shouldLoadSecondary && (
           <div
             aria-hidden="true"
-            className={`absolute inset-0 w-full h-full transition-opacity duration-300 ease-out pointer-events-none ${
+            className={`absolute inset-0 w-full h-full transition-opacity duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none pointer-events-none ${
               isHoverSwapActive ? "opacity-100" : "opacity-0"
             } ${isOutOfStock ? "opacity-75" : ""}`}
           >
             <ProductImage
               matCode={product.matCode}
               databaseImageUrl={secondaryImageUrl}
-              alt={`${product.nameAr} — معاينة إضافية`}
+              alt={`${product.nameAr} — صورة إضافية`}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-contain p-2.5"
+              className="object-contain p-3"
             />
           </div>
         )}
 
-        {/* Lightweight passive multi-photo dot indicator (mobile-safe, zero scroll conflict) */}
-        {hasSecondary && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded-full bg-white/85 backdrop-blur-xs border border-stone-200/70 px-1.5 py-1 shadow-2xs"
+        {/* Desktop Slide-Up Action Tray (GPU translateY(12px)->0 + opacity in 200ms) */}
+        <div className="hidden lg:block absolute inset-x-2.5 bottom-2.5 z-10 translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 transition-[transform,opacity] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none">
+          <button
+            type="button"
+            disabled={isOutOfStock}
+            onClick={handleAddToCart}
+            className={`w-full h-10 rounded-full text-xs font-bold shadow-md flex items-center justify-center gap-1.5 transition-colors duration-150 ${
+              isOutOfStock
+                ? "bg-[#F3EFEA]/95 text-[#5C4033]/55 cursor-not-allowed"
+                : "bg-white/95 text-[#5C4033] hover:bg-[#5C4033] hover:text-white cursor-pointer"
+            }`}
           >
-            <span
-              className={`h-1.5 rounded-full transition-all duration-200 ${
-                isHoverSwapActive ? "w-1.5 bg-stone-300" : "w-3 bg-[#5C4033]"
-              }`}
-            />
-            <span
-              className={`h-1.5 rounded-full transition-all duration-200 ${
-                isHoverSwapActive ? "w-3 bg-[#B87333]" : "w-1.5 bg-stone-300"
-              }`}
-            />
-          </div>
-        )}
+            {!isOutOfStock && <ShoppingBag className="w-3.5 h-3.5" />}
+            <span>{isOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Product Title & Price Block (Consistent heights across row) */}
-      <div className="flex flex-col flex-1 text-right">
-        <h3 className="font-bold text-[#1C1917] text-[13px] sm:text-sm leading-snug mb-2 line-clamp-2 min-h-[2.6em] transition-colors group-hover:text-[#5C4033]">
+      {/* Product Details Below Image */}
+      <div className="flex flex-col flex-1 text-right px-0.5">
+        <h3 className="text-sm font-semibold text-[#5C4033] group-hover:text-[#B87333] line-clamp-2 leading-snug min-h-[2.5rem] transition-colors duration-150">
           {product.nameAr}
         </h3>
 
-        <div className="mt-auto pt-2 border-t border-stone-100 flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-baseline gap-1.5 tabular-nums min-w-0">
-            <span className="font-extrabold text-[#5C4033] text-base sm:text-lg leading-none">
-              {product.price.toFixed(2)}
-              <span className="text-xs font-bold text-[#57534E] mr-0.5">
-                {CURRENCY_SYMBOL}
-              </span>
-            </span>
-            {hasDiscount && (
-              <span className="text-[11px] sm:text-xs font-semibold text-stone-400 line-through leading-none">
-                {Number(product.compareAtPrice).toFixed(2)}
-                {CURRENCY_SYMBOL}
-              </span>
-            )}
-          </div>
-
-          {!isOutOfStock && (
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              aria-label="أضف إلى السلة"
-              title="أضف إلى السلة"
-              className="w-8 h-8 sm:w-9 sm:h-9 bg-[#5C4033] hover:bg-[#4a3328] text-white rounded-xl flex items-center justify-center active:scale-95 transition-all shrink-0 cursor-pointer"
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-2 tabular-nums">
+          <span
+            dir="ltr"
+            className={`text-sm sm:text-base font-extrabold leading-none ${
+              hasDiscount ? "text-[#B87333]" : "text-[#5C4033]"
+            }`}
+          >
+            {CURRENCY_SYMBOL}
+            {product.price.toFixed(2)}
+          </span>
+          {hasDiscount && (
+            <span
+              dir="ltr"
+              className="text-xs font-semibold text-[#5C4033]/45 line-through leading-none"
             >
-              <Plus className="w-4 h-4" />
-            </button>
+              {CURRENCY_SYMBOL}
+              {Number(product.compareAtPrice).toFixed(2)}
+            </span>
           )}
         </div>
 
-        {/* Out-of-stock WhatsApp Inquiry Button */}
-        {isOutOfStock && (
+        {/* Touch / Mobile Direct Add-to-Cart Pill (no hover dependency on < lg) */}
+        <div className="lg:hidden mt-2.5 pt-0.5">
           <button
             type="button"
-            onClick={handleWhatsAppInquiry}
-            className="mt-2.5 w-full py-2 px-2.5 rounded-xl bg-[#FAF6F2] hover:bg-[#5C4033] text-[#5C4033] hover:text-white border border-stone-200 hover:border-[#5C4033] text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-colors z-10 cursor-pointer"
+            disabled={isOutOfStock}
+            onClick={handleAddToCart}
+            className={`w-full h-9 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors duration-150 ${
+              isOutOfStock
+                ? "bg-[#F3EFEA] text-[#5C4033]/50 cursor-not-allowed"
+                : "bg-[#FAF6F2] text-[#5C4033] border border-[#E7E0D8] active:bg-[#5C4033] active:text-white cursor-pointer"
+            }`}
           >
-            <MessageCircle className="w-3.5 h-3.5 shrink-0 text-[#B87333]" />
-            <span className="truncate">استفسر عبر واتساب</span>
+            {!isOutOfStock && <ShoppingBag className="w-3.5 h-3.5" />}
+            <span>{isOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}</span>
           </button>
-        )}
+        </div>
       </div>
     </Link>
   );
