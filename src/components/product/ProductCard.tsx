@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Eye, ShoppingBag } from "lucide-react";
+import { Check, Eye, ShoppingBag } from "lucide-react";
 import ProductImage from "../ui/ProductImage";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { useCartStore } from "@/lib/store/cartStore";
@@ -30,9 +30,17 @@ type ProductCardProps = {
     compareAtPrice?: number | null;
     images?: ProductCardGalleryImage[];
   };
+  compareMode?: boolean;
+  isCompared?: boolean;
+  onToggleCompare?: () => void;
 };
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({
+  product,
+  compareMode = false,
+  isCompared = false,
+  onToggleCompare,
+}: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
   const { openQuickView } = useQuickView();
   const [shouldLoadSecondary, setShouldLoadSecondary] = useState(false);
@@ -98,6 +106,12 @@ export default function ProductCard({ product }: ProductCardProps) {
     openQuickView(product.id);
   };
 
+  const handleToggleCompare = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onToggleCompare?.();
+  };
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -125,7 +139,11 @@ export default function ProductCard({ product }: ProductCardProps) {
       href={`/product/${product.matCode}`}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
-      className="group relative flex flex-col h-full rounded-2xl bg-white transition-colors duration-200 focus:outline-none"
+      className={`group relative flex flex-col h-full rounded-2xl bg-white transition-[border-color,box-shadow,background-color] duration-200 focus:outline-none ${
+        compareMode && isCompared
+          ? "ring-2 ring-[#B87333] ring-offset-2 ring-offset-white"
+          : ""
+      }`}
     >
       {/* 1:1 Square Media Container */}
       <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#FAF6F2] border border-[#E7E0D8]/60 mb-3 flex items-center justify-center shrink-0">
@@ -142,6 +160,32 @@ export default function ProductCard({ product }: ProductCardProps) {
             -{discountPct}%
           </span>
         ) : null}
+
+        {/* Compare Selection Pill (visible when Compare Mode is enabled) */}
+        {compareMode && onToggleCompare && (
+          <button
+            type="button"
+            onClick={handleToggleCompare}
+            aria-pressed={isCompared}
+            aria-label={isCompared ? "إزالة من المقارنة" : "إضافة للمقارنة"}
+            className={`absolute top-2.5 left-13 z-20 inline-flex items-center gap-1 rounded-full px-2.5 h-9 text-[11px] font-bold shadow-sm border transition-colors cursor-pointer ${
+              isCompared
+                ? "bg-[#B87333] text-white border-[#B87333]"
+                : "bg-white/95 text-[#5C4033] border-[#E7E0D8] hover:border-[#B87333]"
+            }`}
+          >
+            <span
+              className={`w-3.5 h-3.5 rounded-[4px] flex items-center justify-center border ${
+                isCompared
+                  ? "bg-white text-[#B87333] border-white"
+                  : "border-[#5C4033]/40 bg-white"
+              }`}
+            >
+              {isCompared && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+            </span>
+            <span>{isCompared ? "مختار" : "قارن"}</span>
+          </button>
+        )}
 
         {/* Top-Left Circular Quick View Trigger (RTL) */}
         <button

@@ -7,18 +7,32 @@ import {
   Camera,
   Check,
   Copy,
+  Grid2X2,
+  Grid3X3,
+  LayoutGrid,
   Loader2,
   Image as ImageIcon,
   Pencil,
+  Table2,
   Upload,
 } from "lucide-react";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
-import { getMoreProducts, type AdminProductTab } from "./actions";
+import { getMoreProducts, updateProduct, type AdminProductTab } from "./actions";
 import { toast } from "sonner";
 import type { StaffRole } from "@/lib/roles";
 import QuickPhotoStudioModal, {
   type QuickPhotoStudioSyncPayload,
 } from "@/components/admin/QuickPhotoStudioModal";
+import ProductImage from "@/components/ui/ProductImage";
+import ViewDensityHud from "@/components/ui/ViewDensityHud";
+import AdminProductsPhotoGrid from "@/components/admin/AdminProductsPhotoGrid";
+import {
+  ADMIN_PRODUCTS_VIEW_LABELS,
+  ADMIN_PRODUCTS_VIEW_LEVELS,
+  ADMIN_PRODUCTS_VIEW_STORAGE_KEY,
+  type AdminProductsViewLevel,
+  useViewDensity,
+} from "@/hooks/useViewDensity";
 
 const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
@@ -231,8 +245,14 @@ function StudioImageDropzone({
       >
         {imageUrl ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imageUrl} alt={nameAr} className="w-full h-full object-cover" />
+            <ProductImage
+              matCode={String(productId)}
+              databaseImageUrl={imageUrl}
+              alt={nameAr}
+              fill
+              sizes="64px"
+              className="object-cover"
+            />
             <div className="absolute inset-0 bg-slate-950/55 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white gap-0.5">
               <Camera className="w-3.5 h-3.5" />
               <span className="text-[10px] font-semibold">تغيير</span>
@@ -697,14 +717,84 @@ export default function ProductListClient({
     matCode: string;
     mainImageUrl: string | null;
   } | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const loaderRef = useRef<HTMLDivElement>(null);
+
+  const { level, setLevel, containerRef, hudVisible, hudLabel } = useViewDensity({
+    storageKey: ADMIN_PRODUCTS_VIEW_STORAGE_KEY,
+    levels: ADMIN_PRODUCTS_VIEW_LEVELS,
+    defaultLevel: "table",
+    labels: ADMIN_PRODUCTS_VIEW_LABELS,
+  });
 
   if (initialProducts !== prevInitial) {
     setPrevInitial(initialProducts);
     setProducts(initialProducts);
     setPage(1);
     setHasMore(!usePagination && initialProducts.length === 30);
+    setSelectedIds(new Set());
   }
+
+  const toggleSelectProduct = useCallback((id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const allVisibleSelected =
+    products.length > 0 && products.every((p) => selectedIds.has(p.id));
+
+  const toggleSelectAll = useCallback(() => {
+    setSelectedIds((prev) => {
+      const allSelected =
+        products.length > 0 && products.every((p) => prev.has(p.id));
+      if (allSelected) return new Set();
+      return new Set(products.map((p) => p.id));
+    });
+  }, [products]);
+
+  const handleCopySelectedCodes = useCallback(async () => {
+    const codes = products
+      .filter((p) => selectedIds.has(p.id))
+      .map((p) => p.matCode)
+      .filter(Boolean);
+    if (codes.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(codes.join("\n"));
+      toast.success(`تم نسخ ${codes.length} كود مادة`);
+    } catch {
+      toast.error("تعذّر النسخ إلى الحافظة");
+    }
+  }, [products, selectedIds]);
+
+  const handleBulkActiveToggle = useCallback(
+    async (isActive: boolean) => {
+      if (isPhotographer || selectedIds.size === 0 || bulkBusy) return;
+      const ids = Array.from(selectedIds);
+      setBulkBusy(true);
+      try {
+        await Promise.all(ids.map((id) => updateProduct(id, { isActive })));
+        setProducts((prev) =>
+          prev.map((p) => (selectedIds.has(p.id) ? { ...p, isActive } : p))
+        );
+        toast.success(
+          isActive
+            ? `تم تفعيل ${ids.length} صنف بنجاح`
+            : `تم تحويل ${ids.length} صنف إلى مسودة`
+        );
+        setSelectedIds(new Set());
+      } catch (err: any) {
+        toast.error(err?.message || "تعذّر تحديث حالة الأصناف المحددة");
+      } finally {
+        setBulkBusy(false);
+      }
+    },
+    [isPhotographer, selectedIds, bulkBusy]
+  );
 
   const handleProductUpdated = useCallback((updatedProduct: any) => {
     setProducts((prev) =>
@@ -779,96 +869,261 @@ export default function ProductListClient({
     };
   }, [hasMore, isLoading, loadMore]);
 
+  const adminViewButtons: Array<{
+    level: AdminProductsViewLevel;
+    label: string;
+    ariaLabel: string;
+  }> = [
+    { level: "table", label: "جدول", ariaLabel: "عرض جدول" },
+    { level: "grid-3", label: "شبكة 3", ariaLabel: "عرض شبكة 3 أعمدة" },
+    { level: "grid-4", label: "شبكة 4", ariaLabel: "عرض شبكة 4 أعمدة" },
+    { level: "grid-6", label: "شبكة 6", ariaLabel: "عرض شبكة 6 أعمدة" },
+  ];
+
+  const renderToolbar = () => (
+    <div className="px-4 py-2.5 border-b border-[#EAE4DC] bg-white flex flex-wrap items-center justify-between gap-2.5">
+      {/* Right: Select All & Bulk Actions */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={toggleSelectAll}
+          disabled={products.length === 0}
+          className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[#EAE4DC] bg-[#FAF6F2]/70 hover:bg-[#FAF6F2] text-xs font-bold text-[#5C4033] transition-colors cursor-pointer disabled:opacity-50"
+        >
+          <span
+            className={`w-4 h-4 rounded-[4px] border flex items-center justify-center ${
+              allVisibleSelected
+                ? "bg-[#5C4033] border-[#5C4033] text-white"
+                : "bg-white border-slate-300 text-transparent"
+            }`}
+          >
+            <Check className="w-3 h-3 stroke-[3]" />
+          </span>
+          <span>تحديد الكل ({products.length})</span>
+        </button>
+
+        {selectedIds.size > 0 && (
+          <div className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF6F2] border border-[#B87333]/40 text-xs">
+            <span className="font-extrabold text-[#5C4033] tabular-nums">
+              محدد: {selectedIds.size}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopySelectedCodes}
+              className="px-2 py-0.5 rounded-md bg-white border border-[#EAE4DC] hover:border-[#B87333] text-[#5C4033] font-bold transition-colors cursor-pointer"
+            >
+              نسخ الأكواد
+            </button>
+            {!isPhotographer && (
+              <>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => handleBulkActiveToggle(true)}
+                  className="px-2 py-0.5 rounded-md bg-[#2E7D32] hover:bg-[#256428] text-white font-bold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  تفعيل
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => handleBulkActiveToggle(false)}
+                  className="px-2 py-0.5 rounded-md bg-slate-600 hover:bg-slate-700 text-white font-bold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  مسودة
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className="px-1.5 py-0.5 text-[11px] font-bold text-[#B87333] hover:underline cursor-pointer"
+            >
+              إلغاء
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Left: Table / Photo Grid Density Switcher + Ctrl+Scroll Hint */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label="تغيير نمط عرض المنتجات"
+          className="inline-flex items-center p-1 rounded-full bg-[#F3EFEA] border border-[#EAE4DC]"
+        >
+          {adminViewButtons.map((btn) => {
+            const active = level === btn.level;
+            return (
+              <button
+                key={btn.level}
+                type="button"
+                onClick={() => setLevel(btn.level, true)}
+                aria-label={btn.ariaLabel}
+                aria-pressed={active}
+                className={`h-7 px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#5C4033] text-white shadow-2xs"
+                    : "text-[#5C4033]/75 hover:text-[#5C4033]"
+                }`}
+              >
+                {btn.level === "table" && <Table2 className="w-3.5 h-3.5" />}
+                {btn.level === "grid-3" && <Grid2X2 className="w-3.5 h-3.5" />}
+                {btn.level === "grid-4" && <LayoutGrid className="w-3.5 h-3.5" />}
+                {btn.level === "grid-6" && <Grid3X3 className="w-3.5 h-3.5" />}
+                <span>{btn.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <span
+          dir="ltr"
+          className="hidden md:inline-flex items-center px-2.5 py-1 rounded-full bg-[#FAF6F2] border border-[#EAE4DC] text-[10.5px] font-semibold text-[#5C4033]/65"
+          title="اضغط Ctrl + عجلة الماوس للتبديل السريع بين الجدول وشبكة الصور"
+        >
+          Ctrl + Scroll
+        </span>
+      </div>
+    </div>
+  );
+
   // =========================================================================
-  // ROLE VIEW 1: PHOTOGRAPHER QUICK STUDIO (ONLY 4 ELEMENTS)
-  // 1) Instant Image Dropzone (Click / Drag & Drop / Ctrl+V)
-  // 2) Inline Editable Arabic Name
-  // 3) matCode (tabular-nums + Copy)
-  // 4) barcode (tabular-nums + Copy)
+  // ROLE VIEW 1: PHOTOGRAPHER QUICK STUDIO (Table or Photo Grid)
   // =========================================================================
   if (isPhotographer) {
     return (
-      <div className="overflow-x-auto">
-        <table className="w-full text-right border-collapse">
-          <thead className="bg-[#FAF7F2] text-slate-500 text-xs border-b border-[#EAE4DC]">
-            <tr>
-              <th className="px-4 py-2.5 font-semibold w-44">الصورة والاستوديو</th>
-              <th className="px-4 py-2.5 font-semibold">الاسم العربي (تعديل مباشر)</th>
-              <th className="px-4 py-2.5 font-semibold w-44">كود المادة</th>
-              <th className="px-4 py-2.5 font-semibold w-48">الباركود</th>
-            </tr>
-          </thead>
+      <div ref={containerRef}>
+        {renderToolbar()}
 
-          <tbody className="divide-y divide-[#EAE4DC] text-sm">
-            {products.map((product) => {
-              const imagesCount =
-                product._count?.images ?? (product.mainImageUrl ? 1 : 0);
-              return (
-                <tr
-                  key={product.id}
-                  onMouseEnter={() => setHoveredRowId(product.id)}
-                  onMouseLeave={() => setHoveredRowId((cur) => (cur === product.id ? null : cur))}
-                  className="hover:bg-slate-50/80 transition-colors"
-                >
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <StudioImageDropzone
-                        productId={product.id}
-                        nameAr={product.nameAr}
-                        currentImageUrl={product.mainImageUrl}
-                        isRowHovered={hoveredRowId === product.id}
-                        onUploaded={(newUrl) =>
-                          handleProductUpdated({
-                            id: product.id,
-                            mainImageUrl: product.mainImageUrl || newUrl,
-                            _count: {
-                              ...(product._count || {}),
-                              images: (product._count?.images ?? 0) + 1,
-                            },
-                          })
-                        }
-                      />
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setStudioProduct({
-                            id: product.id,
-                            nameAr: product.nameAr,
-                            matCode: product.matCode,
-                            mainImageUrl: product.mainImageUrl || null,
-                          })
-                        }
-                        title="فتح استوديو المصوّر السريع (تعدد الصور وتصنيفها)"
-                        className="inline-flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-md border border-[#EAE4DC] bg-white hover:bg-[#FAF6F2] hover:border-[#B87333] text-[#5C4033] text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
-                      >
-                        <Camera className="w-3.5 h-3.5 text-[#B87333]" />
-                        <span>استوديو</span>
-                        {imagesCount > 0 && (
-                          <span className="text-[10px] font-mono tabular-nums text-slate-500 leading-none">
-                            ({imagesCount})
-                          </span>
-                        )}
-                      </button>
-                    </div>
-                  </td>
-
-                  <td className="px-4 py-2.5">
-                    <InlineNameCell product={product} onUpdated={handleProductUpdated} />
-                  </td>
-
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <CopyableCode value={product.matCode} />
-                  </td>
-
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <CopyableCode value={product.barcode} />
-                  </td>
+        {level !== "table" ? (
+          <AdminProductsPhotoGrid
+            products={products}
+            density={level}
+            isPhotographer={true}
+            canManagePhotos={canManagePhotos}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelectProduct}
+            onOpenStudio={setStudioProduct}
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-right border-collapse">
+              <thead className="bg-[#FAF7F2] text-slate-500 text-xs border-b border-[#EAE4DC]">
+                <tr>
+                  <th className="px-3 py-2.5 w-10 text-center">
+                    <button
+                      type="button"
+                      onClick={toggleSelectAll}
+                      aria-label="تحديد جميع الأصناف الظاهرة"
+                      className={`w-4 h-4 rounded-[4px] border inline-flex items-center justify-center cursor-pointer ${
+                        allVisibleSelected
+                          ? "bg-[#5C4033] border-[#5C4033] text-white"
+                          : "bg-white border-slate-300 text-transparent"
+                      }`}
+                    >
+                      <Check className="w-3 h-3 stroke-[3]" />
+                    </button>
+                  </th>
+                  <th className="px-4 py-2.5 font-semibold w-44">الصورة والاستوديو</th>
+                  <th className="px-4 py-2.5 font-semibold">الاسم العربي (تعديل مباشر)</th>
+                  <th className="px-4 py-2.5 font-semibold w-44">كود المادة</th>
+                  <th className="px-4 py-2.5 font-semibold w-48">الباركود</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+
+              <tbody className="divide-y divide-[#EAE4DC] text-sm">
+                {products.map((product) => {
+                  const imagesCount =
+                    product._count?.images ?? (product.mainImageUrl ? 1 : 0);
+                  const isSelected = selectedIds.has(product.id);
+                  return (
+                    <tr
+                      key={product.id}
+                      onMouseEnter={() => setHoveredRowId(product.id)}
+                      onMouseLeave={() =>
+                        setHoveredRowId((cur) => (cur === product.id ? null : cur))
+                      }
+                      className={`transition-colors ${
+                        isSelected ? "bg-[#FAF6F2]/80" : "hover:bg-slate-50/80"
+                      }`}
+                    >
+                      <td className="px-3 py-2.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => toggleSelectProduct(product.id)}
+                          aria-pressed={isSelected}
+                          aria-label={`تحديد ${product.nameAr}`}
+                          className={`w-4 h-4 rounded-[4px] border inline-flex items-center justify-center cursor-pointer ${
+                            isSelected
+                              ? "bg-[#5C4033] border-[#5C4033] text-white"
+                              : "bg-white border-slate-300 text-transparent hover:border-[#B87333]"
+                          }`}
+                        >
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        </button>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2">
+                          <StudioImageDropzone
+                            productId={product.id}
+                            nameAr={product.nameAr}
+                            currentImageUrl={product.mainImageUrl}
+                            isRowHovered={hoveredRowId === product.id}
+                            onUploaded={(newUrl) =>
+                              handleProductUpdated({
+                                id: product.id,
+                                mainImageUrl: product.mainImageUrl || newUrl,
+                                _count: {
+                                  ...(product._count || {}),
+                                  images: (product._count?.images ?? 0) + 1,
+                                },
+                              })
+                            }
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStudioProduct({
+                                id: product.id,
+                                nameAr: product.nameAr,
+                                matCode: product.matCode,
+                                mainImageUrl: product.mainImageUrl || null,
+                              })
+                            }
+                            title="فتح استوديو المصوّر السريع (تعدد الصور وتصنيفها)"
+                            className="inline-flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-md border border-[#EAE4DC] bg-white hover:bg-[#FAF6F2] hover:border-[#B87333] text-[#5C4033] text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+                          >
+                            <Camera className="w-3.5 h-3.5 text-[#B87333]" />
+                            <span>استوديو</span>
+                            {imagesCount > 0 && (
+                              <span className="text-[10px] font-mono tabular-nums text-slate-500 leading-none">
+                                ({imagesCount})
+                              </span>
+                            )}
+                          </button>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-2.5">
+                        <InlineNameCell product={product} onUpdated={handleProductUpdated} />
+                      </td>
+
+                      <td className="px-4 py-2.5 whitespace-nowrap">
+                        <CopyableCode value={product.matCode} />
+                      </td>
+
+                      <td className="px-4 py-2.5 whitespace-nowrap">
+                        <CopyableCode value={product.barcode} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {products.length === 0 && (
           <div className="py-12 text-center text-sm text-slate-500">
@@ -893,182 +1148,236 @@ export default function ProductListClient({
             onSynced={handleStudioSynced}
           />
         )}
+
+        <ViewDensityHud visible={hudVisible} level={level} label={hudLabel} />
       </div>
     );
   }
 
   // =========================================================================
-  // ROLE VIEW 2: ACCOUNTANT & ADMIN CLEAN PRICING WORKSPACE (ONLY 4 COLUMNS)
-  // 1) Thumbnail + Name + matCode & barcode
-  // 2) Cost Price (read-only)
-  // 3) Sale Price (direct inline edit + auto profit margin badge)
-  // 4) Stock Quantity
+  // ROLE VIEW 2: ACCOUNTANT & ADMIN WORKSPACE (Table or Photo Grid)
   // =========================================================================
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-right border-collapse">
-        <thead className="bg-[#FAF7F2] text-slate-500 text-xs border-b border-[#EAE4DC]">
-          <tr>
-            <th className="px-4 py-2.5 font-semibold">الصنف والكود والباركود</th>
-            <th className="px-4 py-2.5 font-semibold w-32">سعر رأس المال</th>
-            <th className="px-4 py-2.5 font-semibold w-56">سعر البيع المعتمد</th>
-            <th className="px-4 py-2.5 font-semibold w-48">السعر قبل الخصم ($)</th>
-            <th className="px-4 py-2.5 font-semibold w-24">الكمية</th>
-            <th className="px-4 py-2.5 font-semibold w-36 text-center">إجراءات</th>
-          </tr>
-        </thead>
+    <div ref={containerRef}>
+      {renderToolbar()}
 
-        <tbody className="divide-y divide-[#EAE4DC] text-sm">
-          {products.map((product) => {
-            const costPrice = Number(product.costPrice ?? 0);
-            const stockQty = Number(product.stockQuantity ?? 0);
-            const imagesCount =
-              product._count?.images ?? (product.mainImageUrl ? 1 : 0);
-
-            return (
-              <tr key={product.id} className="hover:bg-slate-50/80 transition-colors">
-                {/* Col 1: Thumbnail + Name + matCode + barcode */}
-                <td className="px-4 py-2.5">
-                  <div className="flex items-center gap-3 min-w-[260px]">
-                    {canManagePhotos ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setStudioProduct({
-                            id: product.id,
-                            nameAr: product.nameAr,
-                            matCode: product.matCode,
-                            mainImageUrl: product.mainImageUrl || null,
-                          })
-                        }
-                        title="فتح استوديو الصور السريع"
-                        className="group relative w-11 h-11 rounded-md border border-[#EAE4DC] hover:border-[#B87333] bg-slate-50 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                      >
-                        {product.mainImageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={product.mainImageUrl}
-                            alt={product.nameAr}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <ImageIcon className="w-4 h-4 text-slate-300" />
-                        )}
-                        <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                          <Camera className="w-3.5 h-3.5" />
-                        </div>
-                      </button>
-                    ) : (
-                      <div className="w-11 h-11 rounded-md border border-[#EAE4DC] bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
-                        {product.mainImageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={product.mainImageUrl}
-                            alt={product.nameAr}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <ImageIcon className="w-4 h-4 text-slate-300" />
-                        )}
-                      </div>
-                    )}
-
-                    <div className="min-w-0 flex-1">
-                      <InlineNameCell product={product} onUpdated={handleProductUpdated} />
-                      <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                          <span>كود:</span>
-                          <CopyableCode value={product.matCode} />
-                        </span>
-                        {product.barcode && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                            <span>باركود:</span>
-                            <CopyableCode value={product.barcode} />
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </td>
-
-                {/* Col 2: Read-Only Cost Price */}
-                <td className="px-4 py-2.5 whitespace-nowrap" dir="ltr">
-                  {costPrice > 0 ? (
-                    <span className="text-sm font-medium text-slate-600 tabular-nums">
-                      {CURRENCY_SYMBOL}
-                      {costPrice.toFixed(2)}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-slate-400 tabular-nums">
-                      {CURRENCY_SYMBOL}0.00
-                    </span>
-                  )}
-                </td>
-
-                {/* Col 3: Direct Inline Sale Price + Auto Profit Margin */}
-                <td className="px-4 py-2.5 whitespace-nowrap">
-                  <InlinePricingInputCell product={product} onUpdated={handleProductUpdated} />
-                </td>
-
-                {/* Col 4: Optional Compare-At Price (Before Discount) */}
-                <td className="px-4 py-2.5 whitespace-nowrap">
-                  <InlineCompareAtPriceCell product={product} onUpdated={handleProductUpdated} />
-                </td>
-
-                {/* Col 5: Stock Quantity */}
-                <td className="px-4 py-2.5 whitespace-nowrap">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-[4px] border text-xs font-semibold tabular-nums ${
-                      stockQty > 0
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                        : "bg-slate-100 border-[#EAE4DC] text-slate-500"
+      {level !== "table" ? (
+        <AdminProductsPhotoGrid
+          products={products}
+          density={level}
+          isPhotographer={false}
+          canManagePhotos={canManagePhotos}
+          selectedIds={selectedIds}
+          onToggleSelect={toggleSelectProduct}
+          onOpenStudio={setStudioProduct}
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-right border-collapse">
+            <thead className="bg-[#FAF7F2] text-slate-500 text-xs border-b border-[#EAE4DC]">
+              <tr>
+                <th className="px-3 py-2.5 w-10 text-center">
+                  <button
+                    type="button"
+                    onClick={toggleSelectAll}
+                    aria-label="تحديد جميع الأصناف الظاهرة"
+                    className={`w-4 h-4 rounded-[4px] border inline-flex items-center justify-center cursor-pointer ${
+                      allVisibleSelected
+                        ? "bg-[#5C4033] border-[#5C4033] text-white"
+                        : "bg-white border-slate-300 text-transparent"
                     }`}
                   >
-                    {stockQty.toLocaleString("en-US")}
-                  </span>
-                </td>
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </button>
+                </th>
+                <th className="px-4 py-2.5 font-semibold">الصنف والكود والباركود</th>
+                <th className="px-4 py-2.5 font-semibold w-32">سعر رأس المال</th>
+                <th className="px-4 py-2.5 font-semibold w-56">سعر البيع المعتمد</th>
+                <th className="px-4 py-2.5 font-semibold w-48">السعر قبل الخصم ($)</th>
+                <th className="px-4 py-2.5 font-semibold w-24">الكمية</th>
+                <th className="px-4 py-2.5 font-semibold w-36 text-center">إجراءات</th>
+              </tr>
+            </thead>
 
-                {/* Col 6: Quick Photo Studio + Full Edit Page Link */}
-                <td className="px-4 py-2.5 whitespace-nowrap text-center">
-                  <div className="inline-flex items-center justify-center gap-1.5">
-                    {canManagePhotos && (
+            <tbody className="divide-y divide-[#EAE4DC] text-sm">
+              {products.map((product) => {
+                const costPrice = Number(product.costPrice ?? 0);
+                const stockQty = Number(product.stockQuantity ?? 0);
+                const imagesCount =
+                  product._count?.images ?? (product.mainImageUrl ? 1 : 0);
+                const isSelected = selectedIds.has(product.id);
+
+                return (
+                  <tr
+                    key={product.id}
+                    className={`transition-colors ${
+                      isSelected ? "bg-[#FAF6F2]/80" : "hover:bg-slate-50/80"
+                    }`}
+                  >
+                    <td className="px-3 py-2.5 text-center">
                       <button
                         type="button"
-                        onClick={() =>
-                          setStudioProduct({
-                            id: product.id,
-                            nameAr: product.nameAr,
-                            matCode: product.matCode,
-                            mainImageUrl: product.mainImageUrl || null,
-                          })
-                        }
-                        title="استوديو المصوّر السريع"
-                        aria-label={`استوديو صور ${product.nameAr}`}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#EAE4DC] bg-[#FAF6F2] hover:bg-[#5C4033] hover:border-[#5C4033] text-[#5C4033] hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                        onClick={() => toggleSelectProduct(product.id)}
+                        aria-pressed={isSelected}
+                        aria-label={`تحديد ${product.nameAr}`}
+                        className={`w-4 h-4 rounded-[4px] border inline-flex items-center justify-center cursor-pointer ${
+                          isSelected
+                            ? "bg-[#5C4033] border-[#5C4033] text-white"
+                            : "bg-white border-slate-300 text-transparent hover:border-[#B87333]"
+                        }`}
                       >
-                        <Camera className="w-3.5 h-3.5" />
-                        {imagesCount > 0 && (
-                          <span className="font-mono text-[11px] tabular-nums">
-                            {imagesCount}
-                          </span>
-                        )}
+                        <Check className="w-3 h-3 stroke-[3]" />
                       </button>
-                    )}
+                    </td>
 
-                    <Link
-                      href={`/admin/products/${product.id}/edit`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#EAE4DC] bg-white hover:bg-[#FAF6F2] hover:border-[#B87333]/60 text-xs font-semibold text-[#5C4033] transition-colors"
-                    >
-                      <Pencil className="w-3 h-3" />
-                      <span>تعديل</span>
-                    </Link>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                    {/* Col 1: Thumbnail + Name + matCode + barcode */}
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-3 min-w-[260px]">
+                        {canManagePhotos ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStudioProduct({
+                                id: product.id,
+                                nameAr: product.nameAr,
+                                matCode: product.matCode,
+                                mainImageUrl: product.mainImageUrl || null,
+                              })
+                            }
+                            title="فتح استوديو الصور السريع"
+                            className="group relative w-11 h-11 rounded-md border border-[#EAE4DC] hover:border-[#B87333] bg-slate-50 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                          >
+                            {product.mainImageUrl ? (
+                              <ProductImage
+                                matCode={product.matCode}
+                                databaseImageUrl={product.mainImageUrl}
+                                alt={product.nameAr}
+                                fill
+                                sizes="44px"
+                                className="object-cover"
+                              />
+                            ) : (
+                              <ImageIcon className="w-4 h-4 text-slate-300" />
+                            )}
+                            <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                              <Camera className="w-3.5 h-3.5" />
+                            </div>
+                          </button>
+                        ) : (
+                          <div className="relative w-11 h-11 rounded-md border border-[#EAE4DC] bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                            {product.mainImageUrl ? (
+                              <ProductImage
+                                matCode={product.matCode}
+                                databaseImageUrl={product.mainImageUrl}
+                                alt={product.nameAr}
+                                fill
+                                sizes="44px"
+                                className="object-cover"
+                              />
+                            ) : (
+                              <ImageIcon className="w-4 h-4 text-slate-300" />
+                            )}
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <InlineNameCell product={product} onUpdated={handleProductUpdated} />
+                          <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                              <span>كود:</span>
+                              <CopyableCode value={product.matCode} />
+                            </span>
+                            {product.barcode && (
+                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                <span>باركود:</span>
+                                <CopyableCode value={product.barcode} />
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Col 2: Read-Only Cost Price */}
+                    <td className="px-4 py-2.5 whitespace-nowrap" dir="ltr">
+                      {costPrice > 0 ? (
+                        <span className="text-sm font-medium text-slate-600 tabular-nums">
+                          {CURRENCY_SYMBOL}
+                          {costPrice.toFixed(2)}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400 tabular-nums">
+                          {CURRENCY_SYMBOL}0.00
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Col 3: Direct Inline Sale Price + Auto Profit Margin */}
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <InlinePricingInputCell product={product} onUpdated={handleProductUpdated} />
+                    </td>
+
+                    {/* Col 4: Optional Compare-At Price (Before Discount) */}
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <InlineCompareAtPriceCell product={product} onUpdated={handleProductUpdated} />
+                    </td>
+
+                    {/* Col 5: Stock Quantity */}
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-[4px] border text-xs font-semibold tabular-nums ${
+                          stockQty > 0
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                            : "bg-slate-100 border-[#EAE4DC] text-slate-500"
+                        }`}
+                      >
+                        {stockQty.toLocaleString("en-US")}
+                      </span>
+                    </td>
+
+                    {/* Col 6: Quick Photo Studio + Full Edit Page Link */}
+                    <td className="px-4 py-2.5 whitespace-nowrap text-center">
+                      <div className="inline-flex items-center justify-center gap-1.5">
+                        {canManagePhotos && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStudioProduct({
+                                id: product.id,
+                                nameAr: product.nameAr,
+                                matCode: product.matCode,
+                                mainImageUrl: product.mainImageUrl || null,
+                              })
+                            }
+                            title="استوديو المصوّر السريع"
+                            aria-label={`استوديو صور ${product.nameAr}`}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#EAE4DC] bg-[#FAF6F2] hover:bg-[#5C4033] hover:border-[#5C4033] text-[#5C4033] hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            {imagesCount > 0 && (
+                              <span className="font-mono text-[11px] tabular-nums">
+                                {imagesCount}
+                              </span>
+                            )}
+                          </button>
+                        )}
+
+                        <Link
+                          href={`/admin/products/${product.id}/edit`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#EAE4DC] bg-white hover:bg-[#FAF6F2] hover:border-[#B87333]/60 text-xs font-semibold text-[#5C4033] transition-colors"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>تعديل</span>
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {products.length === 0 && (
         <div className="py-12 text-center text-sm text-slate-500">
@@ -1093,6 +1402,8 @@ export default function ProductListClient({
           onSynced={handleStudioSynced}
         />
       )}
+
+      <ViewDensityHud visible={hudVisible} level={level} label={hudLabel} />
     </div>
   );
 }

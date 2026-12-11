@@ -29,12 +29,18 @@ interface ProductComparisonTableProps {
   currentProduct: ComparisonProductItem;
   similarProducts: ComparisonProductItem[];
   onAddCurrentToCart?: () => void;
+  embedded?: boolean;
+  highlightCurrent?: boolean;
+  onRemoveItem?: (productId: number) => void;
 }
 
 export default function ProductComparisonTable({
   currentProduct,
   similarProducts,
   onAddCurrentToCart,
+  embedded = false,
+  highlightCurrent = true,
+  onRemoveItem,
 }: ProductComparisonTableProps) {
   const columns = useMemo(
     () => [currentProduct, ...similarProducts.slice(0, 3)],
@@ -73,50 +79,50 @@ export default function ProductComparisonTable({
 
   if (similarProducts.length === 0) return null;
 
-  return (
-    <section
-      aria-label="قارن مع أصناف مشابهة"
-      className="max-w-7xl mx-auto px-4 mt-14"
-    >
-      <h2 className="text-xl sm:text-2xl font-extrabold text-[#5C4033] mb-6">
-        قارن مع أصناف مشابهة
-      </h2>
+  const tableContent = (
+    <div className="overflow-x-auto rounded-2xl border border-[#E7E0D8] bg-white shadow-2xs">
+      <table className="w-full min-w-[680px] table-fixed border-collapse text-right">
+        <colgroup>
+          <col className="w-36" />
+          {columns.map((col) => (
+            <col key={col.id} />
+          ))}
+        </colgroup>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#E7E0D8] bg-white shadow-2xs">
-        <table className="w-full min-w-[680px] table-fixed border-collapse text-right">
-          <colgroup>
-            <col className="w-36" />
-            {columns.map((col) => (
-              <col key={col.id} />
-            ))}
-          </colgroup>
+        <thead>
+          <tr className="border-b border-[#E7E0D8]">
+            <th className="p-4 align-bottom text-xs font-extrabold text-[#5C4033]/60 bg-[#FAF6F2]/40 border-l border-[#E7E0D8]">
+              المقارنة
+            </th>
 
-          <thead>
-            <tr className="border-b border-[#E7E0D8]">
-              <th className="p-4 align-bottom text-xs font-extrabold text-[#5C4033]/60 bg-[#FAF6F2]/40 border-l border-[#E7E0D8]">
-                المقارنة
-              </th>
+            {columns.map((item, idx) => {
+              const isCurrent = highlightCurrent && idx === 0;
+              const isOutOfStock =
+                item.stockQuantity <= 0 && !item.allowOutOfStockOrder;
 
-              {columns.map((item, idx) => {
-                const isCurrent = idx === 0;
-                const isOutOfStock =
-                  item.stockQuantity <= 0 && !item.allowOutOfStockOrder;
-
-                return (
-                  <th
-                    key={item.id}
-                    className={`p-4 align-top font-normal border-l last:border-l-0 border-[#E7E0D8] ${
-                      isCurrent ? "bg-[#FAF6F2]/80" : "bg-white"
-                    }`}
-                  >
-                    <div className="flex flex-col items-center text-center gap-2.5">
-                      <div className="h-6 flex items-center justify-center">
-                        {isCurrent && (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#5C4033] text-white text-[10.5px] font-bold">
-                            الصنف الحالي
-                          </span>
-                        )}
-                      </div>
+              return (
+                <th
+                  key={item.id}
+                  className={`p-4 align-top font-normal border-l last:border-l-0 border-[#E7E0D8] ${
+                    isCurrent ? "bg-[#FAF6F2]/80" : "bg-white"
+                  }`}
+                >
+                  <div className="flex flex-col items-center text-center gap-2.5">
+                    <div className="h-6 flex items-center justify-center">
+                      {isCurrent ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#5C4033] text-white text-[10.5px] font-bold">
+                          الصنف الحالي
+                        </span>
+                      ) : onRemoveItem ? (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveItem(item.id)}
+                          className="text-[11px] font-bold text-[#5C4033]/55 hover:text-[#B87333] transition-colors cursor-pointer"
+                        >
+                          إزالة ×
+                        </button>
+                      ) : null}
+                    </div>
 
                       <Link
                         href={`/product/${item.slug}`}
@@ -197,7 +203,7 @@ export default function ProductComparisonTable({
                   <td
                     key={`price-${item.id}`}
                     className={`p-3.5 text-center border-l last:border-l-0 border-[#E7E0D8] ${
-                      isCurrent ? "bg-[#FAF6F2]/80" : ""
+                      highlightCurrent && isCurrent ? "bg-[#FAF6F2]/80" : ""
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-center gap-1.5 tabular-nums">
@@ -244,7 +250,7 @@ export default function ProductComparisonTable({
                 <td
                   key={`cat-${item.id}`}
                   className={`p-3.5 text-center border-l last:border-l-0 border-[#E7E0D8] ${
-                    idx === 0 ? "bg-[#FAF6F2]/80" : ""
+                    highlightCurrent && idx === 0 ? "bg-[#FAF6F2]/80" : ""
                   }`}
                 >
                   {item.category ? (
@@ -310,7 +316,7 @@ export default function ProductComparisonTable({
                 <td
                   key={`sku-${item.id}`}
                   className={`p-3.5 text-center font-mono text-xs text-[#5C4033]/80 tabular-nums border-l last:border-l-0 border-[#E7E0D8] ${
-                    idx === 0 ? "bg-[#FAF6F2]/80" : ""
+                    highlightCurrent && idx === 0 ? "bg-[#FAF6F2]/80" : ""
                   }`}
                 >
                   <span dir="ltr">{item.sku}</span>
@@ -328,7 +334,7 @@ export default function ProductComparisonTable({
                   <td
                     key={`${row.label}-${columns[colIdx].id}`}
                     className={`p-3.5 text-center text-xs font-semibold text-[#5C4033] border-l last:border-l-0 border-[#E7E0D8] ${
-                      colIdx === 0 ? "bg-[#FAF6F2]/80" : ""
+                      highlightCurrent && colIdx === 0 ? "bg-[#FAF6F2]/80" : ""
                     }`}
                   >
                     {val}
@@ -339,6 +345,21 @@ export default function ProductComparisonTable({
           </tbody>
         </table>
       </div>
+  );
+
+  if (embedded) {
+    return tableContent;
+  }
+
+  return (
+    <section
+      aria-label="قارن مع أصناف مشابهة"
+      className="max-w-7xl mx-auto px-4 mt-14"
+    >
+      <h2 className="text-xl sm:text-2xl font-extrabold text-[#5C4033] mb-6">
+        قارن مع أصناف مشابهة
+      </h2>
+      {tableContent}
     </section>
   );
 }

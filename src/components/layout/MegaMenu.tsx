@@ -132,7 +132,7 @@ export default function MegaMenu({
 
             <div className="p-3 border-t border-[#E7E0D8]/80 bg-[#FAF6F2]">
               <Link
-                href="/category/all"
+                href="/collections"
                 onClick={onClose}
                 className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-[#E7E0D8] hover:border-[#B87333] text-xs font-bold text-[#5C4033] hover:text-[#B87333] transition-colors duration-150"
               >
