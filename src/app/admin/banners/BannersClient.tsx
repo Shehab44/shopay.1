@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import {
+  BANNER_PLACEMENTS,
+  BANNER_PLACEMENT_LABELS_AR,
+  type BannerPlacement,
+} from "@/lib/home-sections";
 import {
   Loader2,
   Trash2,
@@ -16,15 +22,21 @@ import {
   ArrowUp,
   ArrowDown,
   X,
-  Check,
+  Timer,
+  Images,
 } from "lucide-react";
 
 export interface AdminBannerItem {
   id: number;
+  placement: BannerPlacement;
   title: string | null;
+  subtitle: string | null;
+  ctaText: string | null;
   imageUrl: string;
   mobileImageUrl: string | null;
   linkUrl: string | null;
+  countdownEndsAt: string | null;
+  collageImages: string[];
   isActive: boolean;
   displayOrder: number;
   startsAt: string | null;
@@ -47,10 +59,17 @@ type LinkKind =
   | "product"
   | "custom";
 
+type PlacementFilter = "ALL" | BannerPlacement;
+
 interface BannerFormState {
+  placement: BannerPlacement;
   title: string;
+  subtitle: string;
+  ctaText: string;
   imageUrl: string;
   mobileImageUrl: string;
+  collageImages: string[];
+  countdownEndsAt: string;
   linkKind: LinkKind;
   linkCategoryPrefix: string;
   linkProductCode: string;
@@ -223,12 +242,18 @@ function sortBannersList(list: AdminBannerItem[]): AdminBannerItem[] {
 
 function createEmptyForm(
   categories: BannerCategoryOption[],
-  nextOrder: number
+  nextOrder: number,
+  placement: BannerPlacement = "HERO_SLIDER"
 ): BannerFormState {
   return {
+    placement,
     title: "",
+    subtitle: "",
+    ctaText: "",
     imageUrl: "",
     mobileImageUrl: "",
+    collageImages: [],
+    countdownEndsAt: "",
     linkKind: "none",
     linkCategoryPrefix: categories[0]?.codePrefix || "",
     linkProductCode: "",
@@ -250,17 +275,24 @@ export default function BannersClient({
   const [banners, setBanners] = useState<AdminBannerItem[]>(() =>
     sortBannersList(initialBanners)
   );
+  const [placementFilter, setPlacementFilter] = useState<PlacementFilter>("ALL");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminBannerItem | null>(null);
 
   const [form, setForm] = useState<BannerFormState>(() =>
     createEmptyForm(categories, initialBanners.length)
   );
   const [uploadingDesktop, setUploadingDesktop] = useState(false);
   const [uploadingMobile, setUploadingMobile] = useState(false);
+  const [uploadingCollage, setUploadingCollage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+
+  const visibleBanners =
+    placementFilter === "ALL"
+      ? banners
+      : banners.filter((b) => b.placement === placementFilter);
 
   const openCreateForm = () => {
     setEditingId(null);
@@ -268,7 +300,9 @@ export default function BannersClient({
       (max, b) => Math.max(max, b.displayOrder),
       -1
     );
-    setForm(createEmptyForm(categories, maxOrder + 1));
+    const defaultPlacement: BannerPlacement =
+      placementFilter === "ALL" ? "HERO_SLIDER" : placementFilter;
+    setForm(createEmptyForm(categories, maxOrder + 1, defaultPlacement));
     setShowCreateForm(true);
   };
 
@@ -277,9 +311,14 @@ export default function BannersClient({
     setEditingId(banner.id);
     const parsedLink = parseLinkToForm(banner.linkUrl, categories);
     setForm({
+      placement: banner.placement,
       title: banner.title || "",
+      subtitle: banner.subtitle || "",
+      ctaText: banner.ctaText || "",
       imageUrl: banner.imageUrl,
       mobileImageUrl: banner.mobileImageUrl || "",
+      collageImages: banner.collageImages || [],
+      countdownEndsAt: toDateTimeLocal(banner.countdownEndsAt),
       ...parsedLink,
       displayOrder: String(banner.displayOrder),
       isActive: banner.isActive,
@@ -293,6 +332,25 @@ export default function BannersClient({
     setEditingId(null);
   };
 
+  const uploadSingleBannerFile = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("preset", "banner");
+
+    const res = await fetch("/api/v1/upload", {
+      method: "POST",
+      body: formData,
+    });
+    const data: { url?: string; error?: string } = await res
+      .json()
+      .catch(() => ({}));
+
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || "فشل رفع الصورة");
+    }
+    return data.url;
+  };
+
   const handleUploadImage = async (
     file: File,
     target: "desktop" | "mobile"
@@ -301,26 +359,11 @@ export default function BannersClient({
     else setUploadingMobile(true);
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("preset", "banner");
-
-      const res = await fetch("/api/v1/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const data: { url?: string; error?: string } = await res
-        .json()
-        .catch(() => ({}));
-
-      if (!res.ok || !data.url) {
-        throw new Error(data.error || "فشل رفع الصورة");
-      }
-
+      const url = await uploadSingleBannerFile(file);
       setForm((prev) =>
         target === "desktop"
-          ? { ...prev, imageUrl: data.url! }
-          : { ...prev, mobileImageUrl: data.url! }
+          ? { ...prev, imageUrl: url }
+          : { ...prev, mobileImageUrl: url }
       );
       toast.success(
         target === "desktop"
@@ -335,11 +378,56 @@ export default function BannersClient({
     }
   };
 
+  const handleUploadCollageFiles = async (files: FileList) => {
+    const remainingSlots = Math.max(0, 4 - form.collageImages.length);
+    if (remainingSlots === 0) {
+      toast.error("الحد الأقصى لكولاج صالة العرض هو 4 صور");
+      return;
+    }
+
+    const toUpload = Array.from(files).slice(0, remainingSlots);
+    setUploadingCollage(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of toUpload) {
+        const url = await uploadSingleBannerFile(file);
+        uploadedUrls.push(url);
+      }
+      setForm((prev) => ({
+        ...prev,
+        collageImages: [...prev.collageImages, ...uploadedUrls].slice(0, 4),
+        imageUrl: prev.imageUrl || uploadedUrls[0] || "",
+      }));
+      toast.success(`تم رفع ${uploadedUrls.length} صورة لكولاج صالة العرض`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "فشل رفع صور الكولاج");
+    } finally {
+      setUploadingCollage(false);
+    }
+  };
+
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!form.imageUrl.trim()) {
+    const requiresDesktopImage =
+      form.placement === "HERO_SLIDER" || form.placement === "BOTTOM_PROMO";
+
+    if (requiresDesktopImage && !form.imageUrl.trim()) {
       toast.error("يرجى رفع صورة البانر للحاسوب (3:1) أولاً");
+      return;
+    }
+
+    if (
+      form.placement === "SHOWROOM_COLLAGE" &&
+      form.collageImages.length === 0 &&
+      !form.imageUrl.trim()
+    ) {
+      toast.error("يرجى رفع صورة واحدة على الأقل لكولاج صالة العرض");
+      return;
+    }
+
+    if (form.placement === "MID_COUNTDOWN" && !form.countdownEndsAt) {
+      toast.error("يرجى تحديد تاريخ ووقت انتهاء العداد التنازلي");
       return;
     }
 
@@ -358,9 +446,17 @@ export default function BannersClient({
     }
 
     const payload = {
+      placement: form.placement,
       title: form.title.trim() || null,
+      subtitle: form.subtitle.trim() || null,
+      ctaText: form.ctaText.trim() || null,
       imageUrl: form.imageUrl.trim(),
       mobileImageUrl: form.mobileImageUrl.trim() || null,
+      collageImages:
+        form.placement === "SHOWROOM_COLLAGE" ? form.collageImages : [],
+      countdownEndsAt: form.countdownEndsAt
+        ? new Date(form.countdownEndsAt).toISOString()
+        : null,
       linkUrl: buildLinkUrlFromForm(form),
       displayOrder: parseInt(form.displayOrder || "0", 10) || 0,
       isActive: form.isActive,
@@ -469,17 +565,18 @@ export default function BannersClient({
     }
   };
 
-  const handleDelete = async (id: number) => {
-    setBusyId(id);
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setBusyId(deleteTarget.id);
     try {
-      const res = await fetch(`/api/v1/admin/banners/${id}`, {
+      const res = await fetch(`/api/v1/admin/banners/${deleteTarget.id}`, {
         method: "DELETE",
       });
       const data: { error?: string } = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "فشل الحذف");
-      setBanners((prev) => prev.filter((b) => b.id !== id));
-      if (editingId === id) closeForm();
-      setConfirmDeleteId(null);
+      setBanners((prev) => prev.filter((b) => b.id !== deleteTarget.id));
+      if (editingId === deleteTarget.id) closeForm();
+      setDeleteTarget(null);
       toast.success("تم حذف البانر وصوره السحابية بنجاح");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "فشل الحذف");
@@ -496,10 +593,10 @@ export default function BannersClient({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-md border border-[#EAE4DC] p-4">
         <div>
           <h2 className="text-sm font-bold text-[#1C1917]">
-            إدارة بانرات الواجهة الرئيسية
+            إدارة بانرات الواجهة والمواضع الترويجية
           </h2>
           <p className="text-xs text-[#57534E] mt-0.5">
-            أضف بانرات للحاسوب (3:1) والموبايل (16:10 أو 4:3) مع روابط حقيقية وجدولة تلقائية.
+            أدر بانرات الهيرو، بانر العد التنازلي، كولاج صالة العرض (4 صور)، والبانر السفلي مع جدولة تلقائية.
           </p>
         </div>
 
@@ -511,6 +608,38 @@ export default function BannersClient({
           <Plus className="w-3.5 h-3.5" />
           <span>إضافة بانر جديد</span>
         </button>
+      </div>
+
+      {/* Placement Filter Bar */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setPlacementFilter("ALL")}
+          className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
+            placementFilter === "ALL"
+              ? "bg-[#5C4033] text-white border-[#5C4033]"
+              : "bg-white text-[#57534E] border-[#EAE4DC] hover:bg-[#FAF6F2]"
+          }`}
+        >
+          الكل ({banners.length})
+        </button>
+        {BANNER_PLACEMENTS.map((pl) => {
+          const count = banners.filter((b) => b.placement === pl).length;
+          return (
+            <button
+              key={pl}
+              type="button"
+              onClick={() => setPlacementFilter(pl)}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
+                placementFilter === pl
+                  ? "bg-[#5C4033] text-white border-[#5C4033]"
+                  : "bg-white text-[#57534E] border-[#EAE4DC] hover:bg-[#FAF6F2]"
+              }`}
+            >
+              {BANNER_PLACEMENT_LABELS_AR[pl]} ({count})
+            </button>
+          );
+        })}
       </div>
 
       {/* Create / Edit Banner Form */}
@@ -536,6 +665,190 @@ export default function BannersClient({
             </button>
           </div>
 
+          {/* Placement & Copy Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                موضع العرض (Placement) *
+              </label>
+              <select
+                value={form.placement}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    placement: e.target.value as BannerPlacement,
+                  }))
+                }
+                className="w-full rounded-md border border-[#EAE4DC] px-3 py-2 text-xs text-[#1C1917] bg-white focus:outline-none focus:border-[#5C4033]"
+              >
+                {BANNER_PLACEMENTS.map((pl) => (
+                  <option key={pl} value={pl}>
+                    {BANNER_PLACEMENT_LABELS_AR[pl]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                العنوان الرئيسي
+              </label>
+              <input
+                type="text"
+                value={form.title}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, title: e.target.value }))
+                }
+                placeholder="مثال: عروض الصيف الحصرية"
+                className="w-full rounded-md border border-[#EAE4DC] px-3 py-2 text-xs text-[#1C1917] bg-white focus:outline-none focus:border-[#5C4033]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                العنوان الفرعي (اختياري)
+              </label>
+              <input
+                type="text"
+                value={form.subtitle}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, subtitle: e.target.value }))
+                }
+                placeholder="مثال: خصومات تصل حتى 40% لفترة محدودة"
+                className="w-full rounded-md border border-[#EAE4DC] px-3 py-2 text-xs text-[#1C1917] bg-white focus:outline-none focus:border-[#5C4033]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
+                نص الزر (CTA — اختياري)
+              </label>
+              <input
+                type="text"
+                value={form.ctaText}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, ctaText: e.target.value }))
+                }
+                placeholder="مثال: تسوّق الآن"
+                className="w-full rounded-md border border-[#EAE4DC] px-3 py-2 text-xs text-[#1C1917] bg-white focus:outline-none focus:border-[#5C4033]"
+              />
+            </div>
+          </div>
+
+          {/* Countdown Target Input (shown for MID_COUNTDOWN) */}
+          {form.placement === "MID_COUNTDOWN" && (
+            <div className="rounded-md border border-[#B87333]/30 bg-[#FAF6F2] p-3.5 grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5C4033]">
+                  <Timer className="w-4 h-4 text-[#B87333]" />
+                  <span>توقيت انتهاء العداد التنازلي (أيام : ساعات : دقائق : ثوانٍ) *</span>
+                </div>
+                <p className="text-[11px] text-[#57534E] mt-1">
+                  سيُعرض هذا الوقت كعداد رقمي حي في منتصف البانر، ويمكن للزبائن تفعيل تنبيه «نبهني عند الوصول».
+                </p>
+              </div>
+              <div>
+                <input
+                  type="datetime-local"
+                  dir="ltr"
+                  value={form.countdownEndsAt}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      countdownEndsAt: e.target.value,
+                    }))
+                  }
+                  className="w-full rounded-md border border-[#EAE4DC] px-3 py-2 text-xs text-[#1C1917] bg-white focus:outline-none focus:border-[#B87333]"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Showroom Collage Multi-Image Uploader */}
+          {form.placement === "SHOWROOM_COLLAGE" && (
+            <div className="rounded-md border border-[#EAE4DC] bg-[#FAF6F2]/70 p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1C1917]">
+                    <Images className="w-4 h-4 text-[#B87333]" />
+                    <span>صور كولاج صالة العرض ({form.collageImages.length} / 4 صور)</span>
+                  </span>
+                  <p className="text-[11px] text-[#57534E] mt-0.5">
+                    تُعرض كـ 4 بطاقات مائلة تحيط ببانر دعوة زيارة معرض متجر النور في عنجر.
+                  </p>
+                </div>
+
+                <label
+                  className={`inline-flex items-center gap-1.5 bg-[#5C4033] hover:bg-[#463026] text-white text-[11px] font-semibold px-3 py-1.5 rounded-md cursor-pointer transition-colors ${
+                    form.collageImages.length >= 4 || uploadingCollage
+                      ? "opacity-50 pointer-events-none"
+                      : ""
+                  }`}
+                >
+                  {uploadingCollage ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="w-3.5 h-3.5" />
+                  )}
+                  <span>رفع صور الكولاج</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingCollage || form.collageImages.length >= 4}
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files.length > 0) {
+                        void handleUploadCollageFiles(e.target.files);
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+
+              {form.collageImages.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {form.collageImages.map((url, idx) => (
+                    <div
+                      key={`${url}-${idx}`}
+                      className="relative aspect-[4/3] rounded-md overflow-hidden border border-[#EAE4DC] bg-white group"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={url}
+                        alt={`صورة كولاج ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            collageImages: prev.collageImages.filter(
+                              (_, i) => i !== idx
+                            ),
+                          }))
+                        }
+                        aria-label="إزالة صورة الكولاج"
+                        className="absolute top-1.5 left-1.5 p-1 rounded-full bg-red-600 text-white shadow cursor-pointer hover:bg-red-700"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                      <span className="absolute bottom-1.5 right-1.5 text-[10px] font-bold bg-black/60 text-white px-1.5 py-0.5 rounded">
+                        #{idx + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-6 rounded-md border border-dashed border-stone-300 bg-white text-center text-xs text-stone-400">
+                  ارفع حتى 4 صور حقيقية من صالة العرض في عنجر
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Image Uploads Grid (Desktop 3:1 + Optional Mobile 16:10 / 4:3) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Desktop Image */}
@@ -543,27 +856,48 @@ export default function BannersClient({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1C1917]">
                   <Monitor className="w-3.5 h-3.5 text-[#5C4033]" />
-                  <span>صورة الحاسوب (نسبة 3:1) *</span>
+                  <span>
+                    صورة الحاسوب (نسبة 3:1)
+                    {form.placement === "HERO_SLIDER" ||
+                    form.placement === "BOTTOM_PROMO"
+                      ? " *"
+                      : " — اختياري"}
+                  </span>
                 </span>
-                <label className="inline-flex items-center gap-1.5 bg-[#5C4033] hover:bg-[#463026] text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-md cursor-pointer transition-colors">
-                  {uploadingDesktop ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Plus className="w-3.5 h-3.5" />
-                  )}
-                  <span>{form.imageUrl ? "تغيير الصورة" : "رفع صورة"}</span>
-                  <input
-                    type="file"
-                    className="hidden"
-                    accept="image/*"
-                    disabled={uploadingDesktop}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void handleUploadImage(f, "desktop");
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
+                <div className="flex items-center gap-1.5">
+                  {form.imageUrl &&
+                    form.placement !== "HERO_SLIDER" &&
+                    form.placement !== "BOTTOM_PROMO" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({ ...prev, imageUrl: "" }))
+                        }
+                        className="text-[11px] font-semibold text-red-600 hover:underline px-1.5 py-1 cursor-pointer"
+                      >
+                        إزالة
+                      </button>
+                    )}
+                  <label className="inline-flex items-center gap-1.5 bg-[#5C4033] hover:bg-[#463026] text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-md cursor-pointer transition-colors">
+                    {uploadingDesktop ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Plus className="w-3.5 h-3.5" />
+                    )}
+                    <span>{form.imageUrl ? "تغيير الصورة" : "رفع صورة"}</span>
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      disabled={uploadingDesktop}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleUploadImage(f, "desktop");
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
 
               {form.imageUrl ? (
@@ -642,23 +976,8 @@ export default function BannersClient({
             </div>
           </div>
 
-          {/* Metadata & Link Picker */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            <div>
-              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
-                عنوان البانر (اختياري — للوصف وسهولة الإدارة)
-              </label>
-              <input
-                type="text"
-                value={form.title}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, title: e.target.value }))
-                }
-                placeholder="مثال: عروض رمضان للأدوات المنزلية"
-                className="w-full rounded-md border border-[#EAE4DC] px-3 py-2 text-xs text-[#1C1917] bg-white focus:outline-none focus:border-[#5C4033]"
-              />
-            </div>
-
+          {/* Link Picker */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-semibold text-[#1C1917] mb-1">
                 وجهة الرابط عند النقر
@@ -850,7 +1169,9 @@ export default function BannersClient({
             </button>
             <button
               type="submit"
-              disabled={saving || uploadingDesktop || uploadingMobile}
+              disabled={
+                saving || uploadingDesktop || uploadingMobile || uploadingCollage
+              }
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#5C4033] hover:bg-[#463026] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-colors"
             >
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -864,18 +1185,18 @@ export default function BannersClient({
 
       {/* Banners List */}
       <div className="bg-white rounded-md border border-[#EAE4DC] p-4">
-        {banners.length === 0 ? (
+        {visibleBanners.length === 0 ? (
           <div className="text-center py-12 space-y-2">
             <p className="text-sm font-bold text-[#1C1917]">
-              لا توجد بانرات مضافة حالياً
+              لا توجد بانرات في هذا التصنيف حالياً
             </p>
             <p className="text-xs text-[#57534E]">
-              أضف بانر الواجهة الرئيسية ليعرض للزبائن بدلاً من البطاقة الترحيبية الافتراضية.
+              أضف بانراً جديداً لتفعيل سلايدر الهيرو أو العد التنازلي أو كولاج صالة العرض.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
-            {banners.map((banner) => {
+            {visibleBanners.map((banner) => {
               const badge = getBannerScheduleBadge(banner);
               const isBusy = busyId === banner.id;
               return (
@@ -888,14 +1209,38 @@ export default function BannersClient({
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 p-3.5 items-center">
                     {/* Previews */}
                     <div className="lg:col-span-5 flex items-center gap-3">
-                      <div className="flex-1 rounded-md overflow-hidden border border-[#EAE4DC] bg-[#FAF6F2]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={banner.imageUrl}
-                          alt={banner.title || `بانر ${banner.id}`}
-                          className="w-full h-auto aspect-[3/1] object-cover block"
-                        />
-                      </div>
+                      {banner.placement === "SHOWROOM_COLLAGE" &&
+                      banner.collageImages.length > 0 ? (
+                        <div className="flex-1 grid grid-cols-4 gap-1.5">
+                          {banner.collageImages.slice(0, 4).map((img, i) => (
+                            <div
+                              key={`${img}-${i}`}
+                              className="aspect-square rounded border border-[#EAE4DC] overflow-hidden bg-[#FAF6F2]"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={img}
+                                alt={`كولاج ${i + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      ) : banner.imageUrl ? (
+                        <div className="flex-1 rounded-md overflow-hidden border border-[#EAE4DC] bg-[#FAF6F2]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={banner.imageUrl}
+                            alt={banner.title || `بانر ${banner.id}`}
+                            className="w-full h-auto aspect-[3/1] object-cover block"
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex-1 aspect-[3/1] rounded-md border border-dashed border-[#EAE4DC] bg-[#FAF6F2] flex items-center justify-center text-xs text-[#5C4033] font-semibold">
+                          {BANNER_PLACEMENT_LABELS_AR[banner.placement]}
+                        </div>
+                      )}
+
                       {banner.mobileImageUrl && (
                         <div
                           className="w-20 shrink-0 rounded-md overflow-hidden border border-[#EAE4DC] bg-[#FAF6F2]"
@@ -913,7 +1258,10 @@ export default function BannersClient({
 
                     {/* Metadata */}
                     <div className="lg:col-span-4 space-y-1.5 text-xs">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F3EFEA] text-[#5C4033] border border-[#EAE4DC]">
+                          {BANNER_PLACEMENT_LABELS_AR[banner.placement]}
+                        </span>
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${badge.className}`}
                         >
@@ -922,24 +1270,48 @@ export default function BannersClient({
                         <span className="text-[11px] font-mono text-[#57534E] bg-[#FAF6F2] border border-[#EAE4DC] px-2 py-0.5 rounded-md tabular-nums">
                           الترتيب: {banner.displayOrder}
                         </span>
-                        {banner.mobileImageUrl && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B87333]">
-                            <Smartphone className="w-3 h-3" />
-                            <span>موبايل مخصص</span>
-                          </span>
-                        )}
                       </div>
 
                       <div className="font-bold text-[#1C1917] text-sm">
                         {banner.title || `بانر #${banner.id}`}
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-[#57534E]">
-                        <Link2 className="w-3.5 h-3.5 text-[#B87333] shrink-0" />
-                        <span className="truncate">
-                          {formatLinkLabel(banner.linkUrl, categories)}
+                      {banner.subtitle && (
+                        <p className="text-[#57534E] line-clamp-1">
+                          {banner.subtitle}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-3 text-[#57534E]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Link2 className="w-3.5 h-3.5 text-[#B87333] shrink-0" />
+                          <span className="truncate max-w-[180px]">
+                            {formatLinkLabel(banner.linkUrl, categories)}
+                          </span>
                         </span>
+                        {banner.ctaText && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FAF6F2] border border-[#EAE4DC] text-[11px] font-semibold text-[#5C4033]">
+                            زر: {banner.ctaText}
+                          </span>
+                        )}
                       </div>
+
+                      {banner.countdownEndsAt && (
+                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B87333]">
+                          <Timer className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            ينتهي العداد:{" "}
+                            {new Date(banner.countdownEndsAt).toLocaleString(
+                              "ar-LB",
+                              {
+                                calendar: "gregory",
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                              }
+                            )}
+                          </span>
+                        </div>
+                      )}
 
                       {(banner.startsAt || banner.endsAt) && (
                         <div className="flex items-center gap-1.5 text-[11px] text-[#57534E]">
@@ -1001,36 +1373,15 @@ export default function BannersClient({
                         <span>تعديل</span>
                       </button>
 
-                      {confirmDeleteId === banner.id ? (
-                        <div className="inline-flex items-center gap-1 bg-red-50 border border-red-200 rounded-md px-2 py-1">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleDelete(banner.id)}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 hover:text-red-800 cursor-pointer"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>تأكيد</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="text-[11px] text-stone-500 hover:text-stone-700 px-1 cursor-pointer"
-                          >
-                            إلغاء
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => setConfirmDeleteId(banner.id)}
-                          title="حذف البانر"
-                          className="p-1.5 rounded-md border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 disabled:opacity-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setDeleteTarget(banner)}
+                        title="حذف البانر"
+                        className="p-1.5 rounded-md border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -1039,6 +1390,18 @@ export default function BannersClient({
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={deleteTarget !== null}
+        title="تأكيد حذف البانر"
+        message={`هل أنت متأكد من حذف "${deleteTarget?.title || `البانر #${deleteTarget?.id}`}" وجميع صوره السحابية نهائياً؟`}
+        confirmLabel="حذف نهائياً"
+        cancelLabel="إلغاء"
+        variant="danger"
+        isLoading={deleteTarget !== null && busyId === deleteTarget.id}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

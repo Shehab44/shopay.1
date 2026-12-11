@@ -3,6 +3,22 @@ import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { requireAdmin } from '@/lib/auth-guard';
 
+const CATEGORY_INCLUDE = {
+  parent: {
+    select: {
+      id: true,
+      nameAr: true,
+      codePrefix: true,
+    },
+  },
+  _count: {
+    select: {
+      products: true,
+      children: true,
+    },
+  },
+} as const;
+
 export async function GET() {
   const authResult = await requireAdmin();
   if (authResult instanceof NextResponse) return authResult;
@@ -10,11 +26,7 @@ export async function GET() {
   try {
     const categories = await prisma.category.findMany({
       orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
-      include: {
-        _count: {
-          select: { products: true },
-        },
-      },
+      include: CATEGORY_INCLUDE,
     });
 
     return NextResponse.json({ success: true, categories });
@@ -32,7 +44,7 @@ export async function POST(request: Request) {
   if (authResult instanceof NextResponse) return authResult;
 
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
 
     const nameAr = typeof body.nameAr === 'string' ? body.nameAr.trim() : '';
     const nameEnRaw = typeof body.nameEn === 'string' ? body.nameEn.trim() : '';
@@ -41,6 +53,10 @@ export async function POST(request: Request) {
       typeof body.imageUrl === 'string' && body.imageUrl.trim() !== ''
         ? body.imageUrl.trim()
         : null;
+    const bannerImageUrl =
+      typeof body.bannerImageUrl === 'string' && body.bannerImageUrl.trim() !== ''
+        ? body.bannerImageUrl.trim()
+        : null;
     const isActive = typeof body.isActive === 'boolean' ? body.isActive : true;
 
     const rawOrder =
@@ -48,6 +64,28 @@ export async function POST(request: Request) {
         ? 0
         : Number(body.displayOrder);
     const displayOrder = Number.isFinite(rawOrder) ? Math.trunc(rawOrder) : 0;
+
+    let parentId: number | null = null;
+    if (body.parentId !== undefined && body.parentId !== null && body.parentId !== '') {
+      const parsedParent = Number(body.parentId);
+      if (!Number.isInteger(parsedParent) || parsedParent <= 0) {
+        return NextResponse.json(
+          { success: false, error: 'معرف القسم الأب غير صالح' },
+          { status: 400 }
+        );
+      }
+      const parentExists = await prisma.category.findUnique({
+        where: { id: parsedParent },
+        select: { id: true },
+      });
+      if (!parentExists) {
+        return NextResponse.json(
+          { success: false, error: 'القسم الأب المحدد غير موجود' },
+          { status: 400 }
+        );
+      }
+      parentId = parsedParent;
+    }
 
     if (!nameAr) {
       return NextResponse.json(
@@ -93,14 +131,13 @@ export async function POST(request: Request) {
         displayOrder,
         isActive,
         imageUrl,
+        bannerImageUrl,
+        parentId,
       },
-      include: {
-        _count: {
-          select: { products: true },
-        },
-      },
+      include: CATEGORY_INCLUDE,
     });
 
+    revalidatePath('/');
     revalidatePath('/', 'layout');
     revalidatePath('/admin/categories');
 

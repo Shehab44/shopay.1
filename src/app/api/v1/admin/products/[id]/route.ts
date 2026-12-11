@@ -4,6 +4,7 @@ import prisma from '@/lib/db';
 import { requireAdmin, requireStaff } from '@/lib/auth-guard';
 import { deleteImageByUrl } from '@/lib/storage';
 import { isValidProductImageUrl } from '@/lib/storefront-stock';
+import { normalizeProductSpecificationsInput } from '@/lib/home-sections';
 
 const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'price',
@@ -25,6 +26,8 @@ const PHOTOGRAPHER_SAFE_SELECT = {
   barcode: true,
   nameAr: true,
   description: true,
+  specificationsJson: true,
+  usageInstructions: true,
   mainImageUrl: true,
   categoryId: true,
   category: { select: { id: true, codePrefix: true, nameAr: true } },
@@ -127,6 +130,21 @@ export async function PUT(
         photoUpdateData.isNameLocked = true;
       }
       if (body.description !== undefined) photoUpdateData.description = body.description;
+      if (body.specificationsJson !== undefined || body.specifications !== undefined) {
+        const specsParsed = normalizeProductSpecificationsInput(
+          body.specifications !== undefined ? body.specifications : body.specificationsJson
+        );
+        if (!specsParsed.ok) {
+          return NextResponse.json({ error: specsParsed.error }, { status: 400 });
+        }
+        photoUpdateData.specificationsJson = specsParsed.json;
+      }
+      if (body.usageInstructions !== undefined) {
+        photoUpdateData.usageInstructions =
+          typeof body.usageInstructions === 'string' && body.usageInstructions.trim() !== ''
+            ? body.usageInstructions.trim().slice(0, 4000)
+            : null;
+      }
 
       const updated = await prisma.product.update({
         where: { id: productId },
@@ -169,6 +187,21 @@ export async function PUT(
     }
 
     if (body.description !== undefined) updateData.description = body.description;
+    if (body.specificationsJson !== undefined || body.specifications !== undefined) {
+      const specsParsed = normalizeProductSpecificationsInput(
+        body.specifications !== undefined ? body.specifications : body.specificationsJson
+      );
+      if (!specsParsed.ok) {
+        return NextResponse.json({ error: specsParsed.error }, { status: 400 });
+      }
+      updateData.specificationsJson = specsParsed.json;
+    }
+    if (body.usageInstructions !== undefined) {
+      updateData.usageInstructions =
+        typeof body.usageInstructions === 'string' && body.usageInstructions.trim() !== ''
+          ? body.usageInstructions.trim().slice(0, 4000)
+          : null;
+    }
     if (body.isActive !== undefined) updateData.isActive = Boolean(body.isActive);
     if (body.allowOutOfStockOrder !== undefined) {
       updateData.allowOutOfStockOrder = Boolean(body.allowOutOfStockOrder);

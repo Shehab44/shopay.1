@@ -2,8 +2,10 @@ import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { requireAdminPageAccess } from "@/lib/auth-guard";
 import MessagesClient, {
+  type AdminSubscriberItem,
   type ContactMsg,
   type MessageFilterTabId,
+  type MessagesSectionTab,
 } from "./MessagesClient";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +17,18 @@ const VALID_FILTERS = new Set<MessageFilterTabId>(["all", "unread", "read"]);
 export default async function AdminMessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string; q?: string; page?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    filter?: string;
+    q?: string;
+    page?: string;
+  }>;
 }) {
   await requireAdminPageAccess(["ADMIN", "ACCOUNTANT"]);
 
   const query = await searchParams;
+  const activeTab: MessagesSectionTab =
+    query.tab === "subscribers" ? "subscribers" : "messages";
   const rawFilter = (query.filter || "all").toLowerCase() as MessageFilterTabId;
   const activeFilter: MessageFilterTabId = VALID_FILTERS.has(rawFilter)
     ? rawFilter
@@ -35,7 +44,7 @@ export default async function AdminMessagesPage({
     andConditions.push({ isRead: true });
   }
 
-  if (q) {
+  if (q && activeTab === "messages") {
     andConditions.push({
       OR: [
         { fullName: { contains: q } },
@@ -49,10 +58,14 @@ export default async function AdminMessagesPage({
   const where: Prisma.ContactMessageWhereInput =
     andConditions.length > 0 ? { AND: andConditions } : {};
 
-  const [allCount, unreadCount, totalFiltered] = await Promise.all([
+  const [allCount, unreadCount, totalFiltered, subscribers] = await Promise.all([
     prisma.contactMessage.count(),
     prisma.contactMessage.count({ where: { isRead: false } }),
     prisma.contactMessage.count({ where }),
+    prisma.subscriber.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 500,
+    }),
   ]);
 
   const readCount = Math.max(0, allCount - unreadCount);
@@ -67,17 +80,27 @@ export default async function AdminMessagesPage({
     take: PAGE_SIZE,
   });
 
-  const serialized: ContactMsg[] = messages.map((m) => ({
+  const serializedMessages: ContactMsg[] = messages.map((m) => ({
     ...m,
     createdAt: m.createdAt.toISOString(),
   }));
 
+  const serializedSubscribers: AdminSubscriberItem[] = subscribers.map((s) => ({
+    id: s.id,
+    contact: s.contact,
+    channel: s.channel,
+    source: s.source,
+    createdAt: s.createdAt.toISOString(),
+  }));
+
   return (
     <MessagesClient
-      messages={serialized}
+      initialTab={activeTab}
+      messages={serializedMessages}
+      subscribers={serializedSubscribers}
       counts={{ all: allCount, unread: unreadCount, read: readCount }}
       activeFilter={activeFilter}
-      searchQuery={q}
+      searchQuery={activeTab === "messages" ? q : ""}
       currentPage={currentPage}
       totalPages={totalPages}
       totalFiltered={totalFiltered}

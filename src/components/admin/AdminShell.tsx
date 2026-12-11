@@ -15,6 +15,8 @@ import {
   Users,
   Image as ImageIcon,
   Layers,
+  LayoutTemplate,
+  Share2,
   LogOut,
   Mail,
   ExternalLink,
@@ -52,7 +54,9 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/admin/orders", label: "الطلبات", icon: ShoppingBag, badgeKey: "orders" },
   { href: "/admin/messages", label: "رسائل الزبائن", icon: Mail, badgeKey: "messages" },
   { href: "/admin/categories", label: "الأقسام", icon: Layers },
+  { href: "/admin/homepage", label: "تصميم الرئيسية", icon: LayoutTemplate },
   { href: "/admin/banners", label: "البانرات", icon: ImageIcon },
+  { href: "/admin/social", label: "معرض السوشيال", icon: Share2 },
   { href: "/admin/users", label: "الموظفون", icon: Users },
   { href: "/admin/settings", label: "الإعدادات", icon: Settings },
 ];
@@ -63,9 +67,11 @@ function getPageTitle(pathname: string, role: StaffRole | null): string {
     return role === "PHOTOGRAPHER" ? "استوديو التصوير" : "المنتجات والتسعير";
   }
   if (pathname.startsWith("/admin/orders")) return "الطلبات";
-  if (pathname.startsWith("/admin/messages")) return "رسائل الزبائن";
+  if (pathname.startsWith("/admin/messages")) return "رسائل الزبائن والمشتركون";
   if (pathname.startsWith("/admin/categories")) return "الأقسام";
+  if (pathname.startsWith("/admin/homepage")) return "تصميم الصفحة الرئيسية";
   if (pathname.startsWith("/admin/banners")) return "البانرات";
+  if (pathname.startsWith("/admin/social")) return "معرض السوشيال ميديا";
   if (pathname.startsWith("/admin/users")) return "الموظفون والصلاحيات";
   if (pathname.startsWith("/admin/settings")) return "إعدادات المتجر";
   return "لوحة الإدارة — ALNOOR STORE";

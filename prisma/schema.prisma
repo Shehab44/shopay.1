@@ -8,42 +8,55 @@ datasource db {
 }
 
 model Category {
-  id           Int       @id @default(autoincrement())
-  codePrefix   String    @unique @map("code_prefix")
-  nameAr       String    @map("name_ar")
-  nameEn       String?   @map("name_en")
-  imageUrl     String?   @map("image_url")
-  displayOrder Int       @default(0) @map("display_order")
-  isActive     Boolean   @default(true) @map("is_active")
-  products     Product[]
+  id             Int        @id @default(autoincrement())
+  codePrefix     String     @unique @map("code_prefix")
+  nameAr         String     @map("name_ar")
+  nameEn         String?    @map("name_en")
+  imageUrl       String?    @map("image_url")
+  bannerImageUrl String?    @map("banner_image_url")
+  parentId       Int?       @map("parent_id")
+  displayOrder   Int        @default(0) @map("display_order")
+  isActive       Boolean    @default(true) @map("is_active")
+  parent         Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Category[] @relation("CategoryHierarchy")
+  products       Product[]
 
+  @@index([parentId, isActive, displayOrder])
   @@map("categories")
 }
 
 model Banner {
-  id             Int       @id @default(autoincrement())
-  title          String?
-  imageUrl       String    @map("image_url")
-  mobileImageUrl String?   @map("mobile_image_url")
-  linkUrl        String?   @map("link_url")
-  isActive       Boolean   @default(true) @map("is_active")
-  displayOrder   Int       @default(0) @map("display_order")
-  startsAt       DateTime? @map("starts_at")
-  endsAt         DateTime? @map("ends_at")
-  createdAt      DateTime  @default(now()) @map("created_at")
+  id                Int       @id @default(autoincrement())
+  placement         String    @default("HERO_SLIDER")
+  title             String?
+  subtitle          String?
+  ctaText           String?   @map("cta_text")
+  imageUrl          String    @map("image_url")
+  mobileImageUrl    String?   @map("mobile_image_url")
+  linkUrl           String?   @map("link_url")
+  countdownEndsAt   DateTime? @map("countdown_ends_at")
+  collageImagesJson String?   @map("collage_images_json")
+  isActive          Boolean   @default(true) @map("is_active")
+  displayOrder      Int       @default(0) @map("display_order")
+  startsAt          DateTime? @map("starts_at")
+  endsAt            DateTime? @map("ends_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
 
   @@index([isActive, displayOrder])
+  @@index([placement, isActive, displayOrder])
   @@map("banners")
 }
 
 model Product {
-  id             Int         @id @default(autoincrement())
-  matCode        String      @unique @map("mat_code")
-  nameAr         String      @map("name_ar")
-  categoryId     Int?        @map("category_id")
-  subCategoryLabel String?   @map("sub_category_label")
-  description    String?
-  mainImageUrl   String?     @map("main_image_url")
+  id                   Int            @id @default(autoincrement())
+  matCode              String         @unique @map("mat_code")
+  nameAr               String         @map("name_ar")
+  categoryId           Int?           @map("category_id")
+  subCategoryLabel     String?        @map("sub_category_label")
+  description          String?
+  specificationsJson   String?        @map("specifications_json")
+  usageInstructions    String?        @map("usage_instructions")
+  mainImageUrl         String?        @map("main_image_url")
   hasImage       Boolean     @default(false) @map("has_image")
   price          Float       @default(0)
   compareAtPrice Float?      @map("compare_at_price")
@@ -234,4 +247,43 @@ model StoreSetting {
   updatedAt           DateTime @updatedAt @map("updated_at")
 
   @@map("store_settings")
+}
+
+model HomeSection {
+  id           Int      @id @default(autoincrement())
+  type         String
+  titleAr      String?  @map("title_ar")
+  subtitleAr   String?  @map("subtitle_ar")
+  isActive     Boolean  @default(true) @map("is_active")
+  displayOrder Int      @default(0) @map("display_order")
+  configJson   String?  @map("config_json")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, displayOrder])
+  @@map("home_sections")
+}
+
+model SocialPost {
+  id           Int      @id @default(autoincrement())
+  imageUrl     String   @map("image_url")
+  postUrl      String?  @map("post_url")
+  handle       String   @default("@alnoor.lb")
+  caption      String?
+  isActive     Boolean  @default(true) @map("is_active")
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([isActive, displayOrder])
+  @@map("social_posts")
+}
+
+model Subscriber {
+  id        Int      @id @default(autoincrement())
+  contact   String
+  channel   String   @default("EMAIL")
+  source    String   @default("FOOTER")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([contact, source])
+  @@map("subscribers")
 }

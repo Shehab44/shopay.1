@@ -3,6 +3,11 @@ import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { requireAdmin } from '@/lib/auth-guard';
 import { deleteImageByUrl } from '@/lib/storage';
+import {
+  type BannerPlacement,
+  isBannerPlacement,
+  parseCollageImages,
+} from '@/lib/home-sections';
 
 function parseOptionalDate(raw: unknown): { ok: true; value: Date | null } | { ok: false } {
   if (raw === null || raw === '') {
@@ -20,6 +25,51 @@ function parseOptionalDate(raw: unknown): { ok: true; value: Date | null } | { o
     return { ok: false };
   }
   return { ok: true, value: parsed };
+}
+
+function normalizeCollageInput(
+  rawImages: unknown,
+  rawJson: unknown
+): { ok: true; provided: boolean; images: string[]; json: string | null } | { ok: false; error: string } {
+  if (rawImages === undefined && rawJson === undefined) {
+    return { ok: true, provided: false, images: [], json: null };
+  }
+
+  let list: unknown = rawImages;
+  if (list === undefined && rawJson !== undefined) {
+    if (rawJson === null || rawJson === '') {
+      return { ok: true, provided: true, images: [], json: null };
+    }
+    if (typeof rawJson === 'string') {
+      try {
+        list = JSON.parse(rawJson);
+      } catch {
+        return { ok: false, error: 'صيغة صور الكولاج غير صالحة' };
+      }
+    } else {
+      list = rawJson;
+    }
+  }
+
+  if (list === null) {
+    return { ok: true, provided: true, images: [], json: null };
+  }
+
+  if (!Array.isArray(list)) {
+    return { ok: false, error: 'صور الكولاج يجب أن تكون قائمة روابط صالحة' };
+  }
+
+  const cleaned = list
+    .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    .map((url) => url.trim())
+    .slice(0, 8);
+
+  return {
+    ok: true,
+    provided: true,
+    images: cleaned,
+    json: cleaned.length > 0 ? JSON.stringify(cleaned) : null,
+  };
 }
 
 export async function PATCH(
@@ -45,10 +95,16 @@ export async function PATCH(
     }
 
     const body: {
+      placement?: unknown;
       title?: unknown;
+      subtitle?: unknown;
+      ctaText?: unknown;
       imageUrl?: unknown;
       mobileImageUrl?: unknown;
       linkUrl?: unknown;
+      countdownEndsAt?: unknown;
+      collageImages?: unknown;
+      collageImagesJson?: unknown;
       displayOrder?: unknown;
       isActive?: unknown;
       startsAt?: unknown;
@@ -56,15 +112,32 @@ export async function PATCH(
     } = await request.json().catch(() => ({}));
 
     const updateData: {
+      placement?: BannerPlacement;
       title?: string | null;
+      subtitle?: string | null;
+      ctaText?: string | null;
       imageUrl?: string;
       mobileImageUrl?: string | null;
       linkUrl?: string | null;
+      countdownEndsAt?: Date | null;
+      collageImagesJson?: string | null;
       displayOrder?: number;
       isActive?: boolean;
       startsAt?: Date | null;
       endsAt?: Date | null;
     } = {};
+
+    let effectivePlacement: BannerPlacement = isBannerPlacement(existing.placement)
+      ? existing.placement
+      : 'HERO_SLIDER';
+
+    if (body.placement !== undefined) {
+      if (!isBannerPlacement(body.placement)) {
+        return NextResponse.json({ error: 'موقع عرض البانر غير صالح' }, { status: 400 });
+      }
+      updateData.placement = body.placement;
+      effectivePlacement = body.placement;
+    }
 
     if (body.title !== undefined) {
       updateData.title =
@@ -73,9 +146,42 @@ export async function PATCH(
           : null;
     }
 
+    if (body.subtitle !== undefined) {
+      updateData.subtitle =
+        typeof body.subtitle === 'string' && body.subtitle.trim() !== ''
+          ? body.subtitle.trim().slice(0, 300)
+          : null;
+    }
+
+    if (body.ctaText !== undefined) {
+      updateData.ctaText =
+        typeof body.ctaText === 'string' && body.ctaText.trim() !== ''
+          ? body.ctaText.trim().slice(0, 80)
+          : null;
+    }
+
+    const collageParsed = normalizeCollageInput(body.collageImages, body.collageImagesJson);
+    if (!collageParsed.ok) {
+      return NextResponse.json({ error: collageParsed.error }, { status: 400 });
+    }
+    if (collageParsed.provided) {
+      updateData.collageImagesJson = collageParsed.json;
+    }
+
     if (body.imageUrl !== undefined) {
-      const nextImage = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
-      if (!nextImage) {
+      let nextImage = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
+      if (!nextImage && effectivePlacement === 'SHOWROOM_COLLAGE') {
+        const effectiveCollage = collageParsed.provided
+          ? collageParsed.images
+          : parseCollageImages(existing.collageImagesJson);
+        if (effectiveCollage.length > 0) {
+          nextImage = effectiveCollage[0];
+        }
+      }
+      if (
+        !nextImage &&
+        (effectivePlacement === 'HERO_SLIDER' || effectivePlacement === 'BOTTOM_PROMO')
+      ) {
         return NextResponse.json(
           { error: 'صورة البانر للحاسوب لا يمكن أن تكون فارغة' },
           { status: 400 }
@@ -132,6 +238,17 @@ export async function PATCH(
       updateData.endsAt = parsed.value;
     }
 
+    if (body.countdownEndsAt !== undefined) {
+      const parsed = parseOptionalDate(body.countdownEndsAt);
+      if (!parsed.ok) {
+        return NextResponse.json(
+          { error: 'تاريخ انتهاء العداد التنازلي غير صالح' },
+          { status: 400 }
+        );
+      }
+      updateData.countdownEndsAt = parsed.value;
+    }
+
     const effectiveStartsAt =
       updateData.startsAt !== undefined ? updateData.startsAt : existing.startsAt;
     const effectiveEndsAt =
@@ -153,28 +270,23 @@ export async function PATCH(
       data: updateData,
     });
 
-    // Clean up replaced/removed cloud images safely
-    const urlsToDelete: string[] = [];
-    const prevDesktop = existing.imageUrl?.trim() || null;
-    const nextDesktop = updated.imageUrl?.trim() || null;
-    if (
-      updateData.imageUrl !== undefined &&
-      prevDesktop &&
-      prevDesktop !== nextDesktop &&
-      prevDesktop !== updated.mobileImageUrl
-    ) {
-      urlsToDelete.push(prevDesktop);
-    }
+    // Clean up replaced/removed cloud images safely (desktop, mobile, and collage)
+    const nextUrls = new Set<string>();
+    if (updated.imageUrl?.trim()) nextUrls.add(updated.imageUrl.trim());
+    if (updated.mobileImageUrl?.trim()) nextUrls.add(updated.mobileImageUrl.trim());
+    const nextCollage = parseCollageImages(updated.collageImagesJson);
+    for (const url of nextCollage) nextUrls.add(url);
 
-    const prevMobile = existing.mobileImageUrl?.trim() || null;
-    const nextMobile = updated.mobileImageUrl?.trim() || null;
-    if (
-      updateData.mobileImageUrl !== undefined &&
-      prevMobile &&
-      prevMobile !== nextMobile &&
-      prevMobile !== updated.imageUrl
-    ) {
-      urlsToDelete.push(prevMobile);
+    const prevUrls = new Set<string>();
+    if (existing.imageUrl?.trim()) prevUrls.add(existing.imageUrl.trim());
+    if (existing.mobileImageUrl?.trim()) prevUrls.add(existing.mobileImageUrl.trim());
+    for (const url of parseCollageImages(existing.collageImagesJson)) prevUrls.add(url);
+
+    const urlsToDelete: string[] = [];
+    for (const prev of prevUrls) {
+      if (!nextUrls.has(prev)) {
+        urlsToDelete.push(prev);
+      }
     }
 
     if (urlsToDelete.length > 0) {
@@ -184,7 +296,13 @@ export async function PATCH(
     revalidatePath('/');
     revalidatePath('/admin/banners');
 
-    return NextResponse.json({ success: true, banner: updated });
+    return NextResponse.json({
+      success: true,
+      banner: {
+        ...updated,
+        collageImages: nextCollage,
+      },
+    });
   } catch (error: unknown) {
     console.error(
       'Update banner error:',
@@ -210,7 +328,12 @@ export async function DELETE(
 
     const banner = await prisma.banner.findUnique({
       where: { id: bannerId },
-      select: { id: true, imageUrl: true, mobileImageUrl: true },
+      select: {
+        id: true,
+        imageUrl: true,
+        mobileImageUrl: true,
+        collageImagesJson: true,
+      },
     });
 
     if (!banner) {
@@ -222,6 +345,9 @@ export async function DELETE(
     const urlsToDelete = new Set<string>();
     if (banner.imageUrl?.trim()) urlsToDelete.add(banner.imageUrl.trim());
     if (banner.mobileImageUrl?.trim()) urlsToDelete.add(banner.mobileImageUrl.trim());
+    for (const url of parseCollageImages(banner.collageImagesJson)) {
+      urlsToDelete.add(url);
+    }
 
     if (urlsToDelete.size > 0) {
       await Promise.allSettled(

@@ -10,8 +10,18 @@ export default async function AdminCategoriesPage() {
   const categories = await prisma.category.findMany({
     orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
     include: {
+      parent: {
+        select: {
+          id: true,
+          nameAr: true,
+          codePrefix: true,
+        },
+      },
       _count: {
-        select: { products: true },
+        select: {
+          products: true,
+          children: true,
+        },
       },
     },
   });

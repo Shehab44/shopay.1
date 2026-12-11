@@ -4,7 +4,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 export type StorageProvider = 'cloudinary' | 'r2';
-export type ImagePreset = 'product' | 'category' | 'banner' | 'general';
+export type ImagePreset = 'product' | 'category' | 'banner' | 'social' | 'general';
 export type StorageErrorCode = 'CONFIG_ERROR' | 'INVALID_IMAGE' | 'UPLOAD_FAILED';
 
 export const MAX_UPLOAD_INPUT_BYTES = 10 * 1024 * 1024; // 10 MB before compression
@@ -61,6 +61,7 @@ const PRESET_CONFIGS: Record<ImagePreset, PresetConfig> = {
   product: { width: 1200, height: 1200, quality: 82 },
   category: { width: 400, height: 400, quality: 80 },
   banner: { width: 1600, quality: 82 },
+  social: { width: 1080, height: 1080, quality: 82 },
   general: { width: 1200, height: 1200, quality: 80 },
 };
 

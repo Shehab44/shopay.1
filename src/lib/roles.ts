@@ -93,8 +93,12 @@ export function canAccessAdminApi(
     if (/^\/api\/v1\/admin\/products\/\d+$/.test(pathname)) {
       return upperMethod === 'GET' || upperMethod === 'PUT' || upperMethod === 'PATCH';
     }
-    // Orders & customer messages management
-    if (pathname.startsWith('/api/v1/admin/orders') || pathname.startsWith('/api/v1/admin/messages')) {
+    // Orders, customer messages & subscribers management
+    if (
+      pathname.startsWith('/api/v1/admin/orders') ||
+      pathname.startsWith('/api/v1/admin/messages') ||
+      pathname.startsWith('/api/v1/admin/subscribers')
+    ) {
       return true;
     }
     return false;

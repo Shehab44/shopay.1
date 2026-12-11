@@ -1,5 +1,9 @@
 import prisma from "@/lib/db";
 import { requireAdminPageAccess } from "@/lib/auth-guard";
+import {
+  isBannerPlacement,
+  parseCollageImages,
+} from "@/lib/home-sections";
 import BannersClient, {
   type AdminBannerItem,
   type BannerCategoryOption,
@@ -27,10 +31,15 @@ export default async function AdminBannersPage() {
 
   const serializedBanners: AdminBannerItem[] = banners.map((b) => ({
     id: b.id,
+    placement: isBannerPlacement(b.placement) ? b.placement : "HERO_SLIDER",
     title: b.title,
+    subtitle: b.subtitle,
+    ctaText: b.ctaText,
     imageUrl: b.imageUrl,
     mobileImageUrl: b.mobileImageUrl,
     linkUrl: b.linkUrl,
+    countdownEndsAt: b.countdownEndsAt ? b.countdownEndsAt.toISOString() : null,
+    collageImages: parseCollageImages(b.collageImagesJson),
     isActive: b.isActive,
     displayOrder: b.displayOrder,
     startsAt: b.startsAt ? b.startsAt.toISOString() : null,

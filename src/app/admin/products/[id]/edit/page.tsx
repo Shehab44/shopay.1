@@ -33,6 +33,8 @@ export default async function EditProductPage({
           barcode: true,
           nameAr: true,
           description: true,
+          specificationsJson: true,
+          usageInstructions: true,
           mainImageUrl: true,
           category: { select: { id: true, codePrefix: true, nameAr: true } },
           _count: { select: { images: true } },

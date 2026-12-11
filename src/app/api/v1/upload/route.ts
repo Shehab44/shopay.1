@@ -8,17 +8,19 @@ import {
   uploadOptimizedImage,
 } from '@/lib/storage';
 
-type UploadRoutePreset = 'category' | 'banner' | 'general';
+type UploadRoutePreset = 'category' | 'banner' | 'social' | 'general';
 
 const ALLOWED_PRESETS: ReadonlySet<UploadRoutePreset> = new Set([
   'category',
   'banner',
+  'social',
   'general',
 ]);
 
 const PRESET_FOLDERS: Record<UploadRoutePreset, string> = {
   category: 'shopay/categories',
   banner: 'shopay/banners',
+  social: 'shopay/social',
   general: 'shopay/general',
 };
 
@@ -59,7 +61,7 @@ export async function POST(request: Request) {
     const preset = resolveUploadPreset(formData.get('preset') ?? queryPreset);
     if (!preset) {
       return NextResponse.json(
-        { error: 'معامل preset غير صالح. القيم المسموحة: category, banner, general' },
+        { error: 'معامل preset غير صالح. القيم المسموحة: category, banner, social, general' },
         { status: 400 }
       );
     }

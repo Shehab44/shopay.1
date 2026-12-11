@@ -10,6 +10,10 @@ import {
   PRODUCT_NO_IMAGE_WHERE,
   isValidProductImageUrl,
 } from '@/lib/storefront-stock';
+import {
+  type ProductSpecification,
+  normalizeProductSpecificationsInput,
+} from '@/lib/home-sections';
 
 const PHOTOGRAPHER_FORBIDDEN_FIELDS = [
   'price',
@@ -44,6 +48,9 @@ export type AdminProductTab =
 export interface AdminProductUpdateInput {
   nameAr?: string;
   description?: string | null;
+  specificationsJson?: string | null;
+  specifications?: ProductSpecification[] | null;
+  usageInstructions?: string | null;
   isActive?: boolean;
   allowOutOfStockOrder?: boolean;
   categoryId?: number | string | null;
@@ -195,6 +202,21 @@ export async function updateProduct(id: number, data: AdminProductUpdateInput) {
       }
     }
     if (data.description !== undefined) photoUpdate.description = data.description;
+    if (data.specifications !== undefined || data.specificationsJson !== undefined) {
+      const specsParsed = normalizeProductSpecificationsInput(
+        data.specifications !== undefined ? data.specifications : data.specificationsJson
+      );
+      if (!specsParsed.ok) {
+        throw new Error(specsParsed.error);
+      }
+      photoUpdate.specificationsJson = specsParsed.json;
+    }
+    if (data.usageInstructions !== undefined) {
+      photoUpdate.usageInstructions =
+        typeof data.usageInstructions === 'string' && data.usageInstructions.trim() !== ''
+          ? data.usageInstructions.trim().slice(0, 4000)
+          : null;
+    }
 
     const updated = await prisma.product.update({
       where: { id },
@@ -205,6 +227,8 @@ export async function updateProduct(id: number, data: AdminProductUpdateInput) {
         barcode: true,
         nameAr: true,
         description: true,
+        specificationsJson: true,
+        usageInstructions: true,
         mainImageUrl: true,
         categoryId: true,
         category: { select: { id: true, codePrefix: true, nameAr: true } },
@@ -233,6 +257,21 @@ export async function updateProduct(id: number, data: AdminProductUpdateInput) {
     }
   }
   if (data.description !== undefined) updateData.description = data.description;
+  if (data.specifications !== undefined || data.specificationsJson !== undefined) {
+    const specsParsed = normalizeProductSpecificationsInput(
+      data.specifications !== undefined ? data.specifications : data.specificationsJson
+    );
+    if (!specsParsed.ok) {
+      throw new Error(specsParsed.error);
+    }
+    updateData.specificationsJson = specsParsed.json;
+  }
+  if (data.usageInstructions !== undefined) {
+    updateData.usageInstructions =
+      typeof data.usageInstructions === 'string' && data.usageInstructions.trim() !== ''
+        ? data.usageInstructions.trim().slice(0, 4000)
+        : null;
+  }
   if (data.isActive !== undefined) updateData.isActive = Boolean(data.isActive);
   if (data.allowOutOfStockOrder !== undefined) {
     updateData.allowOutOfStockOrder = Boolean(data.allowOutOfStockOrder);

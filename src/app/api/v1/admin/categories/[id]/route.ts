@@ -4,6 +4,48 @@ import prisma from '@/lib/db';
 import { requireAdmin } from '@/lib/auth-guard';
 import { deleteImageByUrl } from '@/lib/storage';
 
+const CATEGORY_INCLUDE = {
+  parent: {
+    select: {
+      id: true,
+      nameAr: true,
+      codePrefix: true,
+    },
+  },
+  _count: {
+    select: {
+      products: true,
+      children: true,
+    },
+  },
+} as const;
+
+async function wouldCreateCategoryCycle(
+  categoryId: number,
+  candidateParentId: number
+): Promise<boolean> {
+  if (candidateParentId === categoryId) return true;
+
+  const allCategories = await prisma.category.findMany({
+    select: { id: true, parentId: true },
+  });
+  const parentById = new Map<number, number | null>();
+  for (const cat of allCategories) {
+    parentById.set(cat.id, cat.parentId);
+  }
+
+  let current: number | null = candidateParentId;
+  const visited = new Set<number>();
+  while (current !== null) {
+    if (current === categoryId) return true;
+    if (visited.has(current)) return true;
+    visited.add(current);
+    current = parentById.get(current) ?? null;
+  }
+
+  return false;
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -32,7 +74,7 @@ export async function PATCH(
       );
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const updateData: {
       nameAr?: string;
       nameEn?: string | null;
@@ -40,6 +82,8 @@ export async function PATCH(
       displayOrder?: number;
       isActive?: boolean;
       imageUrl?: string | null;
+      bannerImageUrl?: string | null;
+      parentId?: number | null;
     } = {};
 
     if (body.nameAr !== undefined) {
@@ -120,24 +164,82 @@ export async function PATCH(
           : null;
     }
 
+    if (body.bannerImageUrl !== undefined) {
+      updateData.bannerImageUrl =
+        typeof body.bannerImageUrl === 'string' && body.bannerImageUrl.trim() !== ''
+          ? body.bannerImageUrl.trim()
+          : null;
+    }
+
+    if (body.parentId !== undefined) {
+      if (body.parentId === null || body.parentId === '') {
+        updateData.parentId = null;
+      } else {
+        const parsedParent = Number(body.parentId);
+        if (!Number.isInteger(parsedParent) || parsedParent <= 0) {
+          return NextResponse.json(
+            { success: false, error: 'معرف القسم الأب غير صالح' },
+            { status: 400 }
+          );
+        }
+
+        const parentExists = await prisma.category.findUnique({
+          where: { id: parsedParent },
+          select: { id: true },
+        });
+        if (!parentExists) {
+          return NextResponse.json(
+            { success: false, error: 'القسم الأب المحدد غير موجود' },
+            { status: 400 }
+          );
+        }
+
+        const createsCycle = await wouldCreateCategoryCycle(categoryId, parsedParent);
+        if (createsCycle) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'لا يمكن جعل القسم تابعاً لنفسه أو لأحد أقسامه الفرعية (ترابط دائري ممنوع)',
+            },
+            { status: 400 }
+          );
+        }
+
+        updateData.parentId = parsedParent;
+      }
+    }
+
     const updated = await prisma.category.update({
       where: { id: categoryId },
       data: updateData,
-      include: {
-        _count: {
-          select: { products: true },
-        },
-      },
+      include: CATEGORY_INCLUDE,
     });
 
+    const urlsToDelete: string[] = [];
     const previousImageUrl = existing.imageUrl?.trim() || null;
     const nextImageUrl = updated.imageUrl?.trim() || null;
+    const nextBannerUrl = updated.bannerImageUrl?.trim() || null;
     if (
       updateData.imageUrl !== undefined &&
       previousImageUrl !== null &&
-      previousImageUrl !== nextImageUrl
+      previousImageUrl !== nextImageUrl &&
+      previousImageUrl !== nextBannerUrl
     ) {
-      await deleteImageByUrl(previousImageUrl);
+      urlsToDelete.push(previousImageUrl);
+    }
+
+    const previousBannerUrl = existing.bannerImageUrl?.trim() || null;
+    if (
+      updateData.bannerImageUrl !== undefined &&
+      previousBannerUrl !== null &&
+      previousBannerUrl !== nextBannerUrl &&
+      previousBannerUrl !== nextImageUrl
+    ) {
+      urlsToDelete.push(previousBannerUrl);
+    }
+
+    if (urlsToDelete.length > 0) {
+      await Promise.allSettled(urlsToDelete.map((url) => deleteImageByUrl(url)));
     }
 
     revalidatePath('/');
@@ -173,7 +275,7 @@ export async function DELETE(
 
     const existing = await prisma.category.findUnique({
       where: { id: categoryId },
-      select: { id: true, nameAr: true, imageUrl: true },
+      select: { id: true, nameAr: true, imageUrl: true, bannerImageUrl: true },
     });
 
     if (!existing) {
@@ -202,8 +304,11 @@ export async function DELETE(
       where: { id: categoryId },
     });
 
-    if (existing.imageUrl) {
-      await deleteImageByUrl(existing.imageUrl);
+    const urlsToDelete = new Set<string>();
+    if (existing.imageUrl?.trim()) urlsToDelete.add(existing.imageUrl.trim());
+    if (existing.bannerImageUrl?.trim()) urlsToDelete.add(existing.bannerImageUrl.trim());
+    if (urlsToDelete.size > 0) {
+      await Promise.allSettled(Array.from(urlsToDelete).map((url) => deleteImageByUrl(url)));
     }
 
     revalidatePath('/');

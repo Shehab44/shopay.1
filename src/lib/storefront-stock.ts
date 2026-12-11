@@ -1,6 +1,15 @@
 import { cache } from 'react';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
+import {
+  type BannerPlacement,
+  type HomeSectionConfig,
+  type HomeSectionType,
+  isBannerPlacement,
+  isHomeSectionType,
+  parseCollageImages,
+  parseHomeSectionConfig,
+} from '@/lib/home-sections';
 
 const INVALID_IMAGE_VALUES = new Set(['', '[]', 'null', 'undefined']);
 
@@ -98,6 +107,8 @@ export interface StorefrontNavCategory {
   nameAr: string;
   nameEn: string | null;
   imageUrl: string | null;
+  bannerImageUrl: string | null;
+  parentId: number | null;
   previewImageUrl: string | null;
   displayOrder: number;
 }
@@ -110,7 +121,7 @@ export const getCachedStorefrontCategories = cache(
   async (): Promise<StorefrontNavCategory[]> => {
     const rawCategories = await prisma.category.findMany({
       where: { isActive: true },
-      orderBy: { displayOrder: 'asc' },
+      orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
       include: {
         products: {
           where: STOREFRONT_VISIBLE_WHERE,
@@ -127,8 +138,128 @@ export const getCachedStorefrontCategories = cache(
       nameAr: cat.nameAr,
       nameEn: cat.nameEn,
       imageUrl: cat.imageUrl,
+      bannerImageUrl: cat.bannerImageUrl,
+      parentId: cat.parentId,
       previewImageUrl: cat.products?.[0]?.mainImageUrl ?? null,
       displayOrder: cat.displayOrder,
+    }));
+  }
+);
+
+export interface StorefrontCategoryTreeNode extends StorefrontNavCategory {
+  productCount: number;
+  children: StorefrontCategoryTreeNode[];
+}
+
+/**
+ * Per-request memoized (React.cache) hierarchical category tree for Mega-Menu,
+ * Category Sidebar sub-categories, and split headers.
+ */
+export const getCachedCategoryTree = cache(
+  async (): Promise<StorefrontCategoryTreeNode[]> => {
+    const rawCategories = await prisma.category.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+      include: {
+        _count: {
+          select: {
+            products: {
+              where: STOREFRONT_VISIBLE_WHERE,
+            },
+          },
+        },
+        products: {
+          where: STOREFRONT_VISIBLE_WHERE,
+          select: { mainImageUrl: true },
+          take: 1,
+          orderBy: { id: 'desc' },
+        },
+      },
+    });
+
+    const nodeMap = new Map<number, StorefrontCategoryTreeNode>();
+    for (const cat of rawCategories) {
+      nodeMap.set(cat.id, {
+        id: cat.id,
+        codePrefix: cat.codePrefix,
+        nameAr: cat.nameAr,
+        nameEn: cat.nameEn,
+        imageUrl: cat.imageUrl,
+        bannerImageUrl: cat.bannerImageUrl,
+        parentId: cat.parentId,
+        previewImageUrl: cat.products?.[0]?.mainImageUrl ?? null,
+        displayOrder: cat.displayOrder,
+        productCount: cat._count.products,
+        children: [],
+      });
+    }
+
+    const roots: StorefrontCategoryTreeNode[] = [];
+    for (const node of nodeMap.values()) {
+      if (node.parentId && nodeMap.has(node.parentId) && node.parentId !== node.id) {
+        nodeMap.get(node.parentId)!.children.push(node);
+      } else {
+        roots.push(node);
+      }
+    }
+
+    return roots;
+  }
+);
+
+export interface StorefrontBannerItem {
+  id: number;
+  placement: BannerPlacement;
+  title: string | null;
+  subtitle: string | null;
+  ctaText: string | null;
+  imageUrl: string;
+  mobileImageUrl: string | null;
+  linkUrl: string | null;
+  countdownEndsAt: Date | null;
+  collageImages: string[];
+  isActive: boolean;
+  displayOrder: number;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  createdAt: Date;
+}
+
+/**
+ * Per-request memoized (React.cache) scheduled active banners query filtered by placement.
+ * Respects `isActive = true` AND optional `startsAt` / `endsAt` scheduling window.
+ */
+export const getCachedBannersByPlacement = cache(
+  async (placement?: BannerPlacement): Promise<StorefrontBannerItem[]> => {
+    const now = new Date();
+    const banners = await prisma.banner.findMany({
+      where: {
+        isActive: true,
+        ...(placement ? { placement } : {}),
+        AND: [
+          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+          { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+        ],
+      },
+      orderBy: [{ displayOrder: 'asc' }, { id: 'desc' }],
+    });
+
+    return banners.map((b) => ({
+      id: b.id,
+      placement: isBannerPlacement(b.placement) ? b.placement : 'HERO_SLIDER',
+      title: b.title,
+      subtitle: b.subtitle,
+      ctaText: b.ctaText,
+      imageUrl: b.imageUrl,
+      mobileImageUrl: b.mobileImageUrl,
+      linkUrl: b.linkUrl,
+      countdownEndsAt: b.countdownEndsAt,
+      collageImages: parseCollageImages(b.collageImagesJson),
+      isActive: b.isActive,
+      displayOrder: b.displayOrder,
+      startsAt: b.startsAt,
+      endsAt: b.endsAt,
+      createdAt: b.createdAt,
     }));
   }
 );
@@ -138,18 +269,77 @@ export const getCachedStorefrontCategories = cache(
  * Respects `isActive = true` AND optional `startsAt` / `endsAt` scheduling window.
  */
 export const getCachedActiveBanners = cache(async () => {
-  const now = new Date();
-  return prisma.banner.findMany({
-    where: {
-      isActive: true,
-      AND: [
-        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
-        { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
-      ],
-    },
-    orderBy: [{ displayOrder: 'asc' }, { id: 'desc' }],
-  });
+  return getCachedBannersByPlacement('HERO_SLIDER');
 });
+
+export interface StorefrontHomeSection {
+  id: number;
+  type: HomeSectionType;
+  titleAr: string | null;
+  subtitleAr: string | null;
+  isActive: boolean;
+  displayOrder: number;
+  config: HomeSectionConfig;
+  updatedAt: Date;
+}
+
+/**
+ * Per-request memoized (React.cache) active homepage sections ordered for storefront render.
+ */
+export const getCachedHomeSections = cache(
+  async (): Promise<StorefrontHomeSection[]> => {
+    const rows = await prisma.homeSection.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+    });
+
+    return rows
+      .filter((row) => isHomeSectionType(row.type))
+      .map((row) => ({
+        id: row.id,
+        type: row.type as HomeSectionType,
+        titleAr: row.titleAr,
+        subtitleAr: row.subtitleAr,
+        isActive: row.isActive,
+        displayOrder: row.displayOrder,
+        config: parseHomeSectionConfig(row.configJson),
+        updatedAt: row.updatedAt,
+      }));
+  }
+);
+
+export interface StorefrontSocialPost {
+  id: number;
+  imageUrl: string;
+  postUrl: string | null;
+  handle: string;
+  caption: string | null;
+  displayOrder: number;
+  createdAt: Date;
+}
+
+/**
+ * Per-request memoized (React.cache) active social gallery posts for "نحن على السوشيال ميديا".
+ */
+export const getCachedSocialPosts = cache(
+  async (take = 12): Promise<StorefrontSocialPost[]> => {
+    const safeTake = Math.min(24, Math.max(1, Math.trunc(take)));
+    return prisma.socialPost.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' }, { id: 'desc' }],
+      take: safeTake,
+      select: {
+        id: true,
+        imageUrl: true,
+        postUrl: true,
+        handle: true,
+        caption: true,
+        displayOrder: true,
+        createdAt: true,
+      },
+    });
+  }
+);
 
 /**
  * Fetches storefront products with strict stock-first ordering:

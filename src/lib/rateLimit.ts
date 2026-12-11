@@ -55,6 +55,9 @@ export const guestOrderCache = new LRUCache<string, number>(options);
 // Cache for Contact Form submissions (Max 5 per 15 mins per IP)
 export const contactMessageCache = new LRUCache<string, number>(options);
 
+// Cache for Newsletter / Countdown Notify subscriptions (Max 5 per 15 mins per IP)
+export const subscriberCache = new LRUCache<string, number>(options);
+
 export function checkRateLimit(
   cache: LRUCache<string, number>,
   key: string,
