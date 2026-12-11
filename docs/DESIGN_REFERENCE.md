@@ -42,3 +42,33 @@ Direction: Arabic `RTL` | Font: `Cairo` | Currency: USD (`$`)
   - **Storefront levels:** Large Grid (`2 cols`) ↔ Standard Grid (`4 cols`) ↔ Dense Grid (`6 cols`) ↔ Detailed Horizontal **List View**.
   - **Admin `/admin/products` levels:** Management Table ↔ Photo Grid (`3 / 4 / 6 cols`).
 - **Category Sidebar Filters:** Live availability counts (`متوفر` / `غير متوفر`), price range, and sub-category checkboxes with real item counts; dark `نفدت الكمية` badge on zero-stock cards.
+
+## 6. Motion Tokens & Interaction Dictionary (Strict Physics)
+
+### Global Motion Tokens (Non-Negotiable)
+- **Primary Easing Curve:** `cubic-bezier(0.16, 1, 0.3, 1)` (snappy launch, silky deceleration — never default `ease` or sluggish `> 400ms` transitions).
+- **Duration Budgets:**
+  - Micro-interactions (hover, buttons, card action trays, pill chips): `150ms–200ms`.
+  - Structural transitions (collapsing header, mega-menu, modals, sticky bars): `220ms–280ms`.
+- **GPU-Only Animation:** Animate strictly `transform` and `opacity` (never `height`, `width`, `top`, or `margin`) to guarantee locked `60 FPS` on mid-range mobile devices.
+- **Accessibility:** Respect `@media (prefers-reduced-motion: reduce)` across all transitions and marquees.
+
+### Standard Interaction Specs (Map Directly to Reference States)
+1. **Scroll-Linked Collapsing Header (`00:00` → `00:20`):**
+   - Collapse top bar + nav row via `transform`/`opacity` in `220ms` using dual-threshold **Hysteresis** (collapse at `scrollY > 120`, expand only at `scrollY < 40`, `passive: true` scroll listener) to eliminate scroll jitter and CLS.
+2. **Master-Detail Hover-Intent Switch (`00:03` → `02:26` Mega-Menu):**
+   - Switch right/left category grid with `60ms` hover-intent debounce + `150ms` opacity crossfade to prevent flicker on diagonal mouse movement.
+3. **Hover Reveal Slide-Up Action Tray (`00:23` Product Card):**
+   - Action pill starts at `translateY(12px)` / `opacity: 0` → `translateY(0)` / `opacity: 1` in `200ms`, synchronized with secondary image crossfade (`Hover Swap`).
+4. **Scale-Fade Modal Dialog (`00:30` Quick View):**
+   - Enter from `scale(0.96)` + `opacity: 0` → `scale(1)` in `240ms` with subtle backdrop blur and body scroll lock.
+5. **Intersection-Triggered Sticky CTA Bar (`01:10` Product Page):**
+   - Observe main Add-to-Cart button via `IntersectionObserver`; slide sticky bar from `translateY(100%)` to `0` in `250ms` when primary CTA exits viewport.
+6. **Scroll-Linked Progress Indicator (`00:23` Carousel):**
+   - `2px` track synchronized continuously to horizontal `scrollLeft / maxScroll` via `scaleX` / `translateX`.
+7. **Synchronized Split-View Showcase (`01:56` Featured Collections):**
+   - Active index change triggers `350ms` image crossfade + subtle `scale(1.03) → scale(1)` settle.
+8. **Seamless Infinite CSS Marquee (`03:03` Trust Strip):**
+   - GPU `translateX` linear loop with duplicated track and mandatory `pause-on-hover`.
+9. **Fluid Density Stepping (`Ctrl + Scroll` Grid ↔ List):**
+   - Capture `Ctrl + Wheel` with `e.preventDefault()` and `120ms` throttle; display transient floating HUD badge (`900ms` auto-fade) showing active view mode, plus explicit toolbar toggle buttons for touch devices.

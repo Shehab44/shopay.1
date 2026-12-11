@@ -146,8 +146,18 @@ export const getCachedStorefrontCategories = cache(
   }
 );
 
+export interface MegaMenuProductPreview {
+  id: number;
+  matCode: string;
+  nameAr: string;
+  price: number;
+  compareAtPrice: number | null;
+  mainImageUrl: string | null;
+}
+
 export interface StorefrontCategoryTreeNode extends StorefrontNavCategory {
   productCount: number;
+  featuredProducts: MegaMenuProductPreview[];
   children: StorefrontCategoryTreeNode[];
 }
 
@@ -170,9 +180,21 @@ export const getCachedCategoryTree = cache(
         },
         products: {
           where: STOREFRONT_VISIBLE_WHERE,
-          select: { mainImageUrl: true },
-          take: 1,
-          orderBy: { id: 'desc' },
+          select: {
+            id: true,
+            matCode: true,
+            nameAr: true,
+            price: true,
+            compareAtPrice: true,
+            mainImageUrl: true,
+          },
+          take: 8,
+          orderBy: [
+            { hasImage: 'desc' },
+            { isFeatured: 'desc' },
+            { stockQuantity: 'desc' },
+            { id: 'desc' },
+          ],
         },
       },
     });
@@ -190,6 +212,14 @@ export const getCachedCategoryTree = cache(
         previewImageUrl: cat.products?.[0]?.mainImageUrl ?? null,
         displayOrder: cat.displayOrder,
         productCount: cat._count.products,
+        featuredProducts: cat.products.map((p) => ({
+          id: p.id,
+          matCode: p.matCode,
+          nameAr: p.nameAr,
+          price: p.price,
+          compareAtPrice: p.compareAtPrice,
+          mainImageUrl: p.mainImageUrl,
+        })),
         children: [],
       });
     }

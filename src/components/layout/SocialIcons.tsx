@@ -126,9 +126,9 @@ export function SocialLinks({
       ? "w-9 h-9 rounded-lg bg-white/10 hover:bg-[#B87333] text-white flex items-center justify-center transition-colors"
       : variant === "mobile"
       ? "w-9 h-9 rounded-full bg-white border border-stone-200/90 hover:border-[#B87333] hover:text-[#B87333] text-[#5C4033] flex items-center justify-center transition-colors"
-      : "text-white/85 hover:text-[#E5B887] transition-colors inline-flex items-center justify-center";
+      : "text-white opacity-90 hover:opacity-100 transition-opacity duration-150 inline-flex items-center justify-center";
 
-  const iconClass = variant === "announcement" ? "w-3.5 h-3.5" : "w-4 h-4";
+  const iconClass = "w-4 h-4";
 
   return (
     <div
