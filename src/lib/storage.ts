@@ -8,6 +8,49 @@ export type ImagePreset = 'product' | 'category' | 'banner' | 'social' | 'genera
 export type StorageErrorCode = 'CONFIG_ERROR' | 'INVALID_IMAGE' | 'UPLOAD_FAILED';
 
 export const MAX_UPLOAD_INPUT_BYTES = 10 * 1024 * 1024; // 10 MB before compression
+export const MAX_UPLOAD_REQUEST_BYTES = 12 * 1024 * 1024; // 12 MB multipart envelope ceiling
+export const MAX_IMAGE_INPUT_PIXELS = 40_000_000; // ~6324x6324 max pixels (anti-decompression-bomb)
+
+/**
+ * Verifies raw binary magic bytes for supported image formats (JPEG, PNG, WebP, GIF, AVIF/HEIF)
+ * before decoding with sharp so mismatched/empty MIME headers cannot slip through.
+ */
+export function hasValidImageMagicBytes(buffer: Buffer): boolean {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return true;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return true;
+  }
+  // GIF: GIF87a or GIF89a
+  const gifSig = buffer.subarray(0, 6).toString('ascii');
+  if (gifSig === 'GIF87a' || gifSig === 'GIF89a') return true;
+  // WebP: RIFF....WEBP
+  if (
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return true;
+  }
+  // AVIF / HEIF (ISO BMFF): ....ftyp(avif|avis|heic|heix|mif1)
+  if (buffer.subarray(4, 8).toString('ascii') === 'ftyp') {
+    const brand = buffer.subarray(8, 12).toString('ascii');
+    if (['avif', 'avis', 'heic', 'heix', 'mif1', 'msf1'].includes(brand)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export const ALLOWED_UPLOAD_MIME_TYPES = new Set([
   'image/jpeg',
@@ -242,13 +285,24 @@ export async function optimizeImageBuffer(
     throw new StorageError('INVALID_IMAGE', 'ملف الصورة فارغ أو غير صالح', 400);
   }
 
+  if (!hasValidImageMagicBytes(buffer)) {
+    throw new StorageError(
+      'INVALID_IMAGE',
+      'صيغة الملف غير مدعومة كصورة صالحة. يرجى رفع صورة بصيغة JPEG أو PNG أو WebP.',
+      400
+    );
+  }
+
   let metadata: Metadata;
   try {
-    metadata = await sharp(buffer, { failOn: 'truncated' }).metadata();
+    metadata = await sharp(buffer, {
+      failOn: 'truncated',
+      limitInputPixels: MAX_IMAGE_INPUT_PIXELS,
+    }).metadata();
   } catch {
     throw new StorageError(
       'INVALID_IMAGE',
-      'ملف الصورة تالف أو غير مدعوم. يرجى رفع صورة صالحة بصيغة JPEG أو PNG أو WebP.',
+      'ملف الصورة تالف أو يتجاوز الأبعاد المسموحة. يرجى رفع صورة صالحة بصيغة JPEG أو PNG أو WebP.',
       400
     );
   }
@@ -279,7 +333,11 @@ export async function optimizeImageBuffer(
   try {
     // .rotate() corrects EXIF phone orientation automatically;
     // omitting .withMetadata() strips heavy EXIF/IPTC/XMP metadata from the output.
-    const { data, info } = await sharp(buffer, { failOn: 'truncated' })
+    const { data, info } = await sharp(buffer, {
+      failOn: 'truncated',
+      limitInputPixels: MAX_IMAGE_INPUT_PIXELS,
+      sequentialRead: true,
+    })
       .rotate()
       .resize(resizeOptions)
       .webp({ quality: presetConfig.quality })

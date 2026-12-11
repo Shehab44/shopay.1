@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import bcrypt from "bcrypt";
-import { registerCache, checkRateLimit } from "@/lib/rateLimit";
+import { registerCache, checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import {
   buildPhoneLookupCandidates,
   isValidLebanesePhone,
@@ -14,11 +14,7 @@ const BCRYPT_CUSTOMER_ROUNDS = 12;
 
 export async function POST(request: Request) {
   try {
-    const rawFwd =
-      request.headers.get("x-forwarded-for") ||
-      request.headers.get("x-real-ip") ||
-      "unknown-ip";
-    const ip = rawFwd.split(",")[0].trim() || "unknown-ip";
+    const ip = getClientIp(request);
 
     // Rate Limiting: max 5 registration requests per 15 minutes per IP
     const ipRate = checkRateLimit(registerCache, `register_ip_${ip}`, 5);

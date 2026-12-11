@@ -6,6 +6,7 @@ import {
   type BannerPlacement,
   isBannerPlacement,
   parseCollageImages,
+  sanitizeSafeUrl,
 } from '@/lib/home-sections';
 
 function parseOptionalDate(raw: unknown): { ok: true; value: Date | null } | { ok: false } {
@@ -169,10 +170,11 @@ export async function POST(request: Request) {
         ? body.ctaText.trim().slice(0, 80)
         : null;
 
-    const linkUrl =
-      typeof body.linkUrl === 'string' && body.linkUrl.trim() !== ''
-        ? body.linkUrl.trim().slice(0, 500)
-        : null;
+    const linkUrlParsed = sanitizeSafeUrl(body.linkUrl, 500);
+    if (!linkUrlParsed.ok) {
+      return NextResponse.json({ error: linkUrlParsed.error }, { status: 400 });
+    }
+    const linkUrl = linkUrlParsed.value;
 
     let displayOrder = 0;
     if (body.displayOrder !== undefined && body.displayOrder !== null && body.displayOrder !== '') {

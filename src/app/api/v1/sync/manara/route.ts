@@ -4,6 +4,15 @@ import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { getManaraSyncConfig } from '@/lib/env';
 import { getStoreSettings } from '@/lib/store-settings';
+import {
+  clearBruteForceLock,
+  getClientIp,
+  isBruteForceLocked,
+  manaraSyncFailCache,
+  recordFailedLoginAttempt,
+} from '@/lib/rateLimit';
+
+const MANARA_SYNC_MAX_AUTH_FAILS = 10;
 
 const MAX_BATCH_SIZE = 500;
 const MAX_PRESENT_CODES_LIMIT = 50000;
@@ -153,6 +162,23 @@ export async function POST(request: Request) {
       );
     }
 
+    const ip = getClientIp(request);
+    const syncAuthLockKey = `manara_sync_fail_${ip}`;
+    const lockState = isBruteForceLocked(
+      manaraSyncFailCache,
+      syncAuthLockKey,
+      MANARA_SYNC_MAX_AUTH_FAILS
+    );
+    if (lockState.locked) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Too Many Requests: sync authentication temporarily locked for 15 minutes',
+        },
+        { status: 429 }
+      );
+    }
+
     const providedKey = extractProvidedSyncSecret(request);
     const isAuthorized =
       Boolean(providedKey) &&
@@ -161,11 +187,27 @@ export async function POST(request: Request) {
       );
 
     if (!isAuthorized) {
+      const failState = recordFailedLoginAttempt(
+        manaraSyncFailCache,
+        syncAuthLockKey,
+        MANARA_SYNC_MAX_AUTH_FAILS
+      );
+      if (failState.locked) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Too Many Requests: sync authentication locked after repeated failures',
+          },
+          { status: 429 }
+        );
+      }
       return NextResponse.json(
         { success: false, error: 'Unauthorized: invalid or missing sync secret' },
         { status: 401 }
       );
     }
+
+    clearBruteForceLock(manaraSyncFailCache, syncAuthLockKey);
 
     // 2. Parse & Validate Top-Level JSON Payload
     let body: ManaraSyncRequestBody;

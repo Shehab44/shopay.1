@@ -6,11 +6,14 @@ import { isValidProductImageUrl } from '@/lib/storefront-stock';
 import {
   ALLOWED_UPLOAD_MIME_TYPES,
   MAX_UPLOAD_INPUT_BYTES,
+  MAX_UPLOAD_REQUEST_BYTES,
   StorageError,
   deleteImageByUrl,
   getActiveStorageProvider,
+  hasValidImageMagicBytes,
   uploadOptimizedImage,
 } from '@/lib/storage';
+import { checkRateLimit, getClientIp, uploadCache } from '@/lib/rateLimit';
 
 type ProductImageType = 'STUDIO_WHITE' | 'LIFESTYLE';
 
@@ -115,6 +118,26 @@ export async function POST(
     const authResult = await requireRoles(['ADMIN', 'PHOTOGRAPHER']);
     if (authResult instanceof NextResponse) return authResult;
 
+    const ip = getClientIp(request);
+    const rate = checkRateLimit(uploadCache, `prod_upload_${authResult.user.id}_${ip}`, 40);
+    if (!rate.success) {
+      return NextResponse.json(
+        { error: 'تم تجاوز الحد الأقصى لرفع الصور في الدقيقة. يرجى الانتظار قليلاً.' },
+        { status: 429 }
+      );
+    }
+
+    const rawContentLength = request.headers.get('content-length');
+    if (rawContentLength) {
+      const parsedLength = Number(rawContentLength);
+      if (Number.isFinite(parsedLength) && parsedLength > MAX_UPLOAD_REQUEST_BYTES) {
+        return NextResponse.json(
+          { error: 'حجم الطلب يتجاوز الحد الأقصى المسموح (12MB)' },
+          { status: 413 }
+        );
+      }
+    }
+
     // 2. Fail Closed: Verify active storage provider configuration
     getActiveStorageProvider();
 
@@ -169,6 +192,13 @@ export async function POST(
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    if (!hasValidImageMagicBytes(buffer)) {
+      return NextResponse.json(
+        { error: 'توقيع الملف غير صالح كصورة. يرجى رفع صورة حقيقية بصيغة JPEG أو PNG أو WebP' },
+        { status: 400 }
+      );
+    }
 
     // 5. Optimize (EXIF rotate + strip metadata + 1200x1200 WebP) and Upload
     const uploadResult = await uploadOptimizedImage({
@@ -244,6 +274,8 @@ export async function POST(
     // 7. Always revalidate storefront and admin caches even for 2nd/3rd gallery images
     revalidateProductMediaPaths(id, product.matCode);
 
+    const isPhotographer = authResult.role === 'PHOTOGRAPHER';
+
     return NextResponse.json({
       success: true,
       imageUrl: uploadResult.url,
@@ -252,8 +284,12 @@ export async function POST(
       bytes: uploadResult.bytes,
       width: uploadResult.width,
       height: uploadResult.height,
-      autoPublished: canAutoPublish,
-      awaitingPricing: product.price <= 0,
+      ...(isPhotographer
+        ? {}
+        : {
+            autoPublished: canAutoPublish,
+            awaitingPricing: product.price <= 0,
+          }),
     });
   } catch (error: unknown) {
     console.error('Upload image error:', error);
@@ -274,7 +310,6 @@ export async function POST(
         error:
           (error instanceof Error ? error.message : String(error)) ||
           'حدث خطأ أثناء رفع الصورة',
-        stack: error instanceof Error ? error.stack : String(error),
       },
       { status: 500 }
     );

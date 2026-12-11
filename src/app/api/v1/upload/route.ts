@@ -3,10 +3,13 @@ import { requireAdmin } from '@/lib/auth-guard';
 import {
   ALLOWED_UPLOAD_MIME_TYPES,
   MAX_UPLOAD_INPUT_BYTES,
+  MAX_UPLOAD_REQUEST_BYTES,
   StorageError,
   getActiveStorageProvider,
+  hasValidImageMagicBytes,
   uploadOptimizedImage,
 } from '@/lib/storage';
+import { checkRateLimit, getClientIp, uploadCache } from '@/lib/rateLimit';
 
 type UploadRoutePreset = 'category' | 'banner' | 'social' | 'general';
 
@@ -46,6 +49,27 @@ export async function POST(request: Request) {
     const authResult = await requireAdmin();
     if (authResult instanceof NextResponse) return authResult;
 
+    const ip = getClientIp(request);
+    const rate = checkRateLimit(uploadCache, `upload_${authResult.user.id}_${ip}`, 40);
+    if (!rate.success) {
+      return NextResponse.json(
+        { error: 'تم تجاوز الحد الأقصى لرفع الصور في الدقيقة. يرجى الانتظار قليلاً.' },
+        { status: 429 }
+      );
+    }
+
+    // Reject oversized request payloads BEFORE buffering multipart formData
+    const rawContentLength = request.headers.get('content-length');
+    if (rawContentLength) {
+      const parsedLength = Number(rawContentLength);
+      if (Number.isFinite(parsedLength) && parsedLength > MAX_UPLOAD_REQUEST_BYTES) {
+        return NextResponse.json(
+          { error: 'حجم الطلب يتجاوز الحد الأقصى المسموح (12MB)' },
+          { status: 413 }
+        );
+      }
+    }
+
     // Fail-closed: verify active storage provider credentials before reading file bytes
     getActiveStorageProvider();
 
@@ -73,11 +97,12 @@ export async function POST(request: Request) {
     if (file.size > MAX_UPLOAD_INPUT_BYTES) {
       return NextResponse.json(
         { error: 'حجم الصورة يتجاوز الحد الأقصى المسموح (10MB قبل الضغط)' },
-        { status: 400 }
+        { status: 413 }
       );
     }
 
-    if (file.type && !ALLOWED_UPLOAD_MIME_TYPES.has(file.type.toLowerCase())) {
+    const declaredMime = (file.type || '').trim().toLowerCase();
+    if (declaredMime && !ALLOWED_UPLOAD_MIME_TYPES.has(declaredMime)) {
       return NextResponse.json(
         { error: 'صيغة الملف غير مدعومة. يرجى رفع صورة بصيغة JPEG أو PNG أو WebP' },
         { status: 400 }
@@ -86,6 +111,14 @@ export async function POST(request: Request) {
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    // Strictly verify binary image magic bytes (never allow empty MIME bypass)
+    if (!hasValidImageMagicBytes(buffer)) {
+      return NextResponse.json(
+        { error: 'توقيع الملف غير صالح كصورة. يرجى رفع صورة حقيقية بصيغة JPEG أو PNG أو WebP' },
+        { status: 400 }
+      );
+    }
 
     const uploadResult = await uploadOptimizedImage({
       buffer,

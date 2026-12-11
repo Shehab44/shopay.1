@@ -3,17 +3,14 @@ import bcrypt from "bcrypt";
 import prisma from "@/lib/db";
 import { isStaffRole, normalizeRole } from "@/lib/roles";
 import { OTP_PURPOSE_PASSWORD_RESET, verifyEmailOtp } from "@/lib/otp";
+import { getClientIp } from "@/lib/rateLimit";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BCRYPT_CUSTOMER_ROUNDS = 12;
 
 export async function POST(request: Request) {
   try {
-    const rawFwd =
-      request.headers.get("x-forwarded-for") ||
-      request.headers.get("x-real-ip") ||
-      "unknown-ip";
-    const ip = rawFwd.split(",")[0].trim() || "unknown-ip";
+    const ip = getClientIp(request);
 
     const body: {
       email?: unknown;

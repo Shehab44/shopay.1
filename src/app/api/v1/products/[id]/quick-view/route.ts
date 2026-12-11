@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
+import { checkRateLimit, getClientIp, quickViewCache } from '@/lib/rateLimit';
 
 const QUICK_VIEW_SELECT = {
   id: true,
@@ -39,10 +40,19 @@ const QUICK_VIEW_SELECT = {
 } satisfies Prisma.ProductSelect;
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const ip = getClientIp(request);
+    const rate = checkRateLimit(quickViewCache, `qv_${ip}`, 90);
+    if (!rate.success) {
+      return NextResponse.json(
+        { success: false, error: 'طلبات كثيرة جداً. يرجى الانتظار قليلاً.' },
+        { status: 429 }
+      );
+    }
+
     const { id } = await params;
     const rawIdentifier = decodeURIComponent(id || '').trim();
 

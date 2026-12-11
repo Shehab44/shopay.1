@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/db";
-import { checkRateLimit, contactMessageCache } from "@/lib/rateLimit";
+import { checkRateLimit, contactMessageCache, getClientIp } from "@/lib/rateLimit";
 import { sendAdminContactNotificationEmail } from "@/lib/email";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -43,9 +43,7 @@ export async function submitContactForm(data: {
 
   // 2. Per-IP Rate Limit (Max 5 messages per 15 minutes)
   const hdrs = await headers();
-  const rawFwd =
-    hdrs.get("x-forwarded-for") || hdrs.get("x-real-ip") || "unknown-ip";
-  const ip = rawFwd.split(",")[0].trim() || "unknown-ip";
+  const ip = getClientIp(hdrs);
   const rate = checkRateLimit(
     contactMessageCache,
     `contact_ip_${ip}`,

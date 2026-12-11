@@ -85,7 +85,37 @@ export async function PATCH(
 
         const previousStatus = existingOrder.status;
 
-        // Aggregate positive quantities per productId
+        // Idempotent no-op if status is unchanged
+        if (previousStatus === nextStatus) {
+          const currentOrder = await tx.order.findUnique({
+            where: { id: orderId },
+          });
+          return {
+            updatedOrder: currentOrder,
+            affectedMatCodes: [] as string[],
+            stockAdjusted: false,
+          };
+        }
+
+        // Atomic optimistic status lock FIRST to prevent Double Restock / Double Deduct races
+        const lockResult = await tx.order.updateMany({
+          where: {
+            id: orderId,
+            status: previousStatus,
+          },
+          data: {
+            status: nextStatus,
+          },
+        });
+
+        if (lockResult.count !== 1) {
+          throw new OrderStatusTransitionError(
+            "تم تعديل حالة الطلب مسبقاً، يرجى تحديث الصفحة",
+            409
+          );
+        }
+
+        // Aggregate positive quantities per productId in deterministic ascending order (prevents deadlocks)
         const quantityByProduct = new Map<number, number>();
         const matCodes = new Set<string>();
         for (const item of existingOrder.items) {
@@ -100,22 +130,26 @@ export async function PATCH(
           }
         }
 
+        const sortedQuantityEntries = Array.from(quantityByProduct.entries()).sort(
+          (a, b) => a[0] - b[0]
+        );
+
         let didAdjustStock = false;
 
         // Case 1: Active -> Cancelled => Restore reserved/deducted stock atomically
         if (previousStatus !== "cancelled" && nextStatus === "cancelled") {
-          for (const [productId, qty] of quantityByProduct.entries()) {
+          for (const [productId, qty] of sortedQuantityEntries) {
             await tx.product.updateMany({
               where: { id: productId },
               data: { stockQuantity: { increment: qty } },
             });
           }
-          didAdjustStock = quantityByProduct.size > 0;
+          didAdjustStock = sortedQuantityEntries.length > 0;
         }
 
         // Case 2: Cancelled -> Active => Verify sufficient stock (409 on shortage), then re-deduct
         if (previousStatus === "cancelled" && nextStatus !== "cancelled") {
-          const productIds = Array.from(quantityByProduct.keys());
+          const productIds = sortedQuantityEntries.map(([pid]) => pid);
           const freshProducts = await tx.product.findMany({
             where: { id: { in: productIds } },
             select: {
@@ -130,7 +164,7 @@ export async function PATCH(
           const productMap = new Map(freshProducts.map((p) => [p.id, p]));
 
           // Pre-check availability across all items before mutating any row
-          for (const [productId, qty] of quantityByProduct.entries()) {
+          for (const [productId, qty] of sortedQuantityEntries) {
             const product = productMap.get(productId);
             if (!product) {
               throw new OrderStatusTransitionError(
@@ -147,17 +181,23 @@ export async function PATCH(
             }
           }
 
-          // Atomic decrement (prevents race condition & negative stock)
-          for (const [productId, qty] of quantityByProduct.entries()) {
+          // Atomic decrement in ascending productId order (prevents race condition, deadlocks & negative stock)
+          for (const [productId, qty] of sortedQuantityEntries) {
             const product = productMap.get(productId)!;
 
             if (product.allowOutOfStockOrder) {
               const safeDec = Math.min(Math.max(0, product.stockQuantity), qty);
               if (safeDec > 0) {
-                await tx.product.updateMany({
+                const decRes = await tx.product.updateMany({
                   where: { id: productId, stockQuantity: { gte: safeDec } },
                   data: { stockQuantity: { decrement: safeDec } },
                 });
+                if (decRes.count === 0) {
+                  await tx.product.updateMany({
+                    where: { id: productId, stockQuantity: { gt: 0, lte: qty } },
+                    data: { stockQuantity: 0 },
+                  });
+                }
               }
             } else {
               const result = await tx.product.updateMany({
@@ -178,12 +218,11 @@ export async function PATCH(
               }
             }
           }
-          didAdjustStock = quantityByProduct.size > 0;
+          didAdjustStock = sortedQuantityEntries.length > 0;
         }
 
-        const updated = await tx.order.update({
+        const updated = await tx.order.findUnique({
           where: { id: orderId },
-          data: { status: nextStatus },
         });
 
         return {

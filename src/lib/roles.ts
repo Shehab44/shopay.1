@@ -73,9 +73,14 @@ export function canAccessAdminApi(
     if (pathname === '/api/v1/admin/products' && upperMethod === 'GET') {
       return true;
     }
-    // Upload or delete product images
+    // View, upload, update (main/type/order), or delete product images
     if (/^\/api\/v1\/admin\/products\/\d+\/image$/.test(pathname)) {
-      return upperMethod === 'POST' || upperMethod === 'DELETE';
+      return (
+        upperMethod === 'GET' ||
+        upperMethod === 'POST' ||
+        upperMethod === 'PATCH' ||
+        upperMethod === 'DELETE'
+      );
     }
     // View or edit product (nameAr & description only - enforced in route handler)
     if (/^\/api\/v1\/admin\/products\/\d+$/.test(pathname)) {

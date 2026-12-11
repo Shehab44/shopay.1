@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { trackOrderCache, checkRateLimit } from '@/lib/rateLimit';
+import { trackOrderCache, checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 /**
  * Normalizes Lebanese phone numbers for resilient matching:
@@ -27,11 +27,7 @@ function normalizeLebanesePhone(raw: string): string {
 
 export async function POST(request: Request) {
   try {
-    const rawFwd =
-      request.headers.get('x-forwarded-for') ||
-      request.headers.get('x-real-ip') ||
-      'unknown-ip';
-    const ip = rawFwd.split(',')[0].trim() || 'unknown-ip';
+    const ip = getClientIp(request);
     const rate = checkRateLimit(trackOrderCache, `track_${ip}`, 15);
     if (!rate.success) {
       return NextResponse.json(

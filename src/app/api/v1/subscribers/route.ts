@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { checkRateLimit, subscriberCache } from '@/lib/rateLimit';
+import { checkRateLimit, getClientIp, subscriberCache } from '@/lib/rateLimit';
 import {
   SUBSCRIBER_CHANNELS,
   SUBSCRIBER_SOURCES,
@@ -9,17 +9,6 @@ import {
 } from '@/lib/home-sections';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp;
-  return 'unknown';
-}
 
 function normalizeWhatsAppPhone(raw: string): string | null {
   const digits = raw.replace(/\D/g, '');

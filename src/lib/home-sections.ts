@@ -128,6 +128,52 @@ export interface HomeSectionConfig {
   marqueeItems?: string[];
 }
 
+/**
+ * Validates and sanitizes navigation / CTA URLs against javascript:, data:, vbscript:,
+ * and protocol-relative (//evil.com) XSS/open-redirect vectors.
+ * Allows ONLY root-relative paths starting with "/" (not "//") or http(s):// URLs.
+ */
+export function sanitizeSafeUrl(
+  raw: unknown,
+  maxLen = 500
+): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (raw === undefined || raw === null || raw === '') {
+    return { ok: true, value: null };
+  }
+  if (typeof raw !== 'string') {
+    return { ok: false, error: 'الرابط يجب أن يكون نصاً صالحاً' };
+  }
+  const trimmed = raw.trim().slice(0, maxLen);
+  if (!trimmed) {
+    return { ok: true, value: null };
+  }
+  // Reject control characters or whitespace-smuggled protocols
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) {
+    return { ok: false, error: 'الرابط يحتوي على أحرف غير مسموحة' };
+  }
+  if (trimmed.startsWith('/')) {
+    if (trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+      return {
+        ok: false,
+        error: 'الرابط الداخلي يجب أن يبدأ بـ / بشكل صحيح (غير مسموح بـ //)',
+      };
+    }
+    return { ok: true, value: trimmed };
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return { ok: true, value: parsed.toString().slice(0, maxLen) };
+    }
+  } catch {
+    // Fall through to rejection
+  }
+  return {
+    ok: false,
+    error: 'الرابط غير آمن. يجب أن يبدأ بـ / أو https:// أو http:// فقط',
+  };
+}
+
 export function isHomeSectionType(value: unknown): value is HomeSectionType {
   return (
     typeof value === 'string' &&
@@ -140,7 +186,12 @@ export function parseHomeSectionConfig(raw: string | null | undefined): HomeSect
   try {
     const parsed: unknown = JSON.parse(raw);
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as HomeSectionConfig;
+      const cfg = parsed as HomeSectionConfig;
+      if (cfg.ctaHref !== undefined) {
+        const checked = sanitizeSafeUrl(cfg.ctaHref, 240);
+        cfg.ctaHref = checked.ok ? checked.value ?? undefined : undefined;
+      }
+      return cfg;
     }
     return {};
   } catch {
@@ -262,11 +313,13 @@ export function sanitizeHomeSectionConfig(
       return {
         terms: toStringArray(input.terms, 20, 60),
       };
-    case 'SHOWROOM_COLLAGE':
+    case 'SHOWROOM_COLLAGE': {
+      const safeHref = sanitizeSafeUrl(input.ctaHref, 240);
       return {
         ctaLabel: toCleanString(input.ctaLabel, 60),
-        ctaHref: toCleanString(input.ctaHref, 240),
+        ctaHref: safeHref.ok ? safeHref.value ?? undefined : undefined,
       };
+    }
     case 'FEATURED_COLLECTIONS_SPLIT':
       return {
         categoryIds: toIdArray(input.categoryIds, 4),

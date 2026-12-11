@@ -88,8 +88,32 @@ export const STOREFRONT_VISIBLE_WHERE: Prisma.ProductWhereInput = {
   ],
 };
 
-const STOREFRONT_CARD_INCLUDE = {
-  category: true,
+/**
+ * Fail-Closed public product select for storefront listings & carousels.
+ * Explicitly excludes costPrice, manaraBasePrice, isPriceLocked, isNameLocked, isReviewed.
+ */
+export const STOREFRONT_CARD_SELECT = {
+  id: true,
+  matCode: true,
+  nameAr: true,
+  categoryId: true,
+  subCategoryLabel: true,
+  mainImageUrl: true,
+  hasImage: true,
+  price: true,
+  compareAtPrice: true,
+  stockQuantity: true,
+  allowOutOfStockOrder: true,
+  isFeatured: true,
+  createdAt: true,
+  category: {
+    select: {
+      id: true,
+      codePrefix: true,
+      nameAr: true,
+      nameEn: true,
+    },
+  },
   images: {
     select: {
       url: true,
@@ -99,7 +123,7 @@ const STOREFRONT_CARD_INCLUDE = {
     orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
     take: 3,
   },
-} satisfies Prisma.ProductInclude;
+} satisfies Prisma.ProductSelect;
 
 export interface StorefrontNavCategory {
   id: number;
@@ -419,7 +443,7 @@ export async function findStorefrontProductsStockFirst({
     const inStockTake = Math.min(take, inStockCount - skip);
     const inStockItems = await prisma.product.findMany({
       where: inStockWhere,
-      include: STOREFRONT_CARD_INCLUDE,
+      select: STOREFRONT_CARD_SELECT,
       orderBy,
       skip,
       take: inStockTake,
@@ -432,7 +456,7 @@ export async function findStorefrontProductsStockFirst({
     const oosSkip = Math.max(0, skip - inStockCount);
     const oosItems = await prisma.product.findMany({
       where: outOfStockWhere,
-      include: STOREFRONT_CARD_INCLUDE,
+      select: STOREFRONT_CARD_SELECT,
       orderBy,
       skip: oosSkip,
       take: remaining,
@@ -464,7 +488,7 @@ const getCachedDiscountedProducts = cache(async () => {
         { compareAtPrice: { not: null, gt: 0 } },
       ],
     },
-    include: STOREFRONT_CARD_INCLUDE,
+    select: STOREFRONT_CARD_SELECT,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
 
@@ -538,7 +562,7 @@ export async function findMostOrderedStorefrontProducts(take = 8) {
         { id: { in: rankedIds } },
       ],
     },
-    include: STOREFRONT_CARD_INCLUDE,
+    select: STOREFRONT_CARD_SELECT,
   });
 
   products.sort((a, b) => {

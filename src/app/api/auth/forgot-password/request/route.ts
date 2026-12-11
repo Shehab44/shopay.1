@@ -8,6 +8,7 @@ import {
   createEmailOtpRecord,
 } from "@/lib/otp";
 import { sendPasswordResetOtpEmail } from "@/lib/email";
+import { getClientIp } from "@/lib/rateLimit";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,11 +17,7 @@ const GENERIC_SUCCESS_MESSAGE =
 
 export async function POST(request: Request) {
   try {
-    const rawFwd =
-      request.headers.get("x-forwarded-for") ||
-      request.headers.get("x-real-ip") ||
-      "unknown-ip";
-    const ip = rawFwd.split(",")[0].trim() || "unknown-ip";
+    const ip = getClientIp(request);
 
     const body: { email?: unknown } = await request.json().catch(() => ({}));
     const email =

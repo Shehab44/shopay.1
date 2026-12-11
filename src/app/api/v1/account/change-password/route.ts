@@ -2,12 +2,33 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import prisma from "@/lib/db";
 import { requireCustomerApi } from "@/lib/customer-auth";
+import {
+  changePasswordCache,
+  checkRateLimit,
+  getClientIp,
+} from "@/lib/rateLimit";
 
 const BCRYPT_CUSTOMER_ROUNDS = 12;
 
 export async function POST(request: Request) {
   const auth = await requireCustomerApi();
   if (auth instanceof NextResponse) return auth;
+
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(
+    changePasswordCache,
+    `chg_pwd_${auth.id}_${ip}`,
+    5
+  );
+  if (!rate.success) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "محاولات كثيرة جداً لتغيير كلمة المرور. يرجى المحاولة بعد 15 دقيقة.",
+      },
+      { status: 429 }
+    );
+  }
 
   try {
     const body: { currentPassword?: unknown; newPassword?: unknown } =

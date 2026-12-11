@@ -13,9 +13,21 @@ import {
   isValidLebanesePhone,
   toCanonicalLebanesePhone,
 } from "@/lib/phone";
-import { checkRateLimit, guestOrderCache } from "@/lib/rateLimit";
+import {
+  checkRateLimit,
+  customerOrderCache,
+  getClientIp,
+  guestOrderCache,
+} from "@/lib/rateLimit";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_ORDER_ITEMS = 50;
+const MAX_ITEM_QUANTITY = 99;
+const MAX_NAME_LEN = 100;
+const MAX_CITY_LEN = 80;
+const MAX_AREA_LEN = 80;
+const MAX_ADDRESS_LEN = 300;
+const MAX_NOTES_LEN = 500;
 
 class OrderValidationError extends Error {
   status = 400;
@@ -39,16 +51,25 @@ export async function POST(request: Request) {
     const session = await getServerSession(authOptions);
     let authenticatedCustomer: AuthorizedCustomer | null = null;
 
+    const ip = getClientIp(request);
+
     if (session?.user) {
       const auth = await requireCustomerApi();
       if (auth instanceof NextResponse) return auth;
       authenticatedCustomer = auth;
+
+      const customerRate = checkRateLimit(
+        customerOrderCache,
+        `customer_order_${auth.id}_${ip}`,
+        15
+      );
+      if (!customerRate.success) {
+        return NextResponse.json(
+          { error: "طلبات كثيرة جداً. يرجى المحاولة بعد 15 دقيقة." },
+          { status: 429 }
+        );
+      }
     } else {
-      const rawFwd =
-        request.headers.get("x-forwarded-for") ||
-        request.headers.get("x-real-ip") ||
-        "unknown-ip";
-      const ip = rawFwd.split(",")[0].trim() || "unknown-ip";
       const guestRate = checkRateLimit(
         guestOrderCache,
         `guest_order_ip_${ip}`,
@@ -115,6 +136,48 @@ export async function POST(request: Request) {
       );
     }
 
+    if (name.length > MAX_NAME_LEN) {
+      return NextResponse.json(
+        { error: `الاسم الكامل يجب ألا يتجاوز ${MAX_NAME_LEN} حرفاً` },
+        { status: 400 }
+      );
+    }
+
+    if (city.length > MAX_CITY_LEN) {
+      return NextResponse.json(
+        { error: `اسم المدينة يجب ألا يتجاوز ${MAX_CITY_LEN} حرفاً` },
+        { status: 400 }
+      );
+    }
+
+    if (typeof body.area === "string" && body.area.trim().length > MAX_AREA_LEN) {
+      return NextResponse.json(
+        { error: `اسم المنطقة يجب ألا يتجاوز ${MAX_AREA_LEN} حرفاً` },
+        { status: 400 }
+      );
+    }
+
+    if (address.length > MAX_ADDRESS_LEN) {
+      return NextResponse.json(
+        { error: `العنوان التفصيلي يجب ألا يتجاوز ${MAX_ADDRESS_LEN} حرفاً` },
+        { status: 400 }
+      );
+    }
+
+    if (notes && notes.length > MAX_NOTES_LEN) {
+      return NextResponse.json(
+        { error: `الملاحظات يجب ألا تتجاوز ${MAX_NOTES_LEN} حرفاً` },
+        { status: 400 }
+      );
+    }
+
+    if (body.items.length > MAX_ORDER_ITEMS) {
+      return NextResponse.json(
+        { error: `الحد الأقصى هو ${MAX_ORDER_ITEMS} صنفاً في الطلب الواحد` },
+        { status: 400 }
+      );
+    }
+
     if (!authenticatedCustomer && !isValidLebanesePhone(rawPhone)) {
       return NextResponse.json(
         { error: "يرجى إدخال رقم هاتف لبناني صحيح لتأكيد التوصيل" },
@@ -161,12 +224,12 @@ export async function POST(request: Request) {
       if (
         typeof quantity !== "number" ||
         !Number.isInteger(quantity) ||
-        quantity <= 0
+        quantity <= 0 ||
+        quantity > MAX_ITEM_QUANTITY
       ) {
         return NextResponse.json(
           {
-            error:
-              "كمية المنتج غير صالحة، يجب أن تكون رقماً صحيحاً أكبر من صفر",
+            error: `كمية المنتج غير صالحة، يجب أن تكون رقماً صحيحاً بين 1 و ${MAX_ITEM_QUANTITY}`,
           },
           { status: 400 }
         );
@@ -175,16 +238,33 @@ export async function POST(request: Request) {
       sanitizedItems.push({ productId: parsedId, quantity });
     }
 
-    // Aggregate quantities by productId to validate against stock
+    // Aggregate quantities by productId to validate against stock & per-item quantity cap
     const productQuantityMap = new Map<number, number>();
     for (const item of sanitizedItems) {
-      productQuantityMap.set(
-        item.productId,
-        (productQuantityMap.get(item.productId) || 0) + item.quantity
+      const nextQty = (productQuantityMap.get(item.productId) || 0) + item.quantity;
+      if (nextQty > MAX_ITEM_QUANTITY) {
+        return NextResponse.json(
+          {
+            error: `الحد الأقصى للكمية هو ${MAX_ITEM_QUANTITY} قطعة لكل صنف`,
+          },
+          { status: 400 }
+        );
+      }
+      productQuantityMap.set(item.productId, nextQty);
+    }
+
+    if (productQuantityMap.size > MAX_ORDER_ITEMS) {
+      return NextResponse.json(
+        { error: `الحد الأقصى هو ${MAX_ORDER_ITEMS} صنفاً في الطلب الواحد` },
+        { status: 400 }
       );
     }
 
-    const productIds = Array.from(productQuantityMap.keys());
+    // Deterministic ascending order prevents PostgreSQL row-lock deadlocks
+    const sortedProductEntries = Array.from(productQuantityMap.entries()).sort(
+      (a, b) => a[0] - b[0]
+    );
+    const productIds = sortedProductEntries.map(([id]) => id);
 
     // 3. Fail Closed Database Verification: Fetch authoritative products
     const dbProducts = await prisma.product.findMany({
@@ -358,32 +438,86 @@ export async function POST(request: Request) {
         },
       });
 
-      // Atomically decrement inventory (respecting allowOutOfStockOrder override)
-      for (const [productId, qtyToDecrement] of productQuantityMap.entries()) {
+      // Atomically decrement inventory in ascending productId order (prevents deadlocks & negative stock)
+      for (const [productId, qtyToDecrement] of sortedProductEntries) {
         const dbProduct = dbProductMap.get(productId)!;
 
         if (dbProduct.allowOutOfStockOrder) {
-          const decrementAmount = Math.min(
-            Math.max(0, dbProduct.stockQuantity),
-            qtyToDecrement
-          );
-          const updateResult = await tx.product.updateMany({
-            where: {
-              id: productId,
+          // Re-read authoritative stock inside transaction to avoid stale-read race
+          const fresh = await tx.product.findUnique({
+            where: { id: productId },
+            select: {
               isActive: true,
-              price: { gt: 0 },
+              price: true,
               allowOutOfStockOrder: true,
+              stockQuantity: true,
             },
-            data:
-              decrementAmount > 0
-                ? { stockQuantity: { decrement: decrementAmount } }
-                : {},
           });
 
-          if (updateResult.count === 0) {
+          if (
+            !fresh ||
+            !fresh.isActive ||
+            !Number.isFinite(fresh.price) ||
+            fresh.price <= 0 ||
+            !fresh.allowOutOfStockOrder
+          ) {
             throw new OrderValidationError(
               `عذراً، المنتج "${dbProduct.nameAr}" لم يعد متاحاً للطلب`
             );
+          }
+
+          if (fresh.stockQuantity > 0) {
+            const decrementAmount = Math.min(
+              fresh.stockQuantity,
+              qtyToDecrement
+            );
+            const updateResult = await tx.product.updateMany({
+              where: {
+                id: productId,
+                isActive: true,
+                price: { gt: 0 },
+                allowOutOfStockOrder: true,
+                stockQuantity: { gte: decrementAmount },
+              },
+              data: {
+                stockQuantity: { decrement: decrementAmount },
+              },
+            });
+
+            if (updateResult.count === 0) {
+              // Concurrent order reduced stock below decrementAmount; clamp remaining stock safely to 0 (never negative)
+              const clampResult = await tx.product.updateMany({
+                where: {
+                  id: productId,
+                  isActive: true,
+                  price: { gt: 0 },
+                  allowOutOfStockOrder: true,
+                  stockQuantity: { gt: 0, lte: qtyToDecrement },
+                },
+                data: { stockQuantity: 0 },
+              });
+
+              if (clampResult.count === 0) {
+                const verifyStillAvailable = await tx.product.findUnique({
+                  where: { id: productId },
+                  select: {
+                    isActive: true,
+                    price: true,
+                    allowOutOfStockOrder: true,
+                  },
+                });
+                if (
+                  !verifyStillAvailable ||
+                  !verifyStillAvailable.isActive ||
+                  verifyStillAvailable.price <= 0 ||
+                  !verifyStillAvailable.allowOutOfStockOrder
+                ) {
+                  throw new OrderValidationError(
+                    `عذراً، المنتج "${dbProduct.nameAr}" لم يعد متاحاً للطلب`
+                  );
+                }
+              }
+            }
           }
         } else {
           const updateResult = await tx.product.updateMany({

@@ -5,8 +5,25 @@ import {
   PRODUCT_IN_STOCK_WHERE,
   PRODUCT_OUT_OF_STOCK_VISIBLE_WHERE,
 } from '@/lib/storefront-stock';
+import {
+  checkRateLimit,
+  getClientIp,
+  searchSuggestionsCache,
+} from '@/lib/rateLimit';
+
+const MAX_SUGGESTION_QUERY_LEN = 80;
+const MAX_SUGGESTION_WORDS = 6;
 
 export async function GET(request: Request) {
+  const ip = getClientIp(request);
+  const rate = checkRateLimit(searchSuggestionsCache, `suggest_${ip}`, 60);
+  if (!rate.success) {
+    return NextResponse.json(
+      { products: [], error: 'طلبات بحث كثيرة جداً. يرجى الانتظار قليلاً.' },
+      { status: 429 }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const query = searchParams.get('q');
 
@@ -14,8 +31,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ products: [] });
   }
 
-  const q = query.trim();
-  const words = q.split(/\s+/).filter(word => word.length > 0);
+  const q = query.trim().slice(0, MAX_SUGGESTION_QUERY_LEN);
+  const words = q
+    .split(/\s+/)
+    .filter((word) => word.length > 0)
+    .slice(0, MAX_SUGGESTION_WORDS);
 
   try {
     const searchConditions: Prisma.ProductWhereInput[] = words.map(word => ({

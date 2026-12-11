@@ -12,6 +12,7 @@ import {
   isBruteForceLocked,
   recordFailedLoginAttempt,
   clearBruteForceLock,
+  getClientIp,
 } from "@/lib/rateLimit";
 import { validateEnv } from "@/lib/env";
 import {
@@ -58,9 +59,7 @@ interface ExtendedSessionUser {
 function extractClientIp(
   req: { headers?: Record<string, unknown> } | undefined
 ): string {
-  const raw = req?.headers?.["x-forwarded-for"] || req?.headers?.["x-real-ip"] || "any-ip";
-  if (Array.isArray(raw)) return String(raw[0] || "any-ip").trim();
-  return String(raw).split(",")[0].trim() || "any-ip";
+  return getClientIp(req);
 }
 
 export const authOptions: NextAuthOptions = {

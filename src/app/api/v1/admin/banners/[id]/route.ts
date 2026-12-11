@@ -7,6 +7,7 @@ import {
   type BannerPlacement,
   isBannerPlacement,
   parseCollageImages,
+  sanitizeSafeUrl,
 } from '@/lib/home-sections';
 
 function parseOptionalDate(raw: unknown): { ok: true; value: Date | null } | { ok: false } {
@@ -198,10 +199,11 @@ export async function PATCH(
     }
 
     if (body.linkUrl !== undefined) {
-      updateData.linkUrl =
-        typeof body.linkUrl === 'string' && body.linkUrl.trim() !== ''
-          ? body.linkUrl.trim().slice(0, 500)
-          : null;
+      const linkUrlParsed = sanitizeSafeUrl(body.linkUrl, 500);
+      if (!linkUrlParsed.ok) {
+        return NextResponse.json({ error: linkUrlParsed.error }, { status: 400 });
+      }
+      updateData.linkUrl = linkUrlParsed.value;
     }
 
     if (body.displayOrder !== undefined) {
