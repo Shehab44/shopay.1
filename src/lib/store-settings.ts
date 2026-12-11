@@ -1,3 +1,4 @@
+import { cache } from "react";
 import prisma from "@/lib/db";
 import {
   OFFICIAL_FACEBOOK_URL,
@@ -53,7 +54,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   announcementText: "توصيل سريع لكافة المناطق اللبنانية • أسعار منافسة وتشكيلة متجددة",
 };
 
-export async function getStoreSettings(): Promise<StoreSettingsData> {
+export const getStoreSettings = cache(async (): Promise<StoreSettingsData> => {
   try {
     const record = await prisma.storeSetting.findUnique({
       where: { id: 1 },
@@ -100,21 +101,23 @@ export async function getStoreSettings(): Promise<StoreSettingsData> {
   } catch {
     return { ...DEFAULT_STORE_SETTINGS };
   }
-}
+});
 
 /**
  * Public-safe store settings for storefront components (excludes internal manaraMarkupPercent).
  */
-export async function getPublicStoreSettings(): Promise<PublicStoreSettings> {
-  const full = await getStoreSettings();
-  return {
-    storeName: full.storeName,
-    storeAddress: full.storeAddress,
-    whatsappNumber: full.whatsappNumber,
-    instagramUrl: full.instagramUrl,
-    tiktokUrl: full.tiktokUrl,
-    facebookUrl: full.facebookUrl,
-    defaultShippingFee: full.defaultShippingFee,
-    announcementText: full.announcementText,
-  };
-}
+export const getPublicStoreSettings = cache(
+  async (): Promise<PublicStoreSettings> => {
+    const full = await getStoreSettings();
+    return {
+      storeName: full.storeName,
+      storeAddress: full.storeAddress,
+      whatsappNumber: full.whatsappNumber,
+      instagramUrl: full.instagramUrl,
+      tiktokUrl: full.tiktokUrl,
+      facebookUrl: full.facebookUrl,
+      defaultShippingFee: full.defaultShippingFee,
+      announcementText: full.announcementText,
+    };
+  }
+);

@@ -100,6 +100,9 @@ export const searchSuggestionsCache = new LRUCache<string, number>(oneMinOptions
 // Cache for Quick View API lookups (Max 90 per 1 min per IP)
 export const quickViewCache = new LRUCache<string, number>(oneMinOptions);
 
+// Cache for MegaMenu Lazy Category Preview lookups (Max 90 per 1 min per IP)
+export const categoryPreviewCache = new LRUCache<string, number>(oneMinOptions);
+
 // Cache for Customer Password Changes (Max 5 per 15 mins per user+IP)
 export const changePasswordCache = new LRUCache<string, number>(fifteenMinOptions);
 

@@ -5,12 +5,58 @@ import Link from "next/link";
 import { ArrowLeft, ChevronLeft, Layers, Package } from "lucide-react";
 import ProductImage from "@/components/ui/ProductImage";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
-import type { StorefrontCategoryTreeNode } from "@/lib/storefront-stock";
+import type {
+  HeaderCategoryNode,
+  MegaMenuProductPreview,
+} from "@/lib/storefront-stock";
+
+const PREVIEW_CACHE_MAX_ENTRIES = 30;
+const PREVIEW_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+interface PreviewCacheEntry {
+  items: MegaMenuProductPreview[];
+  expiresAt: number;
+}
+
+function readPreviewCache(
+  cache: Map<string, PreviewCacheEntry>,
+  slug: string
+): MegaMenuProductPreview[] | null {
+  const entry = cache.get(slug);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    cache.delete(slug);
+    return null;
+  }
+  // Refresh LRU recency order
+  cache.delete(slug);
+  cache.set(slug, entry);
+  return entry.items;
+}
+
+function writePreviewCache(
+  cache: Map<string, PreviewCacheEntry>,
+  slug: string,
+  items: MegaMenuProductPreview[]
+) {
+  if (cache.has(slug)) {
+    cache.delete(slug);
+  } else if (cache.size >= PREVIEW_CACHE_MAX_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) {
+      cache.delete(oldestKey);
+    }
+  }
+  cache.set(slug, {
+    items,
+    expiresAt: Date.now() + PREVIEW_CACHE_TTL_MS,
+  });
+}
 
 interface MegaMenuProps {
   isOpen: boolean;
   isScrolled: boolean;
-  categories: StorefrontCategoryTreeNode[];
+  categories: HeaderCategoryNode[];
   onClose: () => void;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
@@ -28,7 +74,12 @@ export default function MegaMenu({
     categories[0]?.id ?? null
   );
   const [isCrossfading, setIsCrossfading] = useState(false);
+  const [loadedPreview, setLoadedPreview] = useState<{
+    slug: string;
+    items: MegaMenuProductPreview[];
+  } | null>(null);
 
+  const previewCacheRef = useRef<Map<string, PreviewCacheEntry>>(new Map());
   const hoverIntentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -42,6 +93,63 @@ export default function MegaMenu({
   const activeCategory =
     categories.find((cat) => cat.id === activeCategoryId) ?? categories[0] ?? null;
 
+  const subcategories = activeCategory?.children.slice(0, 8) ?? [];
+  const hasSubcategories = subcategories.length > 0;
+  const activeSlug = activeCategory?.codePrefix ?? "";
+
+  // Lazily fetch category product previews only when MegaMenu is open on a leaf category
+  useEffect(() => {
+    if (!isOpen || !activeSlug || hasSubcategories) return;
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    const loadPreview = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+
+      const cached = readPreviewCache(previewCacheRef.current, activeSlug);
+      if (cached) {
+        setLoadedPreview({ slug: activeSlug, items: cached });
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          `/api/v1/categories/${encodeURIComponent(activeSlug)}/preview`,
+          {
+            signal: controller.signal,
+            headers: { Accept: "application/json" },
+          }
+        );
+
+        const data: {
+          success?: boolean;
+          items?: MegaMenuProductPreview[];
+        } = await res.json().catch(() => ({}));
+
+        if (cancelled) return;
+
+        if (res.ok && data.success && Array.isArray(data.items)) {
+          writePreviewCache(previewCacheRef.current, activeSlug, data.items);
+          setLoadedPreview({ slug: activeSlug, items: data.items });
+        } else {
+          setLoadedPreview({ slug: activeSlug, items: [] });
+        }
+      } catch {
+        if (cancelled || controller.signal.aborted) return;
+        setLoadedPreview({ slug: activeSlug, items: [] });
+      }
+    };
+
+    void loadPreview();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [isOpen, activeSlug, hasSubcategories]);
+
   const activateCategory = (nextId: number, immediate = false) => {
     if (hoverIntentTimerRef.current) {
       clearTimeout(hoverIntentTimerRef.current);
@@ -51,6 +159,17 @@ export default function MegaMenu({
     if (nextId === activeCategory?.id) return;
 
     const commitSwitch = () => {
+      const nextCat = categories.find((c) => c.id === nextId);
+      if (nextCat && nextCat.children.length === 0) {
+        const cached = readPreviewCache(
+          previewCacheRef.current,
+          nextCat.codePrefix
+        );
+        if (cached) {
+          setLoadedPreview({ slug: nextCat.codePrefix, items: cached });
+        }
+      }
+
       setIsCrossfading(true);
       if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
       setActiveCategoryId(nextId);
@@ -68,11 +187,12 @@ export default function MegaMenu({
 
   if (categories.length === 0) return null;
 
-  const subcategories = activeCategory?.children.slice(0, 8) ?? [];
-  const hasSubcategories = subcategories.length > 0;
-  const fallbackProducts = !hasSubcategories
-    ? (activeCategory?.featuredProducts.slice(0, 8) ?? [])
-    : [];
+  const isPreviewLoading =
+    isOpen && !hasSubcategories && Boolean(activeSlug) && loadedPreview?.slug !== activeSlug;
+  const fallbackProducts =
+    !hasSubcategories && loadedPreview?.slug === activeSlug
+      ? loadedPreview.items.slice(0, 8)
+      : [];
 
   return (
     <div
@@ -202,6 +322,22 @@ export default function MegaMenu({
                       </Link>
                     );
                   })}
+                </div>
+              ) : isPreviewLoading ? (
+                <div
+                  aria-busy="true"
+                  aria-label="جارٍ تحميل معاينة القسم"
+                  className="grid grid-cols-4 gap-4"
+                >
+                  {Array.from({ length: 8 }).map((_, idx) => (
+                    <div key={idx} className="animate-pulse">
+                      <div className="aspect-[16/10] rounded-xl bg-[#F3EFEA] border border-[#E7E0D8]/60" />
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <div className="h-3 bg-[#F3EFEA] rounded w-3/4" />
+                        <div className="h-3 bg-[#F3EFEA] rounded w-10" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : fallbackProducts.length > 0 ? (
                 <div className="grid grid-cols-4 gap-4">

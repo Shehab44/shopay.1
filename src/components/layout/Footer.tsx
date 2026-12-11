@@ -11,7 +11,7 @@ import TrustMarquee from "@/components/layout/TrustMarquee";
 import FooterSubscribeForm from "@/components/layout/FooterSubscribeForm";
 import { SocialLinks } from "@/components/layout/SocialIcons";
 import {
-  getCachedCategoryTree,
+  getCachedHeaderCategories,
   getCachedHomeSections,
 } from "@/lib/storefront-stock";
 import type { PublicStoreSettings } from "@/lib/store-settings";
@@ -28,7 +28,7 @@ export default async function Footer({
 }) {
   const [homeSections, categoryTree] = await Promise.all([
     getCachedHomeSections(),
-    getCachedCategoryTree(),
+    getCachedHeaderCategories(),
   ]);
 
   const marqueeSection = homeSections.find((s) => s.type === "TRUST_MARQUEE");

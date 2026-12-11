@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -30,10 +31,13 @@ import CategoryFiltersSidebar, {
   type CategoryFilterOption,
   type CategoryFiltersState,
 } from "@/components/category/CategoryFiltersSidebar";
-import CategoryCompareModal, {
-  CompareTray,
-} from "@/components/category/CategoryCompareModal";
+import { CompareTray } from "@/components/category/CompareTray";
 import SubCategoryChips from "@/components/category/SubCategoryChips";
+
+const CategoryCompareModal = dynamic(
+  () => import("@/components/category/CategoryCompareModal"),
+  { ssr: false }
+);
 import {
   STOREFRONT_VIEW_LABELS,
   STOREFRONT_VIEW_LEVELS,
@@ -708,13 +712,15 @@ export default function CategoryCatalogClient({
         onOpenModal={() => setCompareModalOpen(true)}
       />
 
-      <CategoryCompareModal
-        open={compareModalOpen}
-        items={comparedProducts}
-        onClose={() => setCompareModalOpen(false)}
-        onRemoveItem={handleRemoveCompared}
-        onClearAll={handleClearCompared}
-      />
+      {compareModalOpen && (
+        <CategoryCompareModal
+          open={compareModalOpen}
+          items={comparedProducts}
+          onClose={() => setCompareModalOpen(false)}
+          onRemoveItem={handleRemoveCompared}
+          onClearAll={handleClearCompared}
+        />
+      )}
     </div>
   );
 }

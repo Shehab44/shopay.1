@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import prisma from "@/lib/db";
 import {
   STOREFRONT_VISIBLE_WHERE,
-  getCachedCategoryTree,
-  type StorefrontCategoryTreeNode,
+  getCachedHeaderCategories,
+  type HeaderCategoryNode,
 } from "@/lib/storefront-stock";
 import {
   normalizeAvailability,
@@ -22,7 +22,7 @@ function parsePositiveFloat(value: string | string[] | undefined): number | unde
   return num;
 }
 
-function collectNodeAndDescendantIds(node: StorefrontCategoryTreeNode): number[] {
+function collectNodeAndDescendantIds(node: HeaderCategoryNode): number[] {
   const ids = [node.id];
   for (const child of node.children) {
     ids.push(...collectNodeAndDescendantIds(child));
@@ -31,12 +31,12 @@ function collectNodeAndDescendantIds(node: StorefrontCategoryTreeNode): number[]
 }
 
 function findNodeBySlug(
-  roots: StorefrontCategoryTreeNode[],
+  roots: HeaderCategoryNode[],
   slug: string,
-  parent: StorefrontCategoryTreeNode | null = null
+  parent: HeaderCategoryNode | null = null
 ): {
-  node: StorefrontCategoryTreeNode;
-  parent: StorefrontCategoryTreeNode | null;
+  node: HeaderCategoryNode;
+  parent: HeaderCategoryNode | null;
 } | null {
   for (const root of roots) {
     if (root.codePrefix === slug) {
@@ -59,10 +59,10 @@ export default async function CategoryPage({
   const sp = await searchParams;
   const isAll = slug === "all";
 
-  const categoryTree = await getCachedCategoryTree();
+  const categoryTree = await getCachedHeaderCategories();
 
-  let currentNode: StorefrontCategoryTreeNode | null = null;
-  let parentNode: StorefrontCategoryTreeNode | null = null;
+  let currentNode: HeaderCategoryNode | null = null;
+  let parentNode: HeaderCategoryNode | null = null;
 
   if (!isAll) {
     const match = findNodeBySlug(categoryTree, slug);
@@ -97,7 +97,7 @@ export default async function CategoryPage({
     .filter(Boolean);
 
   // Determine selectable subcategory/category filter options
-  const selectableNodes: StorefrontCategoryTreeNode[] = isAll
+  const selectableNodes: HeaderCategoryNode[] = isAll
     ? categoryTree
     : currentNode?.children ?? [];
 

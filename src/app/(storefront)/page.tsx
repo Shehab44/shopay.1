@@ -1,8 +1,9 @@
 import prisma from "@/lib/db";
 import {
   getCachedHomeSections,
-  getCachedBannersByPlacement,
-  getCachedCategoryTree,
+  getCachedBannersByPlacements,
+  getCachedHeaderCategories,
+  getCategoryFeaturedPreviews,
   findStorefrontProductsStockFirst,
   findStorefrontOfferProducts,
   findMostOrderedStorefrontProducts,
@@ -73,7 +74,10 @@ function serializeProduct(raw: {
 }
 
 export default async function Home() {
-  const rawHomeSections = await getCachedHomeSections();
+  const [rawHomeSections, rawHeaderCategories] = await Promise.all([
+    getCachedHomeSections(),
+    getCachedHeaderCategories(),
+  ]);
 
   const underPriceSection = rawHomeSections.find(
     (s) => s.type === "UNDER_PRICE_GRID"
@@ -84,11 +88,65 @@ export default async function Home() {
     Math.max(3, underPriceSection?.config.limit ?? 6)
   );
 
+  // Determine the exact minimal set of category IDs whose preview products are
+  // actually rendered by active homepage sections (Spotlight, Lifestyle, Bento, Featured Collections).
+  const validCategoryIds = new Set(rawHeaderCategories.map((c) => c.id));
+  const topByProductCount = [...rawHeaderCategories].sort(
+    (a, b) => b.productCount - a.productCount
+  );
+  const neededPreviewCategoryIds = new Set<number>();
+
+  for (const section of rawHomeSections) {
+    if (section.type === "SPOTLIGHT_SPLIT") {
+      if (
+        section.config.categoryId &&
+        validCategoryIds.has(section.config.categoryId)
+      ) {
+        neededPreviewCategoryIds.add(section.config.categoryId);
+      } else {
+        const firstActive =
+          rawHeaderCategories.find((c) => c.productCount >= 3) ??
+          rawHeaderCategories.find((c) => c.productCount > 0) ??
+          rawHeaderCategories[0];
+        if (firstActive) neededPreviewCategoryIds.add(firstActive.id);
+      }
+    } else if (section.type === "LIFESTYLE_4_CARDS") {
+      const configured = (section.config.categoryIds ?? []).filter((id) =>
+        validCategoryIds.has(id)
+      );
+      configured.slice(0, 4).forEach((id) => neededPreviewCategoryIds.add(id));
+      if (configured.length < 4) {
+        rawHeaderCategories
+          .filter((c) => c.productCount > 0)
+          .slice(0, 4)
+          .forEach((c) => neededPreviewCategoryIds.add(c.id));
+      }
+    } else if (section.type === "BENTO_CATEGORIES") {
+      const configured = (section.config.categoryIds ?? []).filter((id) =>
+        validCategoryIds.has(id)
+      );
+      configured.slice(0, 3).forEach((id) => neededPreviewCategoryIds.add(id));
+      if (configured.length < 3) {
+        topByProductCount
+          .slice(0, 3)
+          .forEach((c) => neededPreviewCategoryIds.add(c.id));
+      }
+    } else if (section.type === "FEATURED_COLLECTIONS_SPLIT") {
+      const configured = (section.config.categoryIds ?? []).filter((id) =>
+        validCategoryIds.has(id)
+      );
+      configured.slice(0, 4).forEach((id) => neededPreviewCategoryIds.add(id));
+      if (configured.length < 4) {
+        topByProductCount
+          .slice(0, 4)
+          .forEach((c) => neededPreviewCategoryIds.add(c.id));
+      }
+    }
+  }
+
   const [
-    rawHeroBanners,
-    rawCountdownBanners,
-    rawShowroomBanners,
-    rawCategoryTree,
+    bannersByPlacement,
+    categoryPreviewsMap,
     rawPopularProducts,
     rawNewestProducts,
     rawOfferProducts,
@@ -96,10 +154,12 @@ export default async function Home() {
     rawFeaturedProducts,
     rawValueProducts,
   ] = await Promise.all([
-    getCachedBannersByPlacement("HERO_SLIDER"),
-    getCachedBannersByPlacement("MID_COUNTDOWN"),
-    getCachedBannersByPlacement("SHOWROOM_COLLAGE"),
-    getCachedCategoryTree(),
+    getCachedBannersByPlacements([
+      "HERO_SLIDER",
+      "MID_COUNTDOWN",
+      "SHOWROOM_COLLAGE",
+    ]),
+    getCategoryFeaturedPreviews(Array.from(neededPreviewCategoryIds), 6),
     findMostOrderedStorefrontProducts(12),
     findStorefrontProductsStockFirst({
       orderBy: [{ hasImage: "desc" }, { createdAt: "desc" }, { id: "desc" }],
@@ -139,6 +199,10 @@ export default async function Home() {
     }),
   ]);
 
+  const rawHeroBanners = bannersByPlacement.HERO_SLIDER;
+  const rawCountdownBanners = bannersByPlacement.MID_COUNTDOWN;
+  const rawShowroomBanners = bannersByPlacement.SHOWROOM_COLLAGE;
+
   const homeSections: HomeSectionData[] = rawHomeSections.map((s) => ({
     id: s.id,
     type: s.type,
@@ -157,16 +221,16 @@ export default async function Home() {
     ? serializeBanner(rawShowroomBanners[0])
     : null;
 
-  const categories: HomeCategoryNode[] = rawCategoryTree.map((cat) => ({
+  const categories: HomeCategoryNode[] = rawHeaderCategories.map((cat) => ({
     id: cat.id,
     codePrefix: cat.codePrefix,
     nameAr: cat.nameAr,
-    nameEn: cat.nameEn,
+    nameEn: null,
     imageUrl: cat.imageUrl,
     bannerImageUrl: cat.bannerImageUrl,
     previewImageUrl: cat.previewImageUrl,
     productCount: cat.productCount,
-    featuredProducts: cat.featuredProducts,
+    featuredProducts: categoryPreviewsMap[cat.id] ?? [],
   }));
 
   const popularProducts = rawPopularProducts.map(serializeProduct);

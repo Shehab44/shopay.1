@@ -1,6 +1,6 @@
 import HeaderClient from "./HeaderClient";
 import {
-  getCachedCategoryTree,
+  getCachedHeaderCategories,
   hasActiveStorefrontOffers,
 } from "@/lib/storefront-stock";
 import type { PublicStoreSettings } from "@/lib/store-settings";
@@ -45,7 +45,7 @@ export default async function Header({
   settings?: PublicStoreSettings;
 }) {
   const [categoryTree, hasOffers] = await Promise.all([
-    getCachedCategoryTree(),
+    getCachedHeaderCategories(),
     hasActiveStorefrontOffers(),
   ]);
 

@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   Camera,
@@ -20,10 +21,13 @@ import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { getMoreProducts, updateProduct, type AdminProductTab } from "./actions";
 import { toast } from "sonner";
 import type { StaffRole } from "@/lib/roles";
-import QuickPhotoStudioModal, {
-  type QuickPhotoStudioSyncPayload,
-} from "@/components/admin/QuickPhotoStudioModal";
+import type { QuickPhotoStudioSyncPayload } from "@/components/admin/QuickPhotoStudioModal";
 import ProductImage from "@/components/ui/ProductImage";
+
+const QuickPhotoStudioModal = dynamic(
+  () => import("@/components/admin/QuickPhotoStudioModal"),
+  { ssr: false }
+);
 import ViewDensityHud from "@/components/ui/ViewDensityHud";
 import AdminProductsPhotoGrid from "@/components/admin/AdminProductsPhotoGrid";
 import {

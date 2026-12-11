@@ -136,42 +136,25 @@ export default async function ProductPage({
     notFound();
   }
 
-  // Parallel fetch: same-category similar candidates + fallback candidates + social posts
-  const [sameCatCandidates, fallbackCandidates, rawSocialPosts] =
-    await Promise.all([
-      product.categoryId
-        ? prisma.product.findMany({
-            where: {
-              id: { not: product.id },
-              categoryId: product.categoryId,
-              isActive: true,
-              price: { gt: 0 },
-              stockQuantity: { gt: 0 },
-            },
-            select: SIMILAR_SELECT,
-            orderBy: [{ hasImage: "desc" }, { isFeatured: "desc" }],
-            take: 18,
-          })
-        : Promise.resolve([] as SimilarRaw[]),
-      prisma.product.findMany({
-        where: {
-          id: { not: product.id },
-          ...(product.categoryId
-            ? { categoryId: { not: product.categoryId } }
-            : {}),
-          isActive: true,
-          price: {
-            gt: Math.max(0.01, product.price * 0.4),
-            lte: product.price * 2.2,
+  // Parallel fetch: same-category similar candidates + social posts
+  // Fallback cross-category query is deferred and runs ONLY when same-category yields < 3 items.
+  const [sameCatCandidates, rawSocialPosts] = await Promise.all([
+    product.categoryId
+      ? prisma.product.findMany({
+          where: {
+            id: { not: product.id },
+            categoryId: product.categoryId,
+            isActive: true,
+            price: { gt: 0 },
+            stockQuantity: { gt: 0 },
           },
-          stockQuantity: { gt: 0 },
-        },
-        select: SIMILAR_SELECT,
-        orderBy: [{ hasImage: "desc" }, { isFeatured: "desc" }],
-        take: 12,
-      }),
-      getCachedSocialPosts(12),
-    ]);
+          select: SIMILAR_SELECT,
+          orderBy: [{ hasImage: "desc" }, { isFeatured: "desc" }],
+          take: 18,
+        })
+      : Promise.resolve([] as SimilarRaw[]),
+    getCachedSocialPosts(12),
+  ]);
 
   const sortByImageAndPriceProximity = (list: SimilarRaw[]) =>
     [...list].sort((a, b) => {
@@ -193,6 +176,24 @@ export default async function ProductPage({
   }
 
   if (chosenSimilar.length < 3) {
+    const fallbackCandidates = await prisma.product.findMany({
+      where: {
+        id: { not: product.id },
+        ...(product.categoryId
+          ? { categoryId: { not: product.categoryId } }
+          : {}),
+        isActive: true,
+        price: {
+          gt: Math.max(0.01, product.price * 0.4),
+          lte: product.price * 2.2,
+        },
+        stockQuantity: { gt: 0 },
+      },
+      select: SIMILAR_SELECT,
+      orderBy: [{ hasImage: "desc" }, { isFeatured: "desc" }],
+      take: 12,
+    });
+
     for (const item of sortByImageAndPriceProximity(fallbackCandidates)) {
       if (chosenSimilar.length >= 3) break;
       if (!seenIds.has(item.id)) {

@@ -24,7 +24,7 @@ import BrandLogo from "@/components/BrandLogo";
 import ProductImage from "@/components/ui/ProductImage";
 import { SocialLinks } from "./SocialIcons";
 import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
-import type { StorefrontCategoryTreeNode } from "@/lib/storefront-stock";
+import type { HeaderCategoryNode } from "@/lib/storefront-stock";
 
 export interface NavCategoryItem {
   id: number;
@@ -41,7 +41,7 @@ export default function MobileMenu({
   categories,
   hasOffers = false,
 }: {
-  categories: StorefrontCategoryTreeNode[] | NavCategoryItem[];
+  categories: HeaderCategoryNode[] | NavCategoryItem[];
   hasOffers?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);

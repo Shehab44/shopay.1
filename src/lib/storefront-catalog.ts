@@ -171,7 +171,32 @@ export function buildCatalogExtraConditions(
   return extraAnd;
 }
 
-function sortRowsInMemory(rows: RawCatalogRow[], sort: CatalogSortOption): RawCatalogRow[] {
+const OFFER_SCAN_SELECT = {
+  id: true,
+  price: true,
+  compareAtPrice: true,
+  stockQuantity: true,
+  allowOutOfStockOrder: true,
+  hasImage: true,
+  isFeatured: true,
+  createdAt: true,
+} satisfies Prisma.ProductSelect;
+
+type OfferScanRow = Prisma.ProductGetPayload<{
+  select: typeof OFFER_SCAN_SELECT;
+}>;
+
+function sortRowsInMemory<
+  T extends {
+    id: number;
+    price: number;
+    stockQuantity: number;
+    allowOutOfStockOrder: boolean;
+    hasImage: boolean;
+    isFeatured: boolean;
+    createdAt: Date;
+  },
+>(rows: T[], sort: CatalogSortOption): T[] {
   const copy = [...rows];
   copy.sort((a, b) => {
     const aAvail = a.stockQuantity > 0 || a.allowOutOfStockOrder ? 1 : 0;
@@ -212,9 +237,11 @@ export async function queryStorefrontCatalog(input: CatalogQueryInput): Promise<
     ...extraAnd,
   ];
 
-  // Special handling for offers=true (compareAtPrice > price)
+  // Two-stage handling for offers=true (compareAtPrice > price):
+  // Stage 1 scans ONLY minimal scalar fields for filtering, counting, sorting & slicing pageIds.
+  // Stage 2 hydrates full STOREFRONT_CATALOG_SELECT strictly for `pageIds`.
   if (input.offers) {
-    const offerCandidates = await prisma.product.findMany({
+    const offerCandidates: OfferScanRow[] = await prisma.product.findMany({
       where: {
         AND: [
           STOREFRONT_VISIBLE_WHERE,
@@ -222,7 +249,7 @@ export async function queryStorefrontCatalog(input: CatalogQueryInput): Promise<
           { compareAtPrice: { not: null, gt: 0 } },
         ],
       },
-      select: STOREFRONT_CATALOG_SELECT,
+      select: OFFER_SCAN_SELECT,
     });
 
     const genuineOffers = offerCandidates.filter(
@@ -241,8 +268,32 @@ export async function queryStorefrontCatalog(input: CatalogQueryInput): Promise<
     else if (availability === "out_of_stock") scoped = outOfStockOffers;
 
     const sorted = sortRowsInMemory(scoped, sort);
+    const pageIds = sorted.slice(skip, skip + take).map((row) => row.id);
+
+    if (pageIds.length === 0) {
+      return {
+        items: [],
+        total: sorted.length,
+        inStockCount: inStockOffers.length,
+        outOfStockCount: outOfStockOffers.length,
+      };
+    }
+
+    const hydratedRows = await prisma.product.findMany({
+      where: { id: { in: pageIds } },
+      select: STOREFRONT_CATALOG_SELECT,
+    });
+
+    const byId = new Map<number, RawCatalogRow>(
+      hydratedRows.map((row) => [row.id, row])
+    );
+    const orderedItems = pageIds
+      .map((id) => byId.get(id))
+      .filter((row): row is RawCatalogRow => Boolean(row))
+      .map(toPublicCatalogProduct);
+
     return {
-      items: sorted.slice(skip, skip + take).map(toPublicCatalogProduct),
+      items: orderedItems,
       total: sorted.length,
       inStockCount: inStockOffers.length,
       outOfStockCount: outOfStockOffers.length,

@@ -87,6 +87,10 @@ model Product {
   @@index([hasImage, isActive])
   @@index([createdAt])
   @@index([isFeatured])
+  @@index([isActive, compareAtPrice])
+  @@index([isActive, stockQuantity, hasImage, isFeatured])
+  @@index([categoryId, isActive, stockQuantity, price])
+  @@index([categoryId, subCategoryLabel])
   @@map("products")
 }
 

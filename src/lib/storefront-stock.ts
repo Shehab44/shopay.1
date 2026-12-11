@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
 import {
@@ -181,6 +182,23 @@ export interface MegaMenuProductPreview {
   stockQuantity: number;
 }
 
+/**
+ * Lightweight hierarchical category node passed to Header, Footer, MobileMenu,
+ * MegaMenu, /collections, and /category/[slug] with ZERO embedded featuredProducts.
+ */
+export interface HeaderCategoryNode {
+  id: number;
+  codePrefix: string;
+  nameAr: string;
+  imageUrl: string | null;
+  bannerImageUrl: string | null;
+  parentId: number | null;
+  previewImageUrl: string | null;
+  displayOrder: number;
+  productCount: number;
+  children: HeaderCategoryNode[];
+}
+
 export interface StorefrontCategoryTreeNode extends StorefrontNavCategory {
   productCount: number;
   featuredProducts: MegaMenuProductPreview[];
@@ -188,8 +206,131 @@ export interface StorefrontCategoryTreeNode extends StorefrontNavCategory {
 }
 
 /**
- * Per-request memoized (React.cache) hierarchical category tree for Mega-Menu,
- * Category Sidebar sub-categories, and split headers.
+ * Per-request memoized (React.cache) lightweight category tree for Header/Footer/Nav.
+ * Pulls ONLY category metadata, active visible counts, and at most 1 pictured thumbnail
+ * per category — zero `featuredProducts` arrays to keep the global RSC payload < 3 KB.
+ */
+export const getCachedHeaderCategories = cache(
+  async (): Promise<HeaderCategoryNode[]> => {
+    const rawCategories = await prisma.category.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        codePrefix: true,
+        nameAr: true,
+        imageUrl: true,
+        bannerImageUrl: true,
+        parentId: true,
+        displayOrder: true,
+        _count: {
+          select: {
+            products: {
+              where: STOREFRONT_VISIBLE_WHERE,
+            },
+          },
+        },
+        products: {
+          where: {
+            AND: [STOREFRONT_VISIBLE_WHERE, PRODUCT_HAS_IMAGE_WHERE],
+          },
+          select: { mainImageUrl: true },
+          take: 1,
+          orderBy: [{ isFeatured: 'desc' }, { id: 'desc' }],
+        },
+      },
+    });
+
+    const nodeMap = new Map<number, HeaderCategoryNode>();
+    for (const cat of rawCategories) {
+      nodeMap.set(cat.id, {
+        id: cat.id,
+        codePrefix: cat.codePrefix,
+        nameAr: cat.nameAr,
+        imageUrl: cat.imageUrl,
+        bannerImageUrl: cat.bannerImageUrl,
+        parentId: cat.parentId,
+        previewImageUrl: cat.products?.[0]?.mainImageUrl ?? null,
+        displayOrder: cat.displayOrder,
+        productCount: cat._count.products,
+        children: [],
+      });
+    }
+
+    const roots: HeaderCategoryNode[] = [];
+    for (const node of nodeMap.values()) {
+      if (node.parentId && nodeMap.has(node.parentId) && node.parentId !== node.id) {
+        nodeMap.get(node.parentId)!.children.push(node);
+      } else {
+        roots.push(node);
+      }
+    }
+
+    return roots;
+  }
+);
+
+/**
+ * Fetches lightweight featured product previews ONLY for a targeted subset of category IDs
+ * (used exclusively by Homepage sections such as Bento, Spotlight, Lifestyle, and Featured Collections).
+ */
+export async function getCategoryFeaturedPreviews(
+  categoryIds: readonly number[],
+  takePerCategory = 6
+): Promise<Record<number, MegaMenuProductPreview[]>> {
+  const uniqueIds = Array.from(
+    new Set(categoryIds.filter((id) => Number.isInteger(id) && id > 0))
+  );
+  if (uniqueIds.length === 0) return {};
+
+  const safeTake = Math.min(8, Math.max(1, Math.trunc(takePerCategory)));
+
+  const entries = await Promise.all(
+    uniqueIds.map(async (catId) => {
+      const rows = await prisma.product.findMany({
+        where: {
+          AND: [STOREFRONT_VISIBLE_WHERE, { categoryId: catId }],
+        },
+        select: {
+          id: true,
+          matCode: true,
+          nameAr: true,
+          price: true,
+          compareAtPrice: true,
+          mainImageUrl: true,
+          stockQuantity: true,
+        },
+        orderBy: [
+          { hasImage: 'desc' },
+          { isFeatured: 'desc' },
+          { stockQuantity: 'desc' },
+          { id: 'desc' },
+        ],
+        take: safeTake,
+      });
+
+      return [
+        catId,
+        rows.map((p) => ({
+          id: p.id,
+          slug: p.matCode,
+          matCode: p.matCode,
+          nameAr: p.nameAr,
+          price: p.price,
+          compareAtPrice: p.compareAtPrice,
+          mainImageUrl: p.mainImageUrl,
+          stockQuantity: p.stockQuantity,
+        })),
+      ] as const;
+    })
+  );
+
+  return Object.fromEntries(entries);
+}
+
+/**
+ * Per-request memoized (React.cache) hierarchical category tree with embedded previews.
+ * Retained for backward compatibility; storefront navigation uses `getCachedHeaderCategories()`.
  */
 export const getCachedCategoryTree = cache(
   async (): Promise<StorefrontCategoryTreeNode[]> => {
@@ -284,17 +425,65 @@ export interface StorefrontBannerItem {
   createdAt: Date;
 }
 
+function mapBannerRow(b: {
+  id: number;
+  placement: string;
+  title: string | null;
+  subtitle: string | null;
+  ctaText: string | null;
+  imageUrl: string;
+  mobileImageUrl: string | null;
+  linkUrl: string | null;
+  countdownEndsAt: Date | null;
+  collageImagesJson: string | null;
+  isActive: boolean;
+  displayOrder: number;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  createdAt: Date;
+}): StorefrontBannerItem {
+  return {
+    id: b.id,
+    placement: isBannerPlacement(b.placement) ? b.placement : 'HERO_SLIDER',
+    title: b.title,
+    subtitle: b.subtitle,
+    ctaText: b.ctaText,
+    imageUrl: b.imageUrl,
+    mobileImageUrl: b.mobileImageUrl,
+    linkUrl: b.linkUrl,
+    countdownEndsAt: b.countdownEndsAt,
+    collageImages: parseCollageImages(b.collageImagesJson),
+    isActive: b.isActive,
+    displayOrder: b.displayOrder,
+    startsAt: b.startsAt,
+    endsAt: b.endsAt,
+    createdAt: b.createdAt,
+  };
+}
+
 /**
- * Per-request memoized (React.cache) scheduled active banners query filtered by placement.
- * Respects `isActive = true` AND optional `startsAt` / `endsAt` scheduling window.
+ * Per-request memoized (React.cache) unified multi-placement banner query.
+ * Executes ONE `placement: { in: [...] }` query and partitions results in memory.
  */
-export const getCachedBannersByPlacement = cache(
-  async (placement?: BannerPlacement): Promise<StorefrontBannerItem[]> => {
+const getCachedBannersByPlacementKey = cache(
+  async (
+    placementsKey: string
+  ): Promise<Partial<Record<BannerPlacement, StorefrontBannerItem[]>>> => {
+    const placements = placementsKey
+      .split(',')
+      .filter((p): p is BannerPlacement => isBannerPlacement(p));
+
+    const grouped: Partial<Record<BannerPlacement, StorefrontBannerItem[]>> = {};
+    for (const p of placements) {
+      grouped[p] = [];
+    }
+    if (placements.length === 0) return grouped;
+
     const now = new Date();
     const banners = await prisma.banner.findMany({
       where: {
         isActive: true,
-        ...(placement ? { placement } : {}),
+        placement: { in: placements },
         AND: [
           { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
           { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
@@ -303,23 +492,56 @@ export const getCachedBannersByPlacement = cache(
       orderBy: [{ displayOrder: 'asc' }, { id: 'desc' }],
     });
 
-    return banners.map((b) => ({
-      id: b.id,
-      placement: isBannerPlacement(b.placement) ? b.placement : 'HERO_SLIDER',
-      title: b.title,
-      subtitle: b.subtitle,
-      ctaText: b.ctaText,
-      imageUrl: b.imageUrl,
-      mobileImageUrl: b.mobileImageUrl,
-      linkUrl: b.linkUrl,
-      countdownEndsAt: b.countdownEndsAt,
-      collageImages: parseCollageImages(b.collageImagesJson),
-      isActive: b.isActive,
-      displayOrder: b.displayOrder,
-      startsAt: b.startsAt,
-      endsAt: b.endsAt,
-      createdAt: b.createdAt,
-    }));
+    for (const row of banners) {
+      const mapped = mapBannerRow(row);
+      const bucket = grouped[mapped.placement];
+      if (bucket) {
+        bucket.push(mapped);
+      } else {
+        grouped[mapped.placement] = [mapped];
+      }
+    }
+
+    return grouped;
+  }
+);
+
+export async function getCachedBannersByPlacements<T extends BannerPlacement>(
+  placements: readonly T[]
+): Promise<Record<T, StorefrontBannerItem[]>> {
+  const uniqueSorted = Array.from(new Set(placements)).sort();
+  const grouped = await getCachedBannersByPlacementKey(uniqueSorted.join(','));
+  const result = {} as Record<T, StorefrontBannerItem[]>;
+  for (const p of placements) {
+    result[p] = grouped[p] ?? [];
+  }
+  return result;
+}
+
+/**
+ * Per-request memoized (React.cache) scheduled active banners query filtered by placement.
+ * Respects `isActive = true` AND optional `startsAt` / `endsAt` scheduling window.
+ */
+export const getCachedBannersByPlacement = cache(
+  async (placement?: BannerPlacement): Promise<StorefrontBannerItem[]> => {
+    if (placement) {
+      const grouped = await getCachedBannersByPlacements([placement]);
+      return grouped[placement];
+    }
+
+    const now = new Date();
+    const banners = await prisma.banner.findMany({
+      where: {
+        isActive: true,
+        AND: [
+          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+          { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+        ],
+      },
+      orderBy: [{ displayOrder: 'asc' }, { id: 'desc' }],
+    });
+
+    return banners.map(mapBannerRow);
   }
 );
 
@@ -476,25 +698,100 @@ export async function countStorefrontProducts(extraWhere?: Prisma.ProductWhereIn
 }
 
 /**
- * Per-request memoized (React.cache) discounted storefront products pool
- * shared between Header (`hasActiveStorefrontOffers`) and Home/Category pages
- * (`findStorefrontOfferProducts`) to eliminate duplicate offer queries.
+ * Lightweight indexed scan checking if at least one storefront-visible product
+ * has a genuine discount (`compareAtPrice > price`). Pulls ONLY numeric price fields
+ * in bounded batches — zero images, categories, or descriptions.
  */
-const getCachedDiscountedProducts = cache(async () => {
-  const candidates = await prisma.product.findMany({
+async function queryHasActiveStorefrontOffers(): Promise<boolean> {
+  const BATCH_SIZE = 100;
+  let skip = 0;
+
+  while (skip < 1000) {
+    const rows = await prisma.product.findMany({
+      where: {
+        AND: [
+          STOREFRONT_VISIBLE_WHERE,
+          { compareAtPrice: { not: null, gt: 0 } },
+        ],
+      },
+      select: {
+        price: true,
+        compareAtPrice: true,
+      },
+      orderBy: [{ compareAtPrice: 'desc' }, { id: 'desc' }],
+      skip,
+      take: BATCH_SIZE,
+    });
+
+    if (
+      rows.some((p) => p.compareAtPrice !== null && p.compareAtPrice > p.price)
+    ) {
+      return true;
+    }
+
+    if (rows.length < BATCH_SIZE) {
+      return false;
+    }
+
+    skip += BATCH_SIZE;
+  }
+
+  return false;
+}
+
+const getCachedOffersPresenceFlag = unstable_cache(
+  queryHasActiveStorefrontOffers,
+  ['storefront-has-active-offers-v1'],
+  { revalidate: 60 }
+);
+
+/**
+ * Checks whether any active storefront-visible product has a genuine discount
+ * (`compareAtPrice > price`) using a 60s data cache + per-request React.cache().
+ */
+export const hasActiveStorefrontOffers = cache(async (): Promise<boolean> => {
+  try {
+    return await getCachedOffersPresenceFlag();
+  } catch {
+    // Graceful fallback if executed outside Next.js incremental cache context
+    return queryHasActiveStorefrontOffers();
+  }
+});
+
+/**
+ * Two-stage discounted product fetcher:
+ * 1. Scans minimal numeric fields (`id, price, compareAtPrice, stockQuantity, allowOutOfStockOrder`)
+ *    backed by `@@index([isActive, compareAtPrice])`, filters `compareAtPrice > price`,
+ *    sorts by availability + discount percentage, and slices top `take` IDs.
+ * 2. Hydrates `STOREFRONT_CARD_SELECT` ONLY for the sliced IDs preserving exact sort order.
+ */
+export const findStorefrontOfferProducts = cache(async (take = 8) => {
+  const safeTake = Math.min(48, Math.max(1, Math.trunc(take)));
+
+  const minimalCandidates = await prisma.product.findMany({
     where: {
       AND: [
         STOREFRONT_VISIBLE_WHERE,
         { compareAtPrice: { not: null, gt: 0 } },
       ],
     },
-    select: STOREFRONT_CARD_SELECT,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true,
+      price: true,
+      compareAtPrice: true,
+      stockQuantity: true,
+      allowOutOfStockOrder: true,
+    },
+    orderBy: [{ compareAtPrice: 'desc' }, { id: 'desc' }],
   });
 
-  const discounted = candidates.filter(
+  const discounted = minimalCandidates.filter(
     (p) => p.compareAtPrice !== null && p.compareAtPrice > p.price
   );
+
+  if (discounted.length === 0) {
+    return [];
+  }
 
   discounted.sort((a, b) => {
     const aAvail = a.stockQuantity > 0 || a.allowOutOfStockOrder ? 1 : 0;
@@ -502,29 +799,21 @@ const getCachedDiscountedProducts = cache(async () => {
     if (aAvail !== bAvail) return bAvail - aAvail;
     const aPct = a.compareAtPrice ? (a.compareAtPrice - a.price) / a.compareAtPrice : 0;
     const bPct = b.compareAtPrice ? (b.compareAtPrice - b.price) / b.compareAtPrice : 0;
-    return bPct - aPct;
+    return bPct - aPct || b.id - a.id;
   });
 
-  return discounted;
+  const topIds = discounted.slice(0, safeTake).map((p) => p.id);
+
+  const hydrated = await prisma.product.findMany({
+    where: { id: { in: topIds } },
+    select: STOREFRONT_CARD_SELECT,
+  });
+
+  const byId = new Map(hydrated.map((p) => [p.id, p]));
+  return topIds
+    .map((id) => byId.get(id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
 });
-
-/**
- * Checks whether any active storefront-visible product has a genuine discount
- * (`compareAtPrice > price`) in the database.
- */
-export async function hasActiveStorefrontOffers(): Promise<boolean> {
-  const discounted = await getCachedDiscountedProducts();
-  return discounted.length > 0;
-}
-
-/**
- * Fetches storefront-visible discounted products (`compareAtPrice > price`)
- * with available in-stock items prioritized first.
- */
-export async function findStorefrontOfferProducts(take = 8) {
-  const discounted = await getCachedDiscountedProducts();
-  return discounted.slice(0, take);
-}
 
 /**
  * Fetches real most-ordered products from the `orders` / `order_items` tables.

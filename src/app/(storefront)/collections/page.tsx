@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, ChevronLeft, Layers } from "lucide-react";
 import {
-  getCachedCategoryTree,
-  type StorefrontCategoryTreeNode,
+  getCachedHeaderCategories,
+  type HeaderCategoryNode,
 } from "@/lib/storefront-stock";
 import ProductImage from "@/components/ui/ProductImage";
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     "استعرض دليل جميع الأقسام والتصنيفات المتوفرة في متجر النور مع عدد الأصناف المتاحة في كل قسم.",
 };
 
-function sumTreeProducts(node: StorefrontCategoryTreeNode): number {
+function sumTreeProducts(node: HeaderCategoryNode): number {
   let total = node.productCount;
   for (const child of node.children) {
     total += sumTreeProducts(child);
@@ -21,7 +21,7 @@ function sumTreeProducts(node: StorefrontCategoryTreeNode): number {
   return total;
 }
 
-function countAllCategories(nodes: StorefrontCategoryTreeNode[]): number {
+function countAllCategories(nodes: HeaderCategoryNode[]): number {
   let count = 0;
   for (const node of nodes) {
     count += 1 + countAllCategories(node.children);
@@ -30,7 +30,7 @@ function countAllCategories(nodes: StorefrontCategoryTreeNode[]): number {
 }
 
 export default async function CollectionsPage() {
-  const categoryTree = await getCachedCategoryTree();
+  const categoryTree = await getCachedHeaderCategories();
   const totalCategories = countAllCategories(categoryTree);
   const totalProducts = categoryTree.reduce(
     (sum, node) => sum + sumTreeProducts(node),

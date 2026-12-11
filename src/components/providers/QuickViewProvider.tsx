@@ -8,9 +8,56 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import QuickViewModal, {
-  type QuickViewProductData,
-} from "@/components/product/QuickViewModal";
+import dynamic from "next/dynamic";
+import type { QuickViewProductData } from "@/components/product/QuickViewModal";
+
+const QuickViewModal = dynamic(
+  () => import("@/components/product/QuickViewModal"),
+  { ssr: false }
+);
+
+const QUICK_VIEW_CACHE_MAX_ENTRIES = 50;
+const QUICK_VIEW_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+interface QuickViewCacheEntry {
+  data: QuickViewProductData;
+  expiresAt: number;
+}
+
+function readQuickViewCache(
+  cache: Map<string, QuickViewCacheEntry>,
+  key: string
+): QuickViewProductData | null {
+  const entry = cache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    cache.delete(key);
+    return null;
+  }
+  // Refresh LRU recency order
+  cache.delete(key);
+  cache.set(key, entry);
+  return entry.data;
+}
+
+function writeQuickViewCache(
+  cache: Map<string, QuickViewCacheEntry>,
+  key: string,
+  data: QuickViewProductData
+) {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= QUICK_VIEW_CACHE_MAX_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) {
+      cache.delete(oldestKey);
+    }
+  }
+  cache.set(key, {
+    data,
+    expiresAt: Date.now() + QUICK_VIEW_CACHE_TTL_MS,
+  });
+}
 
 interface QuickViewContextValue {
   openQuickView: (idOrSlug: number | string) => void;
@@ -27,10 +74,11 @@ export function useQuickView(): QuickViewContextValue {
 }
 
 export function QuickViewProvider({ children }: { children: ReactNode }) {
-  const cacheRef = useRef<Map<string, QuickViewProductData>>(new Map());
+  const cacheRef = useRef<Map<string, QuickViewCacheEntry>>(new Map());
   const activeKeyRef = useRef<string | null>(null);
   const requestSeqRef = useRef(0);
 
+  const [hasOpened, setHasOpened] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,9 +89,10 @@ export function QuickViewProvider({ children }: { children: ReactNode }) {
     if (!key) return;
 
     activeKeyRef.current = key;
+    setHasOpened(true);
 
     if (!bypassCache) {
-      const cached = cacheRef.current.get(key);
+      const cached = readQuickViewCache(cacheRef.current, key);
       if (cached) {
         setError(null);
         setIsLoading(false);
@@ -81,9 +130,11 @@ export function QuickViewProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Cache by both numeric id and slug/matCode for instant repeat lookups
-      cacheRef.current.set(String(data.product.id), data.product);
-      cacheRef.current.set(data.product.slug, data.product);
+      // Cache with LRU cap (50 entries) + 5-min TTL under both numeric id and slug
+      writeQuickViewCache(cacheRef.current, String(data.product.id), data.product);
+      if (data.product.slug && data.product.slug !== String(data.product.id)) {
+        writeQuickViewCache(cacheRef.current, data.product.slug, data.product);
+      }
 
       setProduct(data.product);
       setIsLoading(false);
@@ -115,14 +166,16 @@ export function QuickViewProvider({ children }: { children: ReactNode }) {
   return (
     <QuickViewContext.Provider value={{ openQuickView, closeQuickView }}>
       {children}
-      <QuickViewModal
-        isOpen={isOpen}
-        isLoading={isLoading}
-        error={error}
-        product={product}
-        onClose={closeQuickView}
-        onRetry={handleRetry}
-      />
+      {hasOpened && (
+        <QuickViewModal
+          isOpen={isOpen}
+          isLoading={isLoading}
+          error={error}
+          product={product}
+          onClose={closeQuickView}
+          onRetry={handleRetry}
+        />
+      )}
     </QuickViewContext.Provider>
   );
 }

@@ -11,11 +11,11 @@ import Navbar from "./Navbar";
 import MegaMenu from "./MegaMenu";
 import SearchBar from "./SearchBar";
 import { SocialLinks } from "./SocialIcons";
-import type { StorefrontCategoryTreeNode } from "@/lib/storefront-stock";
+import type { HeaderCategoryNode } from "@/lib/storefront-stock";
 import type { PublicStoreSettings } from "@/lib/store-settings";
 
 interface HeaderClientProps {
-  categories: StorefrontCategoryTreeNode[];
+  categories: HeaderCategoryNode[];
   hasOffers: boolean;
   announcementBadge: string;
   announcementRest: string;
