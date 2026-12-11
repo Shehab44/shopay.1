@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, CheckCircle } from "lucide-react";
+import { Loader2, CheckCircle, Send } from "lucide-react";
+import { toast } from "sonner";
 import { submitContactForm } from "@/app/actions/contact";
 
 export default function ContactForm() {
@@ -38,7 +39,8 @@ export default function ContactForm() {
 
     if (
       cleanEmail &&
-      (cleanEmail.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))
+      (cleanEmail.length > 150 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))
     ) {
       newErrors.email = "صيغة البريد الإلكتروني غير صحيحة";
     }
@@ -62,38 +64,42 @@ export default function ContactForm() {
       const result = await submitContactForm(formData);
       if (result.success) {
         setIsSuccess(true);
+        toast.success("تم إرسال رسالتك بنجاح! سنتواصل معك قريباً.");
       } else {
-        setErrors({
-          global: result.error || "تعذر إرسال الرسالة، يرجى المحاولة لاحقاً.",
-        });
+        const msg =
+          result.error || "تعذر إرسال الرسالة، يرجى المحاولة لاحقاً.";
+        setErrors({ global: msg });
+        toast.error(msg);
       }
     } catch {
-      setErrors({ global: "حدث خطأ غير متوقع، يرجى المحاولة لاحقاً." });
+      const msg = "حدث خطأ غير متوقع، يرجى المحاولة لاحقاً.";
+      setErrors({ global: msg });
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const fieldBaseClass =
+    "w-full rounded-2xl bg-[#F3EFEA] border px-4 py-3 text-sm text-[#5C4033] placeholder:text-[#5C4033]/45 transition-colors focus:bg-white focus:border-[#5C4033]/30 focus:outline-none focus:ring-2 focus:ring-[#5C4033]/15";
+
   if (isSuccess) {
     return (
-      <div className="rounded-2xl bg-white border border-stone-200/80 p-7 sm:p-9 flex flex-col items-center text-center shadow-[0_2px_12px_rgba(28,25,23,0.03)]">
-        <div className="w-16 h-16 rounded-2xl bg-[#FAF6F2] border border-stone-200/80 flex items-center justify-center mb-4">
-          <CheckCircle className="w-8 h-8 text-[#5C4033]" />
+      <div className="rounded-3xl bg-white border border-[#E7E0D8] p-7 sm:p-10 flex flex-col items-center text-center shadow-xs">
+        <div className="w-16 h-16 rounded-2xl bg-[#FAF6F2] border border-[#E7E0D8] flex items-center justify-center mb-4">
+          <CheckCircle className="w-8 h-8 text-[#2E7D32]" />
         </div>
-        <h3 className="text-xl sm:text-2xl font-extrabold text-[#1C1917] mb-2">
+        <h3 className="text-xl sm:text-2xl font-extrabold text-[#5C4033] mb-2">
           شكراً لتواصلك معنا
         </h3>
-        <p className="text-sm text-[#57534E] leading-relaxed mb-6 max-w-md">
-          تم استلام رسالتك بنجاح وحفظها لدى فريق خدمة العملاء في{" "}
-          <span dir="ltr" className="font-bold text-[#1C1917]">
-            ALNOOR STORE
-          </span>
-          . سنتواصل معك في أقرب وقت ممكن.
+        <p className="text-sm text-[#5C4033]/75 leading-relaxed mb-6 max-w-md">
+          تم استلام رسالتك بنجاح وحفظها لدى فريق خدمة الزبائن في متجر النور. سنتواصل معك في أقرب وقت ممكن.
         </p>
         <button
           type="button"
           onClick={() => {
             setIsSuccess(false);
+            setErrors({});
             setFormData({
               fullName: "",
               phone: "",
@@ -103,7 +109,7 @@ export default function ContactForm() {
               website: "",
             });
           }}
-          className="alnoor-btn-primary px-6 py-2.5 text-sm"
+          className="rounded-full bg-[#5C4033] hover:bg-[#B87333] text-white px-7 py-3 text-sm font-bold transition-colors cursor-pointer"
         >
           إرسال رسالة أخرى
         </button>
@@ -115,9 +121,9 @@ export default function ContactForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="space-y-4 sm:space-y-5 rounded-2xl bg-white p-5 sm:p-7 md:p-8 shadow-[0_2px_12px_rgba(28,25,23,0.03)] border border-stone-200/80"
+      className="space-y-4 sm:space-y-5 rounded-3xl bg-white p-6 lg:p-8 shadow-xs border border-[#E7E0D8]"
     >
-      {/* Hidden Honeypot Anti-Spam Field */}
+      {/* Hidden Honeypot Anti-Spam Field (Task 8 Security Protection) */}
       <input
         type="text"
         name="website"
@@ -129,39 +135,47 @@ export default function ContactForm() {
         className="hidden"
       />
 
-      <div className="pb-3 border-b border-stone-100">
-        <h3 className="text-lg sm:text-xl font-extrabold text-[#1C1917]">
+      <div className="pb-4 border-b border-[#E7E0D8]/80">
+        <h2 className="text-lg sm:text-xl font-extrabold text-[#5C4033]">
           أرسل لنا رسالة
-        </h3>
-        <p className="text-xs text-[#57534E] mt-1">
-          سيرد فريقنا على استفسارك في أقرب وقت ممكن.
+        </h2>
+        <p className="text-xs sm:text-sm text-[#5C4033]/70 mt-1">
+          املأ النموذج أدناه وسيتواصل معك فريقنا في أقرب وقت ممكن.
         </p>
       </div>
 
       {errors.global && (
-        <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs sm:text-sm font-semibold">
+        <div
+          role="alert"
+          className="p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-xs sm:text-sm font-semibold"
+        >
           {errors.global}
         </div>
       )}
 
       <div>
-        <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+        <label
+          htmlFor="contact-fullName"
+          className="block text-xs sm:text-sm font-bold text-[#5C4033] mb-2"
+        >
           الاسم الكامل <span className="text-[#B87333]">*</span>
         </label>
         <input
+          id="contact-fullName"
           type="text"
           maxLength={100}
           value={formData.fullName}
-          onChange={(e) =>
-            setFormData({ ...formData, fullName: e.target.value })
-          }
-          className={`alnoor-input ${
-            errors.fullName ? "border-[#B87333]" : ""
+          onChange={(e) => {
+            setFormData({ ...formData, fullName: e.target.value });
+            if (errors.fullName) setErrors({ ...errors, fullName: "" });
+          }}
+          className={`${fieldBaseClass} ${
+            errors.fullName ? "border-[#B87333]" : "border-transparent"
           }`}
           placeholder="الاسم الثلاثي"
         />
         {errors.fullName && (
-          <p className="text-[#B87333] text-xs font-semibold mt-1">
+          <p className="text-[#B87333] text-xs font-semibold mt-1.5">
             {errors.fullName}
           </p>
         )}
@@ -169,48 +183,58 @@ export default function ContactForm() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+          <label
+            htmlFor="contact-phone"
+            className="block text-xs sm:text-sm font-bold text-[#5C4033] mb-2"
+          >
             رقم الهاتف <span className="text-[#B87333]">*</span>
           </label>
           <input
+            id="contact-phone"
             type="tel"
             dir="ltr"
             maxLength={30}
             value={formData.phone}
-            onChange={(e) =>
-              setFormData({ ...formData, phone: e.target.value })
-            }
-            className={`alnoor-input text-left ${
-              errors.phone ? "border-[#B87333]" : ""
+            onChange={(e) => {
+              setFormData({ ...formData, phone: e.target.value });
+              if (errors.phone) setErrors({ ...errors, phone: "" });
+            }}
+            className={`${fieldBaseClass} text-left ${
+              errors.phone ? "border-[#B87333]" : "border-transparent"
             }`}
             placeholder="+961 78 XXX XXX"
           />
           {errors.phone && (
-            <p className="text-[#B87333] text-xs font-semibold mt-1">
+            <p className="text-[#B87333] text-xs font-semibold mt-1.5">
               {errors.phone}
             </p>
           )}
         </div>
 
         <div>
-          <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+          <label
+            htmlFor="contact-email"
+            className="block text-xs sm:text-sm font-bold text-[#5C4033] mb-2"
+          >
             البريد الإلكتروني (اختياري)
           </label>
           <input
+            id="contact-email"
             type="email"
             dir="ltr"
             maxLength={150}
             value={formData.email}
-            onChange={(e) =>
-              setFormData({ ...formData, email: e.target.value })
-            }
-            className={`alnoor-input text-left ${
-              errors.email ? "border-[#B87333]" : ""
+            onChange={(e) => {
+              setFormData({ ...formData, email: e.target.value });
+              if (errors.email) setErrors({ ...errors, email: "" });
+            }}
+            className={`${fieldBaseClass} text-left ${
+              errors.email ? "border-[#B87333]" : "border-transparent"
             }`}
             placeholder="example@email.com"
           />
           {errors.email && (
-            <p className="text-[#B87333] text-xs font-semibold mt-1">
+            <p className="text-[#B87333] text-xs font-semibold mt-1.5">
               {errors.email}
             </p>
           )}
@@ -218,39 +242,48 @@ export default function ContactForm() {
       </div>
 
       <div>
-        <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+        <label
+          htmlFor="contact-subject"
+          className="block text-xs sm:text-sm font-bold text-[#5C4033] mb-2"
+        >
           الموضوع أو رقم الطلب (اختياري)
         </label>
         <input
+          id="contact-subject"
           type="text"
           maxLength={150}
           value={formData.subject}
           onChange={(e) =>
             setFormData({ ...formData, subject: e.target.value })
           }
-          className="alnoor-input"
+          className={`${fieldBaseClass} border-transparent`}
           placeholder="مثال: استفسار عن منتج أو الطلب #1024"
         />
       </div>
 
       <div>
-        <label className="block text-xs sm:text-sm font-bold text-[#1C1917] mb-2">
+        <label
+          htmlFor="contact-message"
+          className="block text-xs sm:text-sm font-bold text-[#5C4033] mb-2"
+        >
           نص الرسالة <span className="text-[#B87333]">*</span>
         </label>
         <textarea
-          rows={4}
+          id="contact-message"
+          rows={5}
           maxLength={2000}
           value={formData.message}
-          onChange={(e) =>
-            setFormData({ ...formData, message: e.target.value })
-          }
-          className={`alnoor-input resize-none ${
-            errors.message ? "border-[#B87333]" : ""
+          onChange={(e) => {
+            setFormData({ ...formData, message: e.target.value });
+            if (errors.message) setErrors({ ...errors, message: "" });
+          }}
+          className={`${fieldBaseClass} resize-none ${
+            errors.message ? "border-[#B87333]" : "border-transparent"
           }`}
           placeholder="اكتب رسالتك هنا بوضوح..."
         />
         {errors.message && (
-          <p className="text-[#B87333] text-xs font-semibold mt-1">
+          <p className="text-[#B87333] text-xs font-semibold mt-1.5">
             {errors.message}
           </p>
         )}
@@ -259,7 +292,7 @@ export default function ContactForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="alnoor-btn-primary w-full h-12 sm:h-13 text-sm"
+        className="w-full h-12 rounded-full bg-[#5C4033] hover:bg-[#B87333] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
       >
         {isSubmitting ? (
           <>
@@ -267,7 +300,10 @@ export default function ContactForm() {
             <span>جاري الإرسال...</span>
           </>
         ) : (
-          <span>إرسال الرسالة</span>
+          <>
+            <span>إرسال الرسالة</span>
+            <Send className="w-4 h-4" />
+          </>
         )}
       </button>
     </form>

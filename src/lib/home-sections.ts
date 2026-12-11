@@ -125,6 +125,7 @@ export interface HomeSectionConfig {
   terms?: string[];
   popularSearches?: string[];
   items?: TrustMarqueeItem[];
+  marqueeItems?: string[];
 }
 
 export function isHomeSectionType(value: unknown): value is HomeSectionType {

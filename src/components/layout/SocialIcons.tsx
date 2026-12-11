@@ -123,7 +123,7 @@ export function SocialLinks({
 
   const linkClass =
     variant === "footer"
-      ? "w-9 h-9 rounded-lg bg-white/10 hover:bg-[#B87333] text-white flex items-center justify-center transition-colors"
+      ? "w-9 h-9 rounded-full bg-[#FAF6F2] border border-[#E7E0D8] text-[#5C4033] hover:text-[#B87333] hover:border-[#B87333] hover:bg-white flex items-center justify-center transition-colors"
       : variant === "mobile"
       ? "w-9 h-9 rounded-full bg-white border border-stone-200/90 hover:border-[#B87333] hover:text-[#B87333] text-[#5C4033] flex items-center justify-center transition-colors"
       : "text-white opacity-90 hover:opacity-100 transition-opacity duration-150 inline-flex items-center justify-center";
